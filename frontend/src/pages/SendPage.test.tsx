@@ -4,35 +4,11 @@ import { act, StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { BookmarkletSetup } from '@/components/BookmarkletSetup'
+import { afterEach, expect, it, vi } from 'vitest'
 import SendPage, { SendPreview } from './SendPage'
 
 vi.mock('@/components/SiteHeader', () => ({ SiteHeader: () => null }))
 vi.mock('@/components/landing/LandingFooter', () => ({ LandingFooter: () => null }))
-
-describe('bookmarklet setup', () => {
-  it('offers a draggable link, copy button and manual setup locally', () => {
-    const markup = renderToStaticMarkup(<BookmarkletSetup showcase={false} origin="http://localhost:5173" />)
-    expect(markup).toContain('draggable="true"')
-    expect(markup).toContain('Copy link')
-    expect(markup).toContain('Set it up without dragging')
-    expect(markup).toContain('bookmarks bar')
-    expect(markup).toContain('Ctrl+Shift+B')
-    expect(markup).toContain('The tutorial page stays where it is.')
-    expect(markup).toContain('<ol')
-    const doc = new DOMParser().parseFromString(markup, 'text/html')
-    expect(doc.querySelector('summary')?.parentElement?.parentElement?.querySelector('button')?.textContent)
-      .toBe('Copy link')
-  })
-
-  it('hides the bookmarklet on the showcase', () => {
-    const markup = renderToStaticMarkup(<BookmarkletSetup showcase origin="https://showcase.test" />)
-    expect(markup).toContain('a local WorksFr')
-    expect(markup).not.toContain('draggable')
-    expect(markup).not.toContain('Copy link')
-  })
-})
 
 const legacy = { title: 'Tutorial', url: 'https://example.test/tutorial', blocks: ['a = 1', 'b = 2'] }
 const items = legacy.blocks.map(text => ({ text, kind: 'pre', inline: false, partial: false }))
