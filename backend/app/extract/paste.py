@@ -45,6 +45,7 @@ class PastedCode:
     title: str | None = None
     language: str = "auto"
     """`python`, `javascript`, `typescript`, `c`, `cpp` or `auto`."""
+    source_url: str | None = None
 
 
 def _is_shell_line(line: str) -> bool:
@@ -226,7 +227,9 @@ def extract_paste(code: str, title: str | None, language: str = "auto") -> Extra
     else:
         kind = _resolve_language(text, language)
         if kind is None:
-            raise ExtractionError("No Python, JavaScript, TypeScript, C or C++ code found.")
+            raise ExtractionError(
+                "No supported code was found. Paste Python, JavaScript, TypeScript, C or C++ code."
+            )
         blocks = _plain_blocks(text) if kind == StepKind.PYTHON else _language_blocks(text, kind)
         for index, block in enumerate(blocks):
             block.idx = index

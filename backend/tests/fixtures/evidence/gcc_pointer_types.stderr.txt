@@ -1,0 +1,1 @@
+step.c:1:10: error: initialization of ‘int *’ from incompatible pointer type ‘char *’ [-Wincompatible-pointer-types]

@@ -72,7 +72,10 @@ def parse_notebook(source: str, data: bytes, *, source_kind: SourceKind) -> Extr
     try:
         nb = nbformat.reads(data.decode("utf-8-sig"), as_version=4)
     except (UnicodeDecodeError, ValueError, nbformat.reader.NotJSONError, KeyError) as exc:
-        raise ExtractionError(f"Could not read {source} as a Jupyter notebook: {exc}") from exc
+        raise ExtractionError(
+            "The notebook couldn't be read. Open it in Jupyter, save it again, "
+            "and retry the upload."
+        ) from exc
 
     language = _kernel_kind(nb)
     blocks: list[Block] = []

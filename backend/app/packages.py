@@ -4,6 +4,9 @@ import re
 import sys
 from collections.abc import Collection, Iterable
 
+NPM_NAME_PART = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
+NPM_PACKAGE_NAME = re.compile(rf"(?:@{NPM_NAME_PART}/)?{NPM_NAME_PART}", re.ASCII)
+
 # Import name -> PyPI name, for packages whose import name differs from the install name.
 # Dotted keys match a module path prefix. Extend this dict when a tutorial needs more.
 IMPORT_TO_PYPI: dict[str, str] = {

@@ -472,7 +472,9 @@ class FakeSandbox:
     def __init__(self) -> None:
         self.probes: list[tuple[str, str, str]] = []
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult:
         self.probes.append((probe_id, target, name))
         return ProbeResult(
             id=probe_id,
@@ -559,7 +561,9 @@ def test_gather_without_error_returns_empty() -> None:
 
 def test_gather_survives_sandbox_probe_failure() -> None:
     class Boom(FakeSandbox):
-        def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+        def probe(
+            self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+        ) -> ProbeResult:
             raise RuntimeError("runner gone")
 
     ev = gather(

@@ -98,11 +98,16 @@ def test_pipeline_exact_sequence_and_score() -> None:
 
 def test_pipeline_failure_events() -> None:
     settings = Settings(_env_file=None, providers=[])
+    message = "WorksFr needs Docker to run the code. Start Docker Desktop and try again."
 
     def broken_factory(check_id: str):
         from app.sandbox.interface import SandboxError
 
-        raise SandboxError("sandbox start failed")
+        raise SandboxError(
+            r"Container startup failed C:\private\docker. Traceback RuntimeError "
+            "sk-test-private",
+            user_message=message,
+        )
 
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(404))) as http:
         deps = PipelineDeps(settings, broken_factory, Proposer(), http, Cache())
@@ -112,6 +117,7 @@ def test_pipeline_failure_events() -> None:
         sink = Sink()
         run_check("c2", ("test.ipynb", notebook()), deps, sink)
         assert [event.type for event in sink.events] == ["extracted", "failed"]
+        assert sink.events[-1].error == message
 
 
 def test_pipeline_wait_notice_reaches_current_check_in_order() -> None:

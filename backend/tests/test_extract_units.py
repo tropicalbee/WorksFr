@@ -141,9 +141,36 @@ def test_blocked_sites_get_a_plain_message(status: int) -> None:
     with _client(transport) as client, pytest.raises(ExtractionError) as info:
         extract_url("https://example.com/post", client)
     assert str(info.value) == (
-        "example.com blocks automated reading, so WorksFr can't check this page. "
-        "Paste the code or upload the notebook instead."
+        "The site blocks automated reading. "
+        "Use the bookmarklet or Paste code, or upload the notebook."
     )
+
+
+@pytest.mark.parametrize(
+    ("failure", "expected"),
+    [
+        (
+            httpx.ReadTimeout,
+            "The site took too long to respond. Try again or use the bookmarklet or Paste code.",
+        ),
+        (
+            httpx.ConnectError,
+            "WorksFr couldn't reach the site. Check the link or use the bookmarklet or Paste code.",
+        ),
+        (404, "The tutorial page wasn't found. Check the link or use Paste code."),
+    ],
+)
+def test_fetch_errors_hide_internal_details(
+    failure: type[httpx.HTTPError] | int, expected: str
+) -> None:
+    def respond(_: httpx.Request) -> httpx.Response:
+        if isinstance(failure, int):
+            return httpx.Response(failure)
+        raise failure(r"C:\private\url /home/user /usr/local Traceback sk-test-private")
+
+    with _client(httpx.MockTransport(respond)) as client, pytest.raises(ExtractionError) as caught:
+        extract_url("https://example.com/post?token=sk-test-private", client)
+    assert str(caught.value) == expected
 
 
 def test_missing_readme_candidates_raise() -> None:

@@ -1,15 +1,53 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { isShowcase } from '@/api/checkSource'
+import { Skeleton } from '@/components/ui/skeleton'
+import { createPagePreloader, sharePageImport } from '@/lib/preloadPages'
+import { useDelayedFlag } from '@/lib/useDelayedFlag'
 
-const HomePage = lazy(() => import('./pages/HomePage'))
-const CheckPage = lazy(() => import('./pages/CheckPage'))
-const TermsPage = lazy(() => import('./pages/TermsPage'))
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage'))
-const SecurityPage = lazy(() => import('./pages/SecurityPage'))
-const TryPage = isShowcase ? lazy(() => import('./pages/TryPage')) : null
-const ReportPreview = import.meta.env.DEV ? lazy(() => import('./preview/ReportPreview')) : null
+const pageImports = {
+  home: sharePageImport(() => import('./pages/HomePage')),
+  check: sharePageImport(() => import('./pages/CheckPage')),
+  terms: sharePageImport(() => import('./pages/TermsPage')),
+  privacy: sharePageImport(() => import('./pages/PrivacyPage')),
+  security: sharePageImport(() => import('./pages/SecurityPage')),
+  try: sharePageImport(() => import('./pages/TryPage')),
+  send: import.meta.env.VITE_SHOWCASE === '1' ? null : sharePageImport(() => import('./pages/SendPage')),
+  preview: import.meta.env.DEV ? sharePageImport(() => import('./preview/ReportPreview')) : null,
+}
+
+const HomePage = lazy(pageImports.home)
+const CheckPage = lazy(pageImports.check)
+const TermsPage = lazy(pageImports.terms)
+const PrivacyPage = lazy(pageImports.privacy)
+const SecurityPage = lazy(pageImports.security)
+const TryPage = lazy(pageImports.try)
+const SendPage = pageImports.send && lazy(pageImports.send)
+const ReportPreview = pageImports.preview && lazy(pageImports.preview)
+
+const schedulePagePreload = createPagePreloader(Object.values(pageImports))
+
+function PreloadPages() {
+  useEffect(schedulePagePreload, [])
+  return null
+}
+
+function PageSkeleton() {
+  if (!useDelayedFlag(true)) return null
+  return (
+    <main className="mx-auto max-w-5xl space-y-4 px-6 py-8" aria-busy="true">
+      <span className="sr-only">Loading</span>
+      <div className="space-y-4" aria-hidden="true">
+        <Skeleton className="mb-12 h-6 w-32" />
+        <Skeleton className="h-10 w-2/3" />
+        <Skeleton className="h-4 w-full" />
+        <Skeleton className="h-4 w-4/5" />
+        <Skeleton className="h-4 w-3/5" />
+      </div>
+    </main>
+  )
+}
 
 export default function App() {
   return (
@@ -21,14 +59,15 @@ export default function App() {
           <Link to="/try" className="underline underline-offset-2">Run WorksFr yourself</Link> to check your own tutorial.
         </aside>
       )}
-      <Suspense fallback={<p className="loading">Loading report…</p>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route path="/" element={<HomePage />} />
           <Route path="/checks/:id" element={<CheckPage />} />
           <Route path="/terms" element={<TermsPage />} />
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/security" element={<SecurityPage />} />
-          {TryPage && <Route path="/try" element={<TryPage />} />}
+          <Route path="/try" element={<TryPage />} />
+          {SendPage && <Route path="/send" element={<SendPage />} />}
           {ReportPreview && <Route path="/preview/report" element={<ReportPreview />} />}
           <Route
             path="*"
@@ -40,6 +79,7 @@ export default function App() {
             }
           />
         </Routes>
+        <PreloadPages />
       </Suspense>
     </BrowserRouter>
   )

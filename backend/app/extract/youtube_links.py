@@ -21,7 +21,7 @@ from app.extract.routing import route_url
 from app.models import Extraction, StepKind
 
 _API = "https://www.googleapis.com/youtube/v3/"
-LOGIN_NOTE = "The linked code is behind a login"
+LOGIN_NOTE = "The linked code is behind a login. Open it and use Paste code if you have access."
 _URL = re.compile(r"https?://[^\s<>\"']+", re.I)
 _SHORTENERS = {
     "bit.ly",
@@ -303,7 +303,7 @@ class _LinkedTransport(httpx.BaseTransport):
             if b"<input" in data.lower() and BeautifulSoup(bytes(data), "lxml").find(
                 "input", attrs={"type": re.compile(r"^password$", re.I)}
             ):
-                raise _LoginBlocked("The linked code is behind a login")
+                raise _LoginBlocked(LOGIN_NOTE)
             headers = {
                 name: value
                 for name, value in response.headers.items()

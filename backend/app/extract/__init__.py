@@ -3,13 +3,11 @@
 Tutorial content is untrusted data: it is parsed here, never executed or imported.
 """
 
-from urllib.parse import urlsplit
-
 import httpx
 
 from app.config import Settings
 from app.extract.blocks import build_blocks
-from app.extract.errors import ExtractionError
+from app.extract.errors import AUTOMATED_READING_BLOCKED, ExtractionError
 from app.extract.fetch import check_url, fetch_url
 from app.extract.html_page import page_metadata, parse_html_blocks
 from app.extract.libs import IMPORT_TO_PYPI, detect_packages, library_fields
@@ -39,21 +37,24 @@ MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
 
 def _fetch(client: httpx.Client, urls: tuple[str, ...]) -> tuple[str, bytes]:
     """Download the first URL that answers 200; (url, body)."""
-    last_error = "no URL to fetch"
     for url in urls:
         status, content = fetch_url(client, url, max_bytes=MAX_DOWNLOAD_BYTES)
         if status == 404 and len(urls) > 1:
-            last_error = f"{url} not found"
             continue
         if status in (401, 403, 429):
+            raise ExtractionError(AUTOMATED_READING_BLOCKED)
+        if status == 404:
             raise ExtractionError(
-                f"{urlsplit(url).hostname} blocks automated reading, so WorksFr can't check "
-                "this page. Paste the code or upload the notebook instead."
+                "The tutorial page wasn't found. Check the link or use Paste code."
             )
         if status >= 400:
-            raise ExtractionError(f"Fetching {url} returned HTTP {status}")
+            raise ExtractionError(
+                f"The site returned HTTP {status}. Try again or use the bookmarklet or Paste code."
+            )
         return url, content
-    raise ExtractionError(f"No README found: {last_error}")
+    raise ExtractionError(
+        "No README was found. Open the repository and use Paste code for the example."
+    )
 
 
 def extract_notebook(filename: str, data: bytes) -> Extraction:

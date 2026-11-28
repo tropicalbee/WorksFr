@@ -99,8 +99,8 @@ def test_blocked_page_never_goes_to_a_reader(status: int) -> None:
     )
     assert calls == []
     assert str(result) == (
-        "example.com blocks automated reading, so WorksFr can't check this page. "
-        "Paste the code or upload the notebook instead."
+        "The site blocks automated reading. "
+        "Use the bookmarklet or Paste code, or upload the notebook."
     )
 
 

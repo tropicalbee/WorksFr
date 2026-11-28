@@ -48,6 +48,7 @@ class LocalRunnerSandbox:
                 **os.environ,
                 "WORKSFR_CAPTURE_DIR": str(captures),
                 "PYTHONDONTWRITEBYTECODE": "1",
+                "WORKSFR_FILE_SIZE_BYTES": str(self.settings.sandbox_file_size_mb * 1024 * 1024),
             },
         )
         try:
@@ -107,7 +108,9 @@ class LocalRunnerSandbox:
             {"op": "exec", "id": step_id, "code": code, "lang": StepKind.PYTHON.value}, ExecResult
         )
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult:
         return self._request(
             {"op": "probe", "id": probe_id, "target": target, "name": name}, ProbeResult
         )

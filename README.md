@@ -32,7 +32,7 @@ The showcase has saved reports from real checks. Live checks run on your own mac
 4. For a broken Python step, the repair loop collects evidence about what changed, asks an LLM for a replacement, and runs it. It stops after three tries.
 5. The report lists steps as facts: how many checkable steps still run, how many steps have each label, and how many replacements ran. Each changed step has a short note on what changed. There is no grade, and no fixed copy of the tutorial to download.
 
-The LLM proposes and the sandbox decides. A replacement is saved only after it has run without an error. Note that "ran clean" means no error. I don't compare its output with the tutorial's.
+The LLM proposes and the sandbox decides. A replacement is saved only after it has run without an error. Note that "ran clean" means no error. When the tutorial shows a step's output, WorksFr also compares it with what the run printed and flags a real difference on the step. That flag never changes the label. Memory addresses, dates, times and similar noise don't count as a difference.
 
 ![Repair loop: evidence, LLM proposal, sandbox run, retry up to three times](assets/devpost/03-repair-loop.png)
 
@@ -129,6 +129,19 @@ npm run dev
 
 Open http://localhost:5173.
 
+### Machine sizes
+
+Set these values in `backend/.env`.
+
+| Machine | Settings |
+| --- | --- |
+| Weak (defaults) | `SANDBOX_MEMORY=2g`, `SANDBOX_CPUS=2`, `SANDBOX_TMPFS_MB=512`, `MAX_CONCURRENT_CHECKS=1` |
+| Normal | `SANDBOX_MEMORY=4g`, `SANDBOX_CPUS=4`, `MAX_CONCURRENT_CHECKS=2` |
+| Strong | `SANDBOX_MEMORY=8g`, `SANDBOX_CPUS=8`, `SANDBOX_TMPFS_MB=2048`, `MAX_CONCURRENT_CHECKS=4` |
+| GPU (requires an NVIDIA GPU and the NVIDIA Container Toolkit) | `SANDBOX_GPUS=all`, `SANDBOX_GPU_IMAGE=worksfr-sandbox-gpu` |
+
+Giving tutorial code access to a GPU also exposes the GPU driver, so enable it only on a machine where you are comfortable with that risk.
+
 ## Configuration
 
 Fill in your API keys and model names in `backend/.env` before you run a check. `.env.example` lists every setting with its default. Model names have no default: copy a model id from the provider's model list (build.nvidia.com, console.groq.com/docs/models or ai.google.dev/gemini-api/docs/models) into `LLM_<NAME>_MODEL`. A provider with no key or no model is skipped, and the backend log says so at startup.
@@ -220,6 +233,14 @@ Tutorial code is untrusted. It runs only inside the sandbox container, never in 
 
 Docker is not a perfect security boundary. Run WorksFr on your own machine and don't expose it publicly.
 
+## Development
+
+Run `./scripts/security-check.ps1` from the repository root before a release. The Trivy step fails only on HIGH or CRITICAL findings that have a fix.
+Enable the staged secret scan with `git config core.hooksPath .githooks`.
+
+Generate or refresh the hashed backend lock from the repository root with
+`./backend/.venv/Scripts/python.exe -m piptools compile --generate-hashes --output-file backend/requirements.lock backend/requirements.txt`.
+
 ## Run the tests
 
 From `backend/`, with the virtual environment active:
@@ -242,15 +263,16 @@ npm run test
 
 ## Limitations
 
-- Messy pages sometimes extract badly, for example when output and code share one block or when `>>>` prompts are mixed in.
+- Some messy pages still extract badly. Output that shares a block with code and `>>>` prompts mixed into it are handled in most cases, not all. The bookmarklet or Paste code is the fallback.
 - Steps that need a real API key, a GPU or a large download are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
 - Only Python steps are repaired. JavaScript, TypeScript, C and C++ steps are run and labeled, and nothing more.
-- The tutorial's date comes only from the publish date the page states. A page without one shows no date.
+- The tutorial's date comes from the publish date the page states. A page without one has no date. The report may carry an upper bound instead, estimated from the release date of a library version that removed an API a step used.
 - The repair loop patches one step at a time. Fixes that need changes across several steps may fail.
 - Video checks depend on Gemini. Free-tier quotas run out (429) and the model is sometimes overloaded (503). The check then stops with a clear message. A misread video step can show as Broken.
-- Video checks are titled "Untitled tutorial", because WorksFr doesn't fetch the video title.
-- A package whose download is bigger than the sandbox's `/tmp` cap, such as PyTorch, doesn't install, and its steps are marked "Can't verify". TensorFlow and Keras are already in the image.
+- A package whose download is bigger than `SANDBOX_MAX_PACKAGE_MB` (400 by default) is skipped, and its steps are marked "Can't verify" with the package's size. A package that has a smaller build on another index, such as PyTorch's CPU build, installs if `SANDBOX_PACKAGE_INDEXES` maps it there. TensorFlow and Keras are already in the image.
+- The opt-in GPU path (`SANDBOX_GPUS`) has not been run on a real NVIDIA machine, so it is unverified.
 - One check runs at a time by default (`MAX_CONCURRENT_CHECKS`).
+- The bookmarklet works only with a WorksFr running on your own machine. On Monaco and Ace editors it can send only the lines the editor currently shows.
 - Pages whose code is loaded by JavaScript need a page reader (a Firecrawl key, or Jina). Pages that refuse WorksFr or ask for a login are not read.
 
 ## Related work

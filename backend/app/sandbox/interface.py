@@ -16,9 +16,20 @@ class StepTimeoutError(Exception):
 class SandboxError(Exception):
     """The container could not be started, prepared or reached."""
 
+    def __init__(
+        self, detail: str = "", *, user_message: str | None = None, stderr: str = ""
+    ) -> None:
+        super().__init__(detail)
+        self.user_message = user_message
+        self.stderr = stderr
+
 
 class SandboxTimeLimit(SandboxError):
     """The whole-check time limit ran out while the sandbox was working."""
+
+
+class SandboxTampering(SandboxError):
+    """The runner returned an unexpected or invalid protocol message."""
 
 
 class Sandbox(Protocol):
@@ -34,7 +45,9 @@ class Sandbox(Protocol):
         """Run one step in the session namespace. Raises StepTimeoutError."""
         ...
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult: ...
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult: ...
 
     def restart(self, replay: list[tuple[StepKind, str]]) -> None:
         """Start a fresh container and rerun earlier steps by kind, in order."""

@@ -4,18 +4,21 @@ import asyncio
 import json
 from collections.abc import AsyncIterator, Callable, Coroutine
 from typing import Annotated, Any, Literal
+from urllib.parse import urlsplit
 from uuid import uuid4
 
 import nbformat
 from fastapi import APIRouter, File, Header, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import Response, StreamingResponse
 from fastapi.routing import APIRoute
-from pydantic import BaseModel
+from pydantic import AfterValidator, BaseModel, Field
 
 from app import storage
 from app.events import StoredEvent
 from app.extract import ExtractionError, PastedCode, check_url
 from app.extract.paste import PASTE_SOURCE
+from app.extract.preview import ImportItem, ImportPreview, preview_items
 from app.extract.routing import route_url
 from app.models import CheckReport, CheckStatus, SourceKind
 from app.pipeline import run_check
@@ -30,13 +33,43 @@ class URLSubmission(BaseModel):
 
 MAX_PASTE_CHARS = 200_000
 _NOTEBOOK_MULTIPART_ALLOWANCE = 16 * 1024
-_NOTEBOOK_UPLOAD_TOO_LARGE = "Notebook exceeds the upload size limit"
+_NOTEBOOK_UPLOAD_TOO_LARGE = (
+    "The notebook exceeds the upload size limit. Upload a smaller notebook."
+)
+_CHECK_NOT_FOUND = "This check doesn't exist. Start a new check."
+_WORKER_UNAVAILABLE = "The check worker couldn't start. Restart the backend and try again."
+
+
+def _validate_source_url(value: str) -> str:
+    try:
+        parsed = urlsplit(value)
+        valid = (
+            parsed.scheme in ("http", "https")
+            and parsed.hostname
+            and not any(ord(char) <= 32 or ord(char) == 127 for char in value)
+        )
+        _ = parsed.port
+    except ValueError:
+        valid = False
+    if not valid:
+        raise ValueError("Use an absolute HTTP or HTTPS source URL")
+    return value
+
+
+SourceURL = Annotated[str, Field(max_length=2048), AfterValidator(_validate_source_url)]
 
 
 class CodeSubmission(BaseModel):
     code: str
     title: str | None = None
     language: Literal["python", "javascript", "typescript", "c", "cpp", "auto"] | None = None
+    source_url: SourceURL | None = None
+
+
+class ImportPreviewRequest(BaseModel):
+    title: str = Field(max_length=512)
+    url: SourceURL
+    items: list[ImportItem] = Field(max_length=150)
 
 
 class CheckCreated(BaseModel):
@@ -46,7 +79,7 @@ class CheckCreated(BaseModel):
 def _report(request: Request, check_id: str) -> CheckReport:
     report = storage.get_report(request.app.state.settings.database_path, check_id)
     if report is None:
-        raise HTTPException(404, "Check not found")
+        raise HTTPException(404, _CHECK_NOT_FOUND)
     return report
 
 
@@ -56,7 +89,7 @@ def _submit(request: Request, source: str | tuple[str, bytes] | PastedCode) -> C
         if route.kind == "video":
             source = route.fetch_urls[0]
     if isinstance(source, PastedCode):
-        source_kind, shown = SourceKind.PASTE, PASTE_SOURCE
+        source_kind, shown = SourceKind.PASTE, source.source_url or PASTE_SOURCE
     elif isinstance(source, str):
         source_kind, shown = SourceKind.URL, source
     else:
@@ -78,8 +111,8 @@ def _submit(request: Request, source: str | tuple[str, bytes] | PastedCode) -> C
     except RuntimeError:
         from app.events import FailedEvent
 
-        sink.emit(FailedEvent(error="Check worker is unavailable"))
-        raise HTTPException(503, "Check worker is unavailable") from None
+        sink.emit(FailedEvent(error=_WORKER_UNAVAILABLE))
+        raise HTTPException(503, _WORKER_UNAVAILABLE) from None
     return CheckCreated(check_id=check_id)
 
 
@@ -97,8 +130,52 @@ def submit_code(body: CodeSubmission, request: Request) -> CheckCreated:
     if not body.code.strip():
         raise HTTPException(422, "Paste some code to check")
     if len(body.code) > MAX_PASTE_CHARS:
-        raise HTTPException(422, "The pasted text is over the 200,000 character limit")
-    return _submit(request, PastedCode(body.code, body.title, body.language or "auto"))
+        raise HTTPException(
+            422, "The pasted text exceeds 200,000 characters. Paste a smaller excerpt."
+        )
+    return _submit(
+        request, PastedCode(body.code, body.title, body.language or "auto", body.source_url)
+    )
+
+
+class _ImportPreviewRoute(APIRoute):
+    def get_route_handler(self) -> Callable[[Request], Coroutine[Any, Any, Response]]:
+        handle = super().get_route_handler()
+
+        async def handle_preview(request: Request) -> Response:
+            try:
+                return await handle(request)
+            except RequestValidationError as exc:
+                error = exc.errors()[0]
+                field = ".".join(str(part) for part in error["loc"][1:]) or "request"
+                raise HTTPException(
+                    422, f"{field}: {error['msg']}. Check the import data and try again."
+                ) from None
+
+        return handle_preview
+
+
+def import_preview(body: ImportPreviewRequest) -> ImportPreview:
+    if not body.items:
+        raise HTTPException(
+            422, "No code received. Open the tutorial and run the bookmarklet again."
+        )
+    if sum(len(item.text) for item in body.items) > MAX_PASTE_CHARS:
+        raise HTTPException(
+            422,
+            "The collected text exceeds 200,000 characters. "
+            "Copy a smaller excerpt and use Paste code.",
+        )
+    return ImportPreview(blocks=preview_items(body.items))
+
+
+router.add_api_route(
+    "/imports/preview",
+    import_preview,
+    methods=["POST"],
+    response_model=ImportPreview,
+    route_class_override=_ImportPreviewRoute,
+)
 
 
 def _notebook_byte_limit(request: Request) -> int:
@@ -124,7 +201,7 @@ class _NotebookUploadRoute(APIRoute):
 async def submit_notebook(request: Request, file: Annotated[UploadFile, File()]) -> CheckCreated:
     try:
         if not file.filename or not file.filename.lower().endswith(".ipynb"):
-            raise HTTPException(422, "Upload must be an .ipynb file")
+            raise HTTPException(422, "This file isn't a Jupyter notebook. Upload an .ipynb file.")
         limit = _notebook_byte_limit(request)
         data = bytearray()
         while chunk := await file.read(65536):
@@ -135,7 +212,11 @@ async def submit_notebook(request: Request, file: Annotated[UploadFile, File()])
             notebook = nbformat.reads(data.decode("utf-8-sig"), as_version=4)
             nbformat.validate(notebook)
         except Exception:
-            raise HTTPException(422, "Upload must contain a valid Jupyter notebook") from None
+            raise HTTPException(
+                422,
+                "The notebook couldn't be read. "
+                "Open it in Jupyter, save it again, and retry the upload.",
+            ) from None
         return _submit(request, (file.filename, bytes(data)))
     finally:
         await file.close()
@@ -191,7 +272,7 @@ async def events(
         if after < 0:
             raise ValueError
     except ValueError:
-        raise HTTPException(422, "Last-Event-ID must be a non-negative integer") from None
+        raise HTTPException(422, "Last-Event-ID is invalid. Use a non-negative integer.") from None
 
     async def stream() -> AsyncIterator[str]:
         cursor = after

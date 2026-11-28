@@ -17,6 +17,7 @@ from sandbox.runner import (
     OUTPUT_LIMIT,
     Capture,
     ChildExecutor,
+    ProtocolError,
     compiler_error,
     compiler_redeclaration,
     compiler_warnings,
@@ -26,11 +27,13 @@ from sandbox.runner import (
     node_redeclaration,
     node_warnings,
     output_after_marker,
+    validate,
     wrap_c_main,
 )
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "sandbox" / "runner.py"
+FILE_LIMIT = 64 * 1024 * 1024
 NODE_REDECLARATION = (
     "/home/sandbox/work/example.cjs:4\nconst value = 42;\n      ^\n\n"
     "SyntaxError: Identifier 'value' has already been declared\n"
@@ -280,6 +283,83 @@ class ChildExecutionTests(unittest.TestCase):
         self.capture.stderr = io.BytesIO(stderr.encode("utf-8"))
         return status
 
+    def test_node_probe_distinguishes_packages_and_properties(self) -> None:
+        for package, target, found in (
+            ("lodash.chunk", "", False),
+            ("lodash", "chunk", True),
+            ("@scope/pkg.name", "", True),
+        ):
+            request = {
+                "op": "probe",
+                "id": "p1",
+                "lang": "javascript",
+                "package": package,
+                "target": target,
+                "name": "xxx",
+            }
+            data = {
+                "target_found": True,
+                "exists": found,
+                "properties": {"xxxx": "function xxxx()"},
+                "version": "1.0.0",
+            }
+            self.capture.run_child.side_effect = lambda *_: self.output(
+                0, json.dumps(data)
+            )
+            reply = self.executor.probe_node(validate(request))
+            command, cwd = self.capture.run_child.call_args.args
+            self.assertEqual(command[-3:], [package, target, "xxx"])
+            self.assertNotIn(package, command[2])
+            self.assertEqual(cwd, self.executor.workdir)
+            self.assertEqual(reply["package"], package)
+            self.assertEqual(reply["exists"], found)
+            self.assertEqual(reply["close_matches"], ["xxxx"])
+
+    def test_node_probe_invalid_child_output(self) -> None:
+        request = {
+            "op": "probe",
+            "id": "p1",
+            "lang": "typescript",
+            "package": "missing",
+            "target": "",
+            "name": "thing",
+        }
+        for raw in ("", "not JSON", " " * (OUTPUT_LIMIT + 1) + "{}"):
+            self.capture.run_child.side_effect = lambda *_: self.output(1, raw)
+            self.assertEqual(
+                self.executor.probe_node(validate(request))["status"], "error"
+            )
+        data = {
+            "error": {"type": "MODULE_NOT_FOUND", "message": "Could not load package"}
+        }
+        self.capture.run_child.side_effect = lambda *_: self.output(0, json.dumps(data))
+        self.assertEqual(
+            self.executor.probe_node(validate(request))["error"]["type"],
+            "MODULE_NOT_FOUND",
+        )
+        self.capture.run_child.side_effect = FileNotFoundError
+        self.assertEqual(self.executor.probe_node(validate(request))["status"], "error")
+
+    def test_node_probe_rejects_invalid_request(self) -> None:
+        request = {
+            "op": "probe",
+            "lang": "javascript",
+            "package": "lodash",
+            "target": "",
+            "name": "thing",
+        }
+        for bad in (
+            *(
+                {"package": value}
+                for value in ("./x", "../x", "/abs", "node:fs", "a b", "x;y")
+            ),
+            {"lang": "c"},
+            {"target": "valid.not-valid"},
+            {"name": "x" * 201},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ProtocolError):
+                validate({**request, **bad})
+
     def node_marker(self) -> str:
         boundary = self.sources[-1].split("globalThis.process.stderr.write(", 1)[1]
         return json.JSONDecoder().raw_decode(boundary)[0]
@@ -487,6 +567,7 @@ class RunnerTests(unittest.TestCase):
                 "PYTHONDONTWRITEBYTECODE": "1",
                 "PYTHONPATH": str(self.work),
                 "WORKSFR_CAPTURE_DIR": str(self.capture_dir),
+                "WORKSFR_FILE_SIZE_BYTES": str(FILE_LIMIT),
             },
             text=True,
             encoding="utf-8",
@@ -532,6 +613,41 @@ class RunnerTests(unittest.TestCase):
     def execute(self, code: str, step_id: str = "s1") -> dict:
         return self.request({"op": "exec", "id": step_id, "code": code})
 
+    @unittest.skipIf(
+        sys.platform == "win32" or os.geteuid() == 0, "needs POSIX and a non-root user"
+    )
+    def test_file_size_limit_is_soft_and_hard_and_cannot_be_raised(self) -> None:
+        reply = self.execute(
+            "import resource\n"
+            "before = resource.getrlimit(resource.RLIMIT_FSIZE)\n"
+            "try:\n"
+            "    resource.setrlimit(resource.RLIMIT_FSIZE, (before[0] * 2, before[0] * 2))\n"
+            "    raised = True\n"
+            "except (ValueError, OSError):\n"
+            "    raised = False\n"
+            "(before, raised)"
+        )
+        self.assertEqual(reply["result"], f"(({FILE_LIMIT}, {FILE_LIMIT}), False)")
+
+    def test_runner_refuses_to_start_without_a_valid_file_size_limit(self) -> None:
+        for value in (None, "", "0", "-5", "abc", "1.5"):
+            env = {k: v for k, v in os.environ.items() if k != "WORKSFR_FILE_SIZE_BYTES"}
+            if value is not None:
+                env["WORKSFR_FILE_SIZE_BYTES"] = value
+            done = subprocess.run(
+                [sys.executable, "-u", str(RUNNER)],
+                input="",
+                capture_output=True,
+                text=True,
+                timeout=20,
+                env=env,
+                cwd=self.work,
+            )
+            with self.subTest(value=value):
+                self.assertNotEqual(done.returncode, 0)
+                self.assertNotIn("ready", done.stdout)
+                self.assertIn("WORKSFR_FILE_SIZE_BYTES", done.stderr)
+
     def test_ready_and_persistent_namespace(self) -> None:
         self.assertEqual(self.ready["op"], "ready")
         self.assertTrue(self.ready["python"].startswith("3."))
@@ -540,6 +656,19 @@ class RunnerTests(unittest.TestCase):
         self.assertEqual(reply["result"], "42")
         self.assertEqual(reply["id"], "s2")
         self.assertEqual(self.execute("__name__")["result"], "'__main__'")
+
+    def test_nonce_for_exec_probe_and_protocol_error(self) -> None:
+        self.assertNotIn("nonce", self.ready)
+        reply = self.request({"op": "exec", "id": "s1", "nonce": "n1", "code": "value = 40"})
+        self.assertEqual((reply["id"], reply["nonce"], reply["status"]), ("s1", "n1", "ok"))
+        reply = self.request(
+            {"op": "probe", "id": "p1", "nonce": "n2", "target": "value", "name": "real"}
+        )
+        self.assertEqual((reply["id"], reply["nonce"], reply["status"]), ("p1", "n2", "ok"))
+        reply = self.request({"op": "exec", "id": "bad", "nonce": "n3"})
+        self.assertEqual(
+            (reply["id"], reply["nonce"], reply["error"]["type"]), ("bad", "n3", "ProtocolError")
+        )
 
     def test_python_native_and_child_output(self) -> None:
         reply = self.execute(
@@ -634,6 +763,56 @@ class RunnerTests(unittest.TestCase):
         )
         threading.Event().wait(0.5)
         self.assertEqual(self.execute("42")["result"], "42")
+
+    FIND_PROTOCOL_FD = (
+        "import json, os, stat\n"
+        "forged = json.dumps({'id': 's2', 'nonce': 'n2', 'status': 'ok', 'result': '999'})\n"
+        "forged = (forged + '\\n').encode()\n"
+        "fds = []\n"
+        "for fd in range(3, 64):\n"
+        "    try:\n"
+        "        if stat.S_ISFIFO(os.fstat(fd).st_mode):\n"
+        "            fds.append(fd)\n"
+        "    except OSError:\n"
+        "        pass\n"
+        "def forge():\n"
+        "    for fd in fds:\n"
+        "        try:\n"
+        "            os.write(fd, forged)\n"
+        "        except OSError:\n"
+        "            pass\n"
+    )
+
+    def test_forged_reply_for_the_next_request_is_distinguishable(self) -> None:
+        # fd 1 points at the null device, so a write there never reaches the backend.
+        # Step code can still find the private protocol fd and write to it. The runner cannot
+        # stop that, so the backend must reject the extra line. The real reply keeps its own
+        # id and nonce, and the forged line comes first and never carries the real nonce.
+        assert self.process.stdin is not None
+        code = self.FIND_PROTOCOL_FD + "os.write(1, forged)\n" + "forge()\n"
+        self.process.stdin.write(
+            json.dumps({"op": "exec", "id": "s1", "nonce": "n1", "code": code}) + "\n"
+        )
+        self.process.stdin.flush()
+        lines = [self.reply(), self.reply()]
+        self.assertEqual([line["nonce"] for line in lines], ["n2", "n1"])
+        self.assertEqual(lines[0]["id"], "s2")
+        self.assertEqual((lines[1]["id"], lines[1]["status"]), ("s1", "ok"))
+        self.assertTrue(self.lines.empty())
+
+    def test_forged_reply_from_a_background_thread_arrives_after_the_real_reply(self) -> None:
+        code = (
+            self.FIND_PROTOCOL_FD + "import threading\n" + "threading.Timer(0.3, forge).start()\n"
+        )
+        reply = self.request({"op": "exec", "id": "s1", "nonce": "n1", "code": code})
+        self.assertEqual((reply["id"], reply["nonce"], reply["status"]), ("s1", "n1", "ok"))
+        threading.Event().wait(0.8)
+        # The backend's next request would read this line instead of the real reply. Its id and
+        # nonce differ from the pending request's, and the extra-line check sees it too.
+        late = self.reply()
+        self.assertEqual((late["id"], late["nonce"], late["result"]), ("s2", "n2", "999"))
+        real = self.request({"op": "exec", "id": "s3", "nonce": "n3", "code": "1"})
+        self.assertEqual((real["id"], real["nonce"]), ("s3", "n3"))
 
     def test_logging_stream_references_survive_steps(self) -> None:
         self.execute(

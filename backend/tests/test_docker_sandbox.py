@@ -1,5 +1,6 @@
 import json
 import queue
+import re
 import subprocess
 from typing import Any
 
@@ -8,7 +9,7 @@ import pytest
 from app.config import Settings
 from app.models import ExecResult, StepKind
 from app.sandbox.docker_sandbox import MAX_REPLY_BYTES, DockerSandbox
-from app.sandbox.interface import SandboxError, StepTimeoutError
+from app.sandbox.interface import SandboxError, SandboxTampering, StepTimeoutError
 
 
 class Output:
@@ -38,7 +39,10 @@ class Input:
                 response = {"id": request["id"], "status": "ok", "stdout": "hello"}
             else:
                 response = {"id": request["id"], "status": "ok", "target_found": True}
+            response["nonce"] = request["nonce"]
             self.process.stdout.lines.put(json.dumps(response).encode() + b"\n")
+        if self.process.extra_reply:
+            self.process.stdout.lines.put(self.process.extra_reply)
         return len(line)
 
     def flush(self) -> None:
@@ -54,6 +58,7 @@ class Process:
         self.stdin = Input(self)
         self.requests: list[dict[str, Any]] = []
         self.reply: bytes | None = None
+        self.extra_reply: bytes | None = None
         self.silent = False
         self.killed = False
 
@@ -121,7 +126,7 @@ def test_limits_and_preparation_order(sandbox: DockerSandbox, commands: Commands
     for flag, value in {
         "--memory": "2g",
         "--memory-swap": "2g",
-        "--ulimit": "fsize=268435456:268435456",
+        "--ulimit": "fsize=1073741824:1073741824",
         "--tmpfs": "/tmp:rw,exec,nosuid,nodev,size=512m,mode=1777",
         "--cpus": "2.0",
         "--pids-limit": "256",
@@ -143,12 +148,56 @@ def test_storage_limits_use_settings(sandbox: DockerSandbox, commands: Commands)
     sandbox.settings.sandbox_memory = "1g"
     sandbox.settings.sandbox_tmpfs_mb = 320
     sandbox.settings.sandbox_file_size_mb = 128
+    sandbox.settings.sandbox_install_file_size_mb = 512
     sandbox.start([])
     run = commands.calls[0]
     assert run[run.index("--memory") + 1] == run[run.index("--memory-swap") + 1] == "1g"
-    assert run[run.index("--ulimit") + 1] == "fsize=134217728:134217728"
+    assert run[run.index("--ulimit") + 1] == "fsize=536870912:536870912"
+    launch = commands.calls[-1]
+    assert launch[launch.index("-e") + 1] == "WORKSFR_FILE_SIZE_BYTES=134217728"
     assert run[run.index("--tmpfs") + 1] == "/tmp:rw,exec,nosuid,nodev,size=320m,mode=1777"
     sandbox.close()
+
+
+def test_container_limit_is_never_below_the_tutorial_limit(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.settings.sandbox_file_size_mb = 2048
+    sandbox.settings.sandbox_install_file_size_mb = 512
+    sandbox.start([])
+    assert (
+        commands.calls[0][commands.calls[0].index("--ulimit") + 1] == "fsize=2147483648:2147483648"
+    )
+    assert commands.calls[-1][commands.calls[-1].index("-e") + 1] == (
+        "WORKSFR_FILE_SIZE_BYTES=2147483648"
+    )
+    sandbox.close()
+
+
+@pytest.mark.parametrize(
+    ("gpus", "gpu_image", "image", "argument"),
+    [
+        ("", "custom-gpu", "worksfr-sandbox", None),
+        ("all", "", "worksfr-sandbox", "all"),
+        ("all", "custom-gpu", "custom-gpu", "all"),
+        ("device=0,2", "custom-gpu", "custom-gpu", '"device=0,2"'),
+    ],
+)
+def test_gpu_container_arguments(
+    commands: Commands, gpus: str, gpu_image: str, image: str, argument: str | None
+) -> None:
+    settings = Settings(_env_file=None, sandbox_gpus=gpus, sandbox_gpu_image=gpu_image)
+    sandbox = DockerSandbox(settings, "gpu-test", run=commands)
+    try:
+        sandbox.start([])
+        run = commands.calls[0]
+        assert run[-3:] == [image, "sleep", "infinity"]
+        if argument is None:
+            assert "--gpus" not in run
+        else:
+            assert run[run.index("--gpus") + 1] == argument
+    finally:
+        sandbox.close()
 
 
 def test_disconnect_failure_cleans_up(sandbox: DockerSandbox, commands: Commands) -> None:
@@ -243,7 +292,9 @@ def test_exec_and_probe_round_trip(sandbox: DockerSandbox, commands: Commands) -
     assert isinstance(result, ExecResult)
     assert result.stdout == "hello"
     assert sandbox.probe("p1", "json", "dump").target_found
-    assert commands.processes[0].requests[0] == {
+    request = dict(commands.processes[0].requests[0])
+    assert len(request.pop("nonce")) == 32
+    assert request == {
         "op": "exec",
         "id": "s1",
         "code": "print('hello')",
@@ -267,6 +318,28 @@ def test_bad_runner_replies(sandbox: DockerSandbox, commands: Commands, reply: b
     commands.processes[0].reply = reply
     with pytest.raises(SandboxError):
         sandbox.exec("s1", "42")
+    sandbox.close()
+
+
+@pytest.mark.parametrize("fault", ["extra", "wrong-id", "wrong-nonce", "missing-nonce", "json"])
+def test_runner_rejects_invalid_reply_envelopes(
+    sandbox: DockerSandbox, commands: Commands, monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    monkeypatch.setattr("app.sandbox.docker_sandbox.token_hex", lambda _: "test-nonce")
+    sandbox.start([])
+    process = commands.processes[0]
+    if fault == "extra":
+        process.extra_reply = b"unexpected test stream record\n"
+    elif fault == "json":
+        process.reply = b"invalid json\n"
+    else:
+        envelope = {"status": "ok", "id": "different" if fault == "wrong-id" else "s1"}
+        if fault != "missing-nonce":
+            envelope["nonce"] = "different" if fault == "wrong-nonce" else "test-nonce"
+        process.reply = json.dumps(envelope).encode() + b"\n"
+    with pytest.raises(SandboxTampering):
+        sandbox.exec("s1", "42")
+    assert any(args[1] == "kill" for args in commands.calls)
     sandbox.close()
 
 
@@ -388,12 +461,15 @@ def test_protocol_errors_are_infrastructure_failures(
     sandbox: DockerSandbox,
     commands: Commands,
     operation: str,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
+    monkeypatch.setattr("app.sandbox.docker_sandbox.token_hex", lambda _: "test-nonce")
     sandbox.start([])
     commands.processes[0].reply = (
         json.dumps(
             {
                 "id": "r1",
+                "nonce": "test-nonce",
                 "status": "error",
                 "error": {"type": "ProtocolError", "message": "bad request"},
             }
@@ -437,6 +513,75 @@ def test_start_failure_cleans_up(
         sandbox.start([])
     assert commands.calls[-1][1:3] == ["rm", "-f"]
     sandbox.close()
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        (
+            "Cannot connect to the Docker daemon at unix:///var/run/docker.sock.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "error during connect: open //./pipe/dockerDesktopLinuxEngine: "
+            "The system cannot find the file specified.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; "
+            "check if the path is correct and if the daemon is running: open "
+            "//./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            None,
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "Unable to find image 'worksfr-sandbox:latest' locally",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "pull access denied for worksfr-sandbox, repository does not exist",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "No such image: worksfr-sandbox:latest",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "unknown startup failure",
+            "The sandbox couldn't start. The details are in the backend log.",
+        ),
+    ],
+)
+def test_safe_startup_failure_messages(
+    sandbox: DockerSandbox,
+    commands: Commands,
+    monkeypatch: pytest.MonkeyPatch,
+    output: str | None,
+    expected: str,
+) -> None:
+    original = commands.run
+    unsafe = r"C:\private\docker /home/user /usr/local Traceback FileNotFoundError sk-test-private"
+
+    def fail(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1] != "run":
+            return original(args, timeout)
+        if output is None:
+            raise FileNotFoundError(unsafe)
+        return subprocess.CompletedProcess(args, 1, "", f"{output}\n{unsafe}")
+
+    monkeypatch.setattr(commands, "run", fail)
+    with pytest.raises(SandboxError) as caught:
+        sandbox.start([])
+    assert caught.value.user_message == expected
+    if output is not None:
+        assert caught.value.stderr == f"{output}\n{unsafe}"
+    assert not re.search(
+        r"[A-Z]:\\|\\|/home|/usr|Traceback|FileNotFoundError|sk-test-private",
+        caught.value.user_message or "",
+    )
 
 
 def test_expired_deadline_raises_time_limit_not_install_failure() -> None:

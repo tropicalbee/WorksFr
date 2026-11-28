@@ -1,0 +1,1 @@
+step.c:1:1: error: return type defaults to ‘int’ [-Wimplicit-int]

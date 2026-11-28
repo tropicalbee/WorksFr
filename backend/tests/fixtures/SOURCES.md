@@ -57,3 +57,32 @@ existing captures, and refuses any reply containing the configured key. A
 `evidence/pandas_whatsnew_v3.1.0.html` is a trimmed copy of https://pandas.pydata.org/docs/whatsnew/v3.1.0.html, fetched on 2026-11-24. It keeps the title and the `MultiIndex.union()` and two `HDFStore.append()` bug-fix lines, which mention `append` without `DataFrame.append`.
 
 - `youtube/oembed_zN8QziXjd8.json` was hand-written in the YouTube oEmbed response shape.
+- `pypi/example_wheels.json` is a hand-written excerpt in the PyPI project JSON shape, with synthetic wheel filenames and sizes.
+- `pypi/pandas_dates.json` is a hand-written PyPI project JSON fixture. The pandas 2.0.0 date comes from the saved release notes. Upload times and the later release date are test values.
+
+## Hand-trimmed LANG-3a fixtures
+
+These samples were hand-written from representative response shapes and diagnostics. They were not captured. Claude may replace them with captured samples after live verification.
+
+| File under `evidence/` | Imitates | Written |
+| --- | --- | --- |
+| `npm_express_4.18.2.json` | npm per-version metadata | 2026-11-28 |
+| `npm_express_latest.json` | npm per-version metadata | 2026-11-28 |
+| `npm_string_repository.json` | npm per-version metadata | 2026-11-28 |
+| `github_releases_express.json` | GitHub release metadata | 2026-11-28 |
+| `gcc_gets_c.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_implicit_declaration.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_conio_header.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gxx_auto_ptr.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gxx_random_shuffle.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gxx_register.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_implicit_int.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_int_conversion.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_pointer_types.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `gcc_long_path.stderr.txt` | GCC or G++ stderr | 2026-11-28 |
+| `node_function.stderr.txt` | Node stderr | 2026-11-28 |
+| `node_constructor.stderr.txt` | Node stderr | 2026-11-28 |
+| `node_export.stderr.txt` | Node stderr | 2026-11-28 |
+| `node_subpath.stderr.txt` | Node stderr | 2026-11-28 |
+| `node_exports.stderr.txt` | Node stderr | 2026-11-28 |
+| `node_undefined.stderr.txt` | Node stderr | 2026-11-28 |

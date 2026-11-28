@@ -30,7 +30,56 @@ RESULT_LIMIT = 8 * 1024
 MAX_REPLY_BYTES = 1024 * 1024
 TRUNCATION = b"\n[truncated]"
 RUNNER_PATH = __file__
+FILE_SIZE_ENV = "WORKSFR_FILE_SIZE_BYTES"
 EXEC_LANGUAGES = ("python", "javascript", "typescript", "c", "cpp")
+NPM_NAME_PART = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
+NPM_PACKAGE_NAME = re.compile(rf"(?:@{NPM_NAME_PART}/)?{NPM_NAME_PART}", re.ASCII)
+JS_IDENTIFIER = r"[A-Za-z_$][A-Za-z0-9_$]*"
+JS_EXPORT_PATH = re.compile(rf"{JS_IDENTIFIER}(?:\.{JS_IDENTIFIER})*")
+NODE_PROBE_SCRIPT = r"""
+const { readFileSync } = require('node:fs');
+const { isBuiltin } = require('node:module');
+const [packageName, target, name] = process.argv.slice(1);
+const emit = data => process.stdout.write('\n' + JSON.stringify(data) + '\n');
+
+async function probe() {
+  if (isBuiltin(packageName)) throw new Error('Expected an installed npm package');
+  const { version } = JSON.parse(readFileSync('node_modules/' + packageName + '/package.json', 'utf8'));
+  let value;
+  try {
+    value = require(packageName);
+  } catch (error) {
+    if (!['ERR_REQUIRE_ESM', 'ERR_REQUIRE_ASYNC_MODULE', 'ERR_PACKAGE_PATH_NOT_EXPORTED'].includes(error.code)) throw error;
+    value = await import(packageName);
+  }
+  for (const segment of target ? target.split('.') : []) {
+    if (value == null || !(segment in Object(value))) return { target_found: false, version };
+    value = value[segment];
+  }
+  const object = value == null ? null : Object(value);
+  const names = new Map();
+  for (let current = object, depth = 0; current !== null && depth < 64;
+       current = Object.getPrototypeOf(current), depth++) {
+    for (const key of Object.getOwnPropertyNames(current)) {
+      if (!names.has(key)) names.set(key, current);
+    }
+  }
+  const properties = Object.create(null);
+  const signature = key => {
+    const property = Object.getOwnPropertyDescriptor(names.get(key), key);
+    if (typeof property?.value !== 'function') return null;
+    return Function.prototype.toString.call(property.value).split(/\r?\n/, 1)[0].slice(0, 300);
+  };
+  for (const key of [...names.keys()].sort().slice(0, 500)) properties[key] = signature(key);
+  const exists = names.has(name);
+  return { target_found: true, exists, properties, signature: exists ? signature(name) : null, version };
+}
+
+probe().then(emit, error => emit({
+  error: { type: String(error?.code || error?.name || 'Error').slice(0, 100),
+           message: String(error?.message || error).slice(0, 8192) }
+}));
+"""
 SOURCE_TOKENS = re.compile(
     r"""//[^\r\n]*|/\*[\s\S]*?\*/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'|`(?:\\[\s\S]|[^`\\])*`"""
 )
@@ -413,6 +462,61 @@ class ChildExecutor:
         self.node_history: list[tuple[str, str]] = []
         self.native_history: dict[str, list[tuple[str, bool]]] = {"c": [], "cpp": []}
 
+    def probe_node(self, request: dict[str, Any]) -> dict[str, Any]:
+        package, target, name = (request[key] for key in ("package", "target", "name"))
+        reply = probe_reply(request)
+        reply["package"] = package
+        error = {
+            "type": "NodeProbeError",
+            "message": "Node probe did not return a valid reply",
+        }
+        try:
+            status = self.capture.run_child(
+                ["node", "-e", NODE_PROBE_SCRIPT, "--", package, target, name],
+                self.workdir,
+            )
+            stdout, _ = self.capture.read()
+            if status or len(stdout.encode("utf-8")) > OUTPUT_LIMIT:
+                raise ValueError
+            data = json.loads(stdout.strip().rsplit("\n", 1)[-1])
+            if not isinstance(data, dict):
+                raise ValueError
+            if isinstance(failure := data.get("error"), dict):
+                error = {
+                    "type": str(failure.get("type", "NodeProbeError"))[:100],
+                    "message": limited_text(
+                        str(failure.get("message", "")).encode(), RESULT_LIMIT
+                    ),
+                }
+                raise ValueError
+            if not isinstance(found := data.get("target_found"), bool):
+                raise ValueError
+            properties = data.get("properties", {})
+            if not isinstance(properties, dict):
+                raise ValueError
+            exists = data.get("exists") is True
+            matches = difflib.get_close_matches(name, sorted(properties)[:500], n=5)
+            closest = name if exists else matches[0] if matches else None
+            version = data.get("version")
+            reply.update(
+                target_found=found,
+                exists=exists,
+                close_matches=matches,
+                version=version[:200] if isinstance(version, str) else None,
+            )
+            if closest is not None:
+                signature = data.get("signature") if exists else properties[closest]
+                reply["closest"] = {
+                    "name": closest,
+                    "signature": signature[:300]
+                    if isinstance(signature, str)
+                    else None,
+                    "doc": "",
+                }
+        except (OSError, ValueError, RecursionError):
+            reply.update(status="error", error=error)
+        return reply
+
     def execute(self, request: dict[str, Any], lang: str) -> dict[str, Any]:
         started = time.monotonic()
         filename = f"<step-{request.get('id')}>"
@@ -611,8 +715,8 @@ def describe(target: Any, name: str) -> dict[str, Any]:
     return {"name": name, "signature": signature, "doc": (inspect.getdoc(attribute) or "")[:2000]}
 
 
-def probe(request: dict[str, Any], namespace: dict[str, Any], capture: Capture) -> dict[str, Any]:
-    reply: dict[str, Any] = {
+def probe_reply(request: dict[str, Any]) -> dict[str, Any]:
+    return {
         "id": request.get("id"),
         "status": "ok",
         "target_found": False,
@@ -623,6 +727,12 @@ def probe(request: dict[str, Any], namespace: dict[str, Any], capture: Capture) 
         "version": None,
         "error": None,
     }
+
+
+def probe(
+    request: dict[str, Any], namespace: dict[str, Any], capture: Capture
+) -> dict[str, Any]:
+    reply = probe_reply(request)
     with capture.redirected():
         try:
             target = resolve_target(request["target"], namespace)
@@ -658,6 +768,8 @@ def probe(request: dict[str, Any], namespace: dict[str, Any], capture: Capture) 
 def validate(request: Any) -> dict[str, Any]:
     if not isinstance(request, dict):
         raise ProtocolError("Request must be a JSON object")
+    if "nonce" in request and not isinstance(request["nonce"], str):
+        raise ProtocolError("nonce must be a string")
     op = request.get("op")
     if op not in ("exec", "probe"):
         raise ProtocolError("Unknown operation; expected exec or probe")
@@ -667,6 +779,18 @@ def validate(request: Any) -> dict[str, Any]:
             raise ProtocolError(f"{field} must be a string")
     if op == "exec" and request.get("lang", "python") not in EXEC_LANGUAGES:
         raise ProtocolError("lang must be python, javascript, typescript, c or cpp")
+    if op == "probe":
+        lang = request.get("lang", "python")
+        if lang not in ("python", "javascript", "typescript"):
+            raise ProtocolError("Probe lang must be python, javascript or typescript")
+        if lang != "python":
+            package = request.get("package")
+            if not isinstance(package, str) or not NPM_PACKAGE_NAME.fullmatch(package):
+                raise ProtocolError("Expected an npm package name")
+            if request["target"] and not JS_EXPORT_PATH.fullmatch(request["target"]):
+                raise ProtocolError("Expected a dotted export path")
+            if len(request["name"]) > 200:
+                raise ProtocolError("Probe name exceeds 200 characters")
     return request
 
 
@@ -703,7 +827,25 @@ def send(protocol_fd: int, reply: dict[str, Any], *, child: bool = False) -> Non
         data = data[written:]
 
 
+def apply_file_size_limit() -> None:
+    """Cap the size of every file this process and its children write, before any request.
+
+    The container's own limit is higher so that package installs can write large libraries.
+    Soft and hard are both set, so step code cannot raise the limit again.
+    """
+    value = os.environ.get(FILE_SIZE_ENV, "")
+    if not value.isascii() or not value.isdigit() or int(value) < 1:
+        raise SystemExit(f"{FILE_SIZE_ENV} must be a positive number of bytes")
+    try:
+        import resource
+    except ImportError:
+        return  # Not POSIX: only the local unit tests run here, never the sandbox container.
+    limit = int(value)
+    resource.setrlimit(resource.RLIMIT_FSIZE, (limit, limit))
+
+
 def main() -> None:
+    apply_file_size_limit()
     protocol_fd = os.dup(1)
     os.set_inheritable(protocol_fd, False)
     flush_quietly(sys.stdout)
@@ -733,14 +875,19 @@ def main() -> None:
                     else:
                         child = True
                         reply = children.execute(request, lang)
-                else:
+                elif request.get("lang", "python") == "python":
                     reply = probe(request, namespace, capture)
+                else:
+                    child = True
+                    reply = children.probe_node(request)
             except BaseException as exc:
                 reply = {
                     "id": request.get("id") if isinstance(request, dict) else None,
                     "status": "error",
                     "error": exception_details(exc),
                 }
+            if isinstance(request, dict) and isinstance(request.get("nonce"), str):
+                reply["nonce"] = request["nonce"]
             send(protocol_fd, reply, child=child)
     finally:
         capture.close()

@@ -43,16 +43,17 @@ from app.models import (
     StepReport,
     is_runnable,
 )
-from app.packages import guessed_distributions
+from app.packages import guessed_distributions, normalize
 from app.pins import find_install_pins
+from app.release_date import release_date
 from app.repair.evidence import DocCache
 from app.repair.loop import Proposer, RepairContext, repair_step
-from app.sandbox.interface import Sandbox, SandboxTimeLimit
+from app.sandbox.interface import Sandbox, SandboxError, SandboxTimeLimit
 from app.score import compute_score
 from app.session import CheckSession, CheckTimeoutError
 from app.step import Step, build_steps
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("uvicorn.error.worksfr.pipeline")
 
 
 @dataclass
@@ -184,16 +185,18 @@ def run_check(
         else:
             extraction = extract_notebook(*source)
         if not extraction.blocks:
-            raise ExtractionError("This page has no code blocks to check.")
+            raise ExtractionError("No code blocks were found. Use the bookmarklet or Paste code.")
         runnable = sum(is_runnable(block.kind) for block in extraction.blocks)
         if not runnable:
             raise ExtractionError(
-                "This page has code, but none of it is code that WorksFr can run."
+                "WorksFr couldn't find runnable code. "
+                "Paste Python, JavaScript, TypeScript, C or C++ code."
             )
         if extraction.source_format == SourceFormat.NOTEBOOK and runnable > deps.settings.max_steps:
             raise ExtractionError(
                 f"This notebook has {runnable} runnable cells. "
-                f"WorksFr checks at most {deps.settings.max_steps}."
+                f"WorksFr checks at most {deps.settings.max_steps}. "
+                "Split the notebook into smaller files and upload one."
             )
         sink.emit(
             ExtractedEvent(
@@ -248,7 +251,12 @@ def run_check(
                         for package, version in environment.npm_versions.items()
                     },
                     failed_packages=[
-                        *environment.failed_packages,
+                        *(
+                            f"{package} ({size} MB, too large for the sandbox)"
+                            if (size := environment.skipped_packages.get(normalize(package)))
+                            else package
+                            for package in environment.failed_packages
+                        ),
                         *(npm_report_name(package) for package in environment.failed_npm_packages),
                     ],
                     install_pins=find_install_pins(
@@ -306,9 +314,15 @@ def run_check(
                         out_of_time = outcome.out_of_time
                     skipped_reason = None
                     if unavailable:
-                        skipped_reason = "No repair was tried: every LLM provider was unavailable."
+                        skipped_reason = (
+                            "Repairs are paused because every AI provider is unavailable or rate "
+                            "limited. The check still labels steps."
+                        )
                     elif out_of_time and not step.attempts:
-                        skipped_reason = "No repair was tried: the check was running out of time."
+                        skipped_reason = (
+                            "The check ran out of time for this repair. "
+                            "Try checking a smaller excerpt."
+                        )
                     if skipped_reason and step.is_python and decision.label == Label.BROKEN:
                         decision.reason = (
                             " ".join(filter(None, (decision.reason, skipped_reason)))
@@ -317,26 +331,57 @@ def run_check(
                         )
                     step.compare_output(earlier_code)
                 sink.emit(StepFinalEvent(step=_step_report(step, deps.settings.video_reads)))
+        published_before = None
+        if extraction.published is None and extraction.source_format != SourceFormat.VIDEO:
+            releases = {release for step in steps for release in step.removed_api_releases}
+            dates = (
+                release_date(package, version, deps.http_client, doc_cache)
+                for package, version in sorted(releases)
+            )
+            published_before = min((day for day in dates if day is not None), default=None)
         sink.emit(
             DoneEvent(
                 score=compute_score(
                     [_step_report(step, deps.settings.video_reads) for step in steps]
-                )
+                ),
+                published_before=published_before,
             )
         )
     except ExtractionError as exc:
-        sink.emit(FailedEvent(error=_redact(str(exc), deps.settings)))
+        message = _redact(str(exc), deps.settings)
+        cause = type(exc.__cause__).__name__ if exc.__cause__ is not None else None
+        logger.info("Check %s extraction failed (cause: %s): %s", check_id, cause, message)
+        sink.emit(FailedEvent(error=message))
     except (SandboxTimeLimit, CheckTimeoutError):
         minutes = deps.settings.check_timeout_seconds // 60
         where = f"at step {current.idx + 1}" if current is not None else "before the first step"
         sink.emit(
             FailedEvent(
-                error=f"This check reached its {minutes}-minute limit {where}. "
-                "The steps before it are shown."
+                error=f"This check ran out of time {where}. The limit is {minutes} minutes. "
+                "Try checking a smaller excerpt."
+            )
+        )
+    except SandboxError as exc:
+        detail = _redact(str(exc), deps.settings)
+        if exc.stderr:
+            detail += f" stderr: {_redact(exc.stderr, deps.settings)[:2000]}"
+        logger.info("Check %s sandbox failure: %s", check_id, detail)
+        sink.emit(
+            FailedEvent(
+                error=exc.user_message
+                or (
+                    "The sandbox stopped unexpectedly. Try again. "
+                    "The details are in the backend log."
+                )
             )
         )
     except Exception:
-        logger.error(
+        logger.info(
             "Check %s failed:\n%s", check_id, _redact(traceback.format_exc(), deps.settings)
         )
-        sink.emit(FailedEvent(error="The check stopped because of an internal error."))
+        sink.emit(
+            FailedEvent(
+                error="The check stopped because something went wrong. Try again. "
+                "If it stops again, see the backend log."
+            )
+        )

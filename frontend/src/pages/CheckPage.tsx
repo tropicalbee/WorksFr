@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { useParams } from 'react-router'
 import { ReportView } from '@/components/report/ReportView'
 import { SiteHeader } from '@/components/SiteHeader'
+import { Skeleton } from '@/components/ui/skeleton'
+import { useDelayedFlag } from '@/lib/useDelayedFlag'
 import { useLiveCheck } from '@/live/useLiveCheck'
 
 function RateLimitCountdown({ endsAt }: { endsAt: number }) {
@@ -29,6 +31,7 @@ function RateLimitCountdown({ endsAt }: { endsAt: number }) {
 export default function CheckPage() {
   const { id = '' } = useParams<{ id: string }>()
   const state = useLiveCheck(id)
+  const showSkeleton = useDelayedFlag(state.status === 'loading')
 
   if (state.status === 'ready') {
     const wait = state.check.wait
@@ -41,13 +44,32 @@ export default function CheckPage() {
     )
   }
 
-  const message = state.status === 'loading'
-    ? 'Loading the check'
-    : state.status === 'not_found'
-      ? 'No check with this id'
-      : state.httpStatus !== null
-        ? `Couldn't load this check (HTTP ${state.httpStatus})`
-        : "Couldn't load this check"
+  if (state.status === 'loading') {
+    return (
+      <>
+        <SiteHeader width="report" />
+        {showSkeleton && (
+          <main className="report-page" aria-busy="true">
+            <span className="sr-only">Loading</span>
+            <div className="space-y-4 pb-8 pt-6" aria-hidden="true">
+              <Skeleton className="h-10 w-3/4" />
+              <Skeleton className="mb-8 h-4 w-2/5" />
+              {[0, 1, 2].map(row => (
+                <div className="step-card space-y-3 lg:ml-52" key={row}>
+                  <Skeleton className="h-5 w-2/5" />
+                  <Skeleton className="h-10 w-full" />
+                </div>
+              ))}
+            </div>
+          </main>
+        )}
+      </>
+    )
+  }
+
+  const message = state.detail ?? (state.status === 'not_found'
+    ? "This check doesn't exist. Start a new check."
+    : "Couldn't load this check. Try opening it again.")
 
   return (
     <>

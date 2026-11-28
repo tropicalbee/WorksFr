@@ -37,15 +37,14 @@ MISSING = (
 PRIVATE = (
     "This video isn't public, so it can't be read. Upload the notebook or paste the code instead."
 )
-NO_CODE = "No code was visible in this video."
+NO_CODE = "No code was visible in this video. Upload the notebook or use Paste code."
 QUOTA = (
-    "Gemini, which reads the video, has used up its free quota (tried: {models}). "
-    "This is a limit on Google's side, not a problem with your link. It resets daily; "
-    "try again later, or check a written tutorial."
+    "Gemini, which reads the video, has used up its free quota. "
+    "Try again later or check a written tutorial."
 )
 OVERLOADED = (
-    "Gemini, which reads the video, is overloaded right now (HTTP 503; tried: {models}). "
-    "This is on Google's side, not a problem with your link. Try again in a few minutes."
+    "Gemini, which reads the video, is overloaded right now. "
+    "Try again in a few minutes or use Paste code."
 )
 PRIMARY_MODEL = "reader-primary"
 FALLBACK_MODEL = "reader-fallback"
@@ -320,7 +319,7 @@ def test_model_busy_after_every_retry_still_fails(settings: Settings) -> None:
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(503))) as http:
         with pytest.raises(ExtractionError) as caught:
             VideoReader(settings, http, sleep=lambda _: None).extract(URL)
-    assert str(caught.value) == OVERLOADED.format(models=settings.video_reader_model)
+    assert str(caught.value) == OVERLOADED
 
 
 def test_busy_model_switches_after_existing_retries(fallback_settings: Settings) -> None:
@@ -494,7 +493,9 @@ def test_second_parse_error_is_clear_and_redacts_key(
         with pytest.raises(ExtractionError) as caught:
             extract_video(URL, settings, http)
     assert len(calls) == 2
-    assert "parse" in str(caught.value).lower() or "json" in str(caught.value).lower()
+    assert str(caught.value) == (
+        "The video reader couldn't return a usable result. Try again or use Paste code."
+    )
     assert KEY not in str(caught.value) + caplog.text + json.dumps(calls)
 
 
@@ -555,7 +556,7 @@ def test_long_or_repeated_429_uses_quota_message(
     with httpx.Client(transport=httpx.MockTransport(respond)) as http:
         with pytest.raises(ExtractionError) as caught:
             VideoReader(settings, http, sleep=clock.sleep, monotonic=clock.monotonic).extract(URL)
-    assert str(caught.value) == QUOTA.format(models=settings.video_reader_model)
+    assert str(caught.value) == QUOTA
     assert calls == calls_expected
 
 
@@ -596,7 +597,7 @@ def test_quota_fallback_sticks_for_the_current_check_only(
     [(429, 1, QUOTA), (503, 3, OVERLOADED)],
     ids=["quota", "overloaded"],
 )
-def test_exhausted_models_are_named_in_failure_message(
+def test_exhausted_models_use_a_safe_failure_message(
     fallback_settings: Settings, status: int, requests_per_model: int, message: str
 ) -> None:
     models: list[str] = []
@@ -609,7 +610,7 @@ def test_exhausted_models_are_named_in_failure_message(
         with pytest.raises(ExtractionError) as caught:
             VideoReader(fallback_settings, http, sleep=lambda _: None).extract(URL)
     assert models == [PRIMARY_MODEL] * requests_per_model + [FALLBACK_MODEL] * requests_per_model
-    assert str(caught.value) == message.format(models=f"{PRIMARY_MODEL}, {FALLBACK_MODEL}")
+    assert str(caught.value) == message
 
 
 def test_minimum_interval_paces_chunks_and_notifies(settings: Settings) -> None:
@@ -1064,4 +1065,4 @@ def test_quota_message_applies_to_every_read(settings: Settings) -> None:
     with httpx.Client(transport=httpx.MockTransport(lambda _: next(replies))) as http:
         with pytest.raises(ExtractionError) as caught:
             extract_video(URL, settings, http)
-    assert str(caught.value) == QUOTA.format(models=settings.video_reader_model)
+    assert str(caught.value) == QUOTA
