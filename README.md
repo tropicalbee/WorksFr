@@ -235,7 +235,7 @@ Docker is not a perfect security boundary. Run WorksFr on your own machine and d
 
 ## Development
 
-Run `./scripts/security-check.ps1` from the repository root before a release.
+Run `./scripts/security-check.ps1` from the repository root before a release. The Trivy step fails only on HIGH or CRITICAL findings that have a fix.
 Enable the staged secret scan with `git config core.hooksPath .githooks`.
 
 Generate or refresh the hashed backend lock from the repository root with

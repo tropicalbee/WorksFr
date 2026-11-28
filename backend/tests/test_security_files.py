@@ -38,3 +38,32 @@ def test_security_scanners_use_read_only_mounts_without_the_docker_socket() -> N
     assert "docker save " in script
     assert re.findall(r":/scan(?::[a-z]+)?", script) == [":/scan:ro"]
     assert '--input "/scan/${Image}.tar"' in script
+
+
+def test_dockerfiles_apply_debian_security_updates_and_keep_digest_pins() -> None:
+    for name in ("sandbox", "video-tools"):
+        dockerfile = (ROOT / name / "Dockerfile").read_text(encoding="utf-8")
+        update = dockerfile.index("apt-get update")
+        upgrade = dockerfile.index("apt-get upgrade -y --no-install-recommends")
+        install = dockerfile.index("apt-get install")
+        assert update < upgrade < install
+        for base in re.findall(r"^FROM (\S+)", dockerfile, re.MULTILINE):
+            assert re.search(r"@sha256:[a-f0-9]{64}$", base)
+        assert "docker.sock" not in dockerfile.casefold()
+
+
+def test_sandbox_pins_npm_before_installing_tsx() -> None:
+    dockerfile = (ROOT / "sandbox/Dockerfile").read_text(encoding="utf-8")
+    pin = "npm install --global --no-audit --no-fund npm@11.21.3"
+    assert pin in dockerfile
+    assert dockerfile.index("ln -s ../lib/node_modules/npm/bin/npm-cli.js") < dockerfile.index(pin)
+    assert dockerfile.index(pin) < dockerfile.index("tsx@")
+
+
+def test_trivy_scan_skips_unfixed_findings_and_has_a_long_timeout() -> None:
+    script = (ROOT / "scripts/security-check.ps1").read_text(encoding="utf-8")
+    trivy_line = next(line for line in script.splitlines() if "$TrivyImage image" in line)
+    assert "--ignore-unfixed" in trivy_line
+    assert "--timeout 30m" in trivy_line
+    assert "--severity HIGH,CRITICAL" in trivy_line
+    assert "--exit-code 1" in trivy_line

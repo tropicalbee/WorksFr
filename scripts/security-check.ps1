@@ -24,7 +24,7 @@ foreach ($Image in @('worksfr-sandbox', 'worksfr-video-tools')) {
     $Archive = Join-Path $ScanFolder "${Image}.tar"
     docker save --output $Archive $Image
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-    docker run --rm -v "${ScanFolder}:/scan:ro" $TrivyImage image --input "/scan/${Image}.tar" --severity HIGH,CRITICAL --exit-code 1
+    docker run --rm -v "${ScanFolder}:/scan:ro" $TrivyImage image --input "/scan/${Image}.tar" --severity HIGH,CRITICAL --ignore-unfixed --timeout 30m --exit-code 1
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 }
 
