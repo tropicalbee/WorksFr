@@ -45,7 +45,9 @@ class Sandbox(Protocol):
         """Run one step in the session namespace. Raises StepTimeoutError."""
         ...
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult: ...
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult: ...
 
     def restart(self, replay: list[tuple[StepKind, str]]) -> None:
         """Start a fresh container and rerun earlier steps by kind, in order."""

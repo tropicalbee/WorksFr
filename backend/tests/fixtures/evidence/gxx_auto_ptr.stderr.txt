@@ -1,0 +1,1 @@
+step.cpp:3:8: error: ‘auto_ptr’ is not a member of ‘std’

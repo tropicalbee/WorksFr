@@ -17,6 +17,7 @@ from sandbox.runner import (
     OUTPUT_LIMIT,
     Capture,
     ChildExecutor,
+    ProtocolError,
     compiler_error,
     compiler_redeclaration,
     compiler_warnings,
@@ -26,6 +27,7 @@ from sandbox.runner import (
     node_redeclaration,
     node_warnings,
     output_after_marker,
+    validate,
     wrap_c_main,
 )
 
@@ -280,6 +282,83 @@ class ChildExecutionTests(unittest.TestCase):
         self.capture.stdout = io.BytesIO(stdout.encode("utf-8"))
         self.capture.stderr = io.BytesIO(stderr.encode("utf-8"))
         return status
+
+    def test_node_probe_distinguishes_packages_and_properties(self) -> None:
+        for package, target, found in (
+            ("lodash.chunk", "", False),
+            ("lodash", "chunk", True),
+            ("@scope/pkg.name", "", True),
+        ):
+            request = {
+                "op": "probe",
+                "id": "p1",
+                "lang": "javascript",
+                "package": package,
+                "target": target,
+                "name": "xxx",
+            }
+            data = {
+                "target_found": True,
+                "exists": found,
+                "properties": {"xxxx": "function xxxx()"},
+                "version": "1.0.0",
+            }
+            self.capture.run_child.side_effect = lambda *_: self.output(
+                0, json.dumps(data)
+            )
+            reply = self.executor.probe_node(validate(request))
+            command, cwd = self.capture.run_child.call_args.args
+            self.assertEqual(command[-3:], [package, target, "xxx"])
+            self.assertNotIn(package, command[2])
+            self.assertEqual(cwd, self.executor.workdir)
+            self.assertEqual(reply["package"], package)
+            self.assertEqual(reply["exists"], found)
+            self.assertEqual(reply["close_matches"], ["xxxx"])
+
+    def test_node_probe_invalid_child_output(self) -> None:
+        request = {
+            "op": "probe",
+            "id": "p1",
+            "lang": "typescript",
+            "package": "missing",
+            "target": "",
+            "name": "thing",
+        }
+        for raw in ("", "not JSON", " " * (OUTPUT_LIMIT + 1) + "{}"):
+            self.capture.run_child.side_effect = lambda *_: self.output(1, raw)
+            self.assertEqual(
+                self.executor.probe_node(validate(request))["status"], "error"
+            )
+        data = {
+            "error": {"type": "MODULE_NOT_FOUND", "message": "Could not load package"}
+        }
+        self.capture.run_child.side_effect = lambda *_: self.output(0, json.dumps(data))
+        self.assertEqual(
+            self.executor.probe_node(validate(request))["error"]["type"],
+            "MODULE_NOT_FOUND",
+        )
+        self.capture.run_child.side_effect = FileNotFoundError
+        self.assertEqual(self.executor.probe_node(validate(request))["status"], "error")
+
+    def test_node_probe_rejects_invalid_request(self) -> None:
+        request = {
+            "op": "probe",
+            "lang": "javascript",
+            "package": "lodash",
+            "target": "",
+            "name": "thing",
+        }
+        for bad in (
+            *(
+                {"package": value}
+                for value in ("./x", "../x", "/abs", "node:fs", "a b", "x;y")
+            ),
+            {"lang": "c"},
+            {"target": "valid.not-valid"},
+            {"name": "x" * 201},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ProtocolError):
+                validate({**request, **bad})
 
     def node_marker(self) -> str:
         boundary = self.sources[-1].split("globalThis.process.stderr.write(", 1)[1]

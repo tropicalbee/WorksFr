@@ -49,7 +49,9 @@ def test_guessed_import_origin_reaches_label_and_skips_repairs(
                 ),
             )
 
-        def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+        def probe(
+            self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+        ) -> ProbeResult:
             return ProbeResult(id=probe_id, status="ok", target_found=False)
 
         def close(self) -> None:
@@ -463,7 +465,9 @@ class FakeSandbox:
             )
         return ExecResult(id=step_id, status="ok")
 
-    def probe(self, probe_id: str, target: str, name: str):
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ):
         from app.models import ProbeResult
 
         return ProbeResult(id=probe_id, status="ok", target_found=False)

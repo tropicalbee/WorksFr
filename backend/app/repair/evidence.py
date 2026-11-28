@@ -22,6 +22,7 @@ from pydantic import BaseModel
 
 from app.config import Settings
 from app.extract.fetch import fetch_response
+from app.extract.video import redact_code
 from app.models import ErrorInfo, ExecResult, ProbeResult
 from app.packages import dist_for_import, normalize
 
@@ -38,8 +39,20 @@ FETCH_TIMEOUT = 15.0
 MAX_EVIDENCE_BYTES = 4 * 1024 * 1024
 TAVILY_URL = "https://api.tavily.com/search"
 PYPI_ORIGIN = "https://pypi.org"
+NPM_ORIGIN = "https://registry.npmjs.org"
 
-EvidenceSource = Literal["error", "warning", "probe", "changelog", "search"]
+EvidenceSource = Literal["error", "warning", "probe", "known_change", "changelog", "search"]
+
+_DIAGNOSTIC_PATH = re.compile(
+    r"""(?<![\w:/.'-])(?:[A-Za-z]:[\\/]|\\\\|/)(?:[^\s:'"<>()\[\]]*[\\/])*"""
+    r"""[^\s:'"<>()\[\]\\/]+"""
+)
+
+
+def clean_diagnostic(text: str) -> str:
+    """Keep diagnostic locations readable while removing absolute directory prefixes."""
+    text = _DIAGNOSTIC_PATH.sub(lambda match: re.split(r"[\\/]", match.group())[-1], text)
+    return redact_code(text)
 
 
 class EvidenceItem(BaseModel):
@@ -415,7 +428,13 @@ def _api_change(
 
 
 def _release_items(
-    text: str, package: str, installed: str | None, names: list[str], repo_url: str
+    text: str,
+    package: str,
+    installed: str | None,
+    names: list[str],
+    repo_url: str,
+    *,
+    parse_tag: Callable[[str], Version | None] = _parse_version,
 ) -> list[EvidenceItem]:
     try:
         releases = json.loads(text)
@@ -429,7 +448,7 @@ def _release_items(
         if not isinstance(rel, dict) or rel.get("draft") or not rel.get("body"):
             continue
         if limit is not None:
-            version = _parse_version(str(rel.get("tag_name") or ""))
+            version = parse_tag(str(rel.get("tag_name") or ""))
             if version is None or version > limit:
                 continue
         kept.append((str(rel.get("published_at") or ""), rel))
@@ -446,7 +465,7 @@ def _release_items(
                 title=f"{package} release {tag}",
                 content=snippets[0],
                 url=str(rel.get("html_url") or repo_url),
-                removed_in=_api_change(package, _parse_version(tag), snippets[0], names),
+                removed_in=_api_change(package, parse_tag(tag), snippets[0], names),
             )
         )
         if len(items) >= MAX_SNIPPETS:

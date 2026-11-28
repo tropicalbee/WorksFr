@@ -16,15 +16,13 @@ from pydantic import ValidationError
 
 from app.config import Settings
 from app.models import Environment, ExecResult, ProbeResult, StepKind
-from app.packages import normalize
+from app.packages import NPM_PACKAGE_NAME, normalize
 from app.repair.evidence import PYPI_ORIGIN
 from app.sandbox.interface import SandboxError, SandboxTampering, SandboxTimeLimit, StepTimeoutError
 
 MAX_REPLY_BYTES = 1024 * 1024
 EXTRA_REPLY_WAIT_SECONDS = 0.01
 PACKAGE_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*", re.ASCII)
-NPM_NAME_PART = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
-NPM_PACKAGE_NAME = re.compile(rf"(?:@{NPM_NAME_PART}/)?{NPM_NAME_PART}", re.ASCII)
 NPM_VERSION = re.compile(
     r"(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}"
     r"(?:-[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*)?"
@@ -490,11 +488,15 @@ class DockerSandbox:
             lang = StepKind.PYTHON
         return self._request({"op": "exec", "id": step_id, "code": code, "lang": lang}, ExecResult)
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
-        return self._request(
-            {"op": "probe", "id": probe_id, "target": target, "name": name},
-            ProbeResult,
-        )
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult:
+        request = {"op": "probe", "id": probe_id, "target": target, "name": name}
+        if lang != "python":
+            if not NPM_PACKAGE_NAME.fullmatch(package):
+                raise SandboxError("Expected an npm package name")
+            request.update(lang=lang, package=package)
+        return self._request(request, ProbeResult)
 
     def restart(self, replay: list[tuple[StepKind, str]]) -> None:
         packages = list(self._packages)

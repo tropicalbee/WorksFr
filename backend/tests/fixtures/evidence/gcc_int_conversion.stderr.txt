@@ -1,0 +1,1 @@
+step.c:1:10: error: initialization of ‘int’ from ‘char *’ makes integer from pointer without a cast [-Wint-conversion]

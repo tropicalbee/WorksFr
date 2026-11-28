@@ -108,7 +108,9 @@ class LocalRunnerSandbox:
             {"op": "exec", "id": step_id, "code": code, "lang": StepKind.PYTHON.value}, ExecResult
         )
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult:
         return self._request(
             {"op": "probe", "id": probe_id, "target": target, "name": name}, ProbeResult
         )

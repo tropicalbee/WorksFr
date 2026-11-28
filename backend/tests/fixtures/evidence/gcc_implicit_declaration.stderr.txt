@@ -1,0 +1,1 @@
+step.c:3:5: error: implicit declaration of function ‘printf’ [-Wimplicit-function-declaration]

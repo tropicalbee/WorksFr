@@ -68,7 +68,9 @@ class FakeSandbox:
             else None,
         )
 
-    def probe(self, probe_id: str, target: str, name: str) -> ProbeResult:
+    def probe(
+        self, probe_id: str, target: str, name: str, *, lang: str = "python", package: str = ""
+    ) -> ProbeResult:
         return ProbeResult(id=probe_id, status="ok", target_found=False)
 
     def close(self) -> None:

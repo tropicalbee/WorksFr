@@ -1,0 +1,1 @@
+{"name":"express","version":"4.18.2","repository":{"type":"git","url":"git+https://github.com/expressjs/express.git"},"engines":{"node":">= 0.10.0"},"homepage":"https://expressjs.com/","deprecated":"Use a maintained release."}

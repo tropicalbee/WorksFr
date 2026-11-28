@@ -1,0 +1,1 @@
+SyntaxError: The requested module '@scope/pkg.name' does not provide an export named 'old'

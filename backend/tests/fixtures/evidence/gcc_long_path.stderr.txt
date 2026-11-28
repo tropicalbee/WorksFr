@@ -1,0 +1,1 @@
+/work/check/tutorial/long/nested/workspace/source/step.c:10:5: error: expected ‘;’ before ‘}’
