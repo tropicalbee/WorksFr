@@ -32,7 +32,13 @@ class RequireAllowedOrigin:
         if scope["type"] == "http":
             origins = Headers(scope=scope).getlist("origin")
             if any(origin not in self.allowed_origins for origin in origins):
-                response = JSONResponse({"detail": "Origin is not allowed"}, status_code=403)
+                response = JSONResponse(
+                    {
+                        "detail": "This page's address isn't in CORS_ORIGINS in backend/.env. "
+                        "Add it and restart the backend."
+                    },
+                    status_code=403,
+                )
                 await response(scope, receive, send)
                 return
         await self.app(scope, receive, send)
@@ -70,7 +76,10 @@ class RequireLocalPeer:
                     await send({"type": "websocket.close", "code": 1008})
                 else:
                     denied = JSONResponse(
-                        {"detail": "Requests from other machines need the API token"},
+                        {
+                            "detail": "Requests from other machines need the API token. "
+                            "Send it in the Authorization header or open WorksFr locally."
+                        },
                         status_code=403,
                     )
                     await denied(scope, receive, send)

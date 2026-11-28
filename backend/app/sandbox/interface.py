@@ -16,6 +16,13 @@ class StepTimeoutError(Exception):
 class SandboxError(Exception):
     """The container could not be started, prepared or reached."""
 
+    def __init__(
+        self, detail: str = "", *, user_message: str | None = None, stderr: str = ""
+    ) -> None:
+        super().__init__(detail)
+        self.user_message = user_message
+        self.stderr = stderr
+
 
 class SandboxTimeLimit(SandboxError):
     """The whole-check time limit ran out while the sandbox was working."""

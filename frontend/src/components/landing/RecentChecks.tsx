@@ -3,9 +3,12 @@ import { ArrowRight, X } from 'lucide-react'
 import { Link } from 'react-router'
 import { loadRecentChecks } from '@/api/checkSource'
 import type { RecentCheck } from '@/api/checkSource'
+import { Skeleton } from '@/components/ui/skeleton'
+import { checkCache, type RecentChecksSnapshot } from '@/lib/checkCache'
+import { useDelayedFlag } from '@/lib/useDelayedFlag'
 import { formatRecentCheck } from './caseStudies'
 
-type State = { status: 'loading' } | { status: 'error' } | { status: 'ready'; checks: RecentCheck[]; loadedAt: number }
+type State = { status: 'loading' } | { status: 'error' } | RecentChecksSnapshot
 
 const INITIAL_ROWS = 6
 
@@ -40,31 +43,60 @@ function RecentRow({ check, loadedAt }: { check: RecentCheck; loadedAt: number }
   )
 }
 
+function RecentSkeletonRow() {
+  return (
+    <tr className="lp-result-row lp-recent-row">
+      <th className="lp-result-title" scope="row">
+        <Skeleton className="h-4 w-3/4" />
+        <Skeleton className="mt-1 h-3 w-1/3" />
+      </th>
+      {[0, 1, 2, 3].map(column => (
+        <td key={column} className="lp-result-count">
+          <Skeleton className="inline-block h-3 w-8 md:w-4" />
+        </td>
+      ))}
+      <td className="lp-recent-when"><Skeleton className="inline-block h-3 w-12" /></td>
+    </tr>
+  )
+}
+
 export function RecentChecks() {
-  const [state, setState] = useState<State>({ status: 'loading' })
+  const [state, setState] = useState<State>(() => checkCache.recent ?? { status: 'loading' })
   const [expanded, setExpanded] = useState(false)
+  const showSkeleton = useDelayedFlag(state.status === 'loading')
 
   useEffect(() => {
     const controller = new AbortController()
     loadRecentChecks(controller.signal)
       .then(checks => {
-        if (!controller.signal.aborted) setState({ status: 'ready', checks, loadedAt: Date.now() })
+        if (controller.signal.aborted) return
+        const snapshot: RecentChecksSnapshot = { status: 'ready', checks, loadedAt: Date.now() }
+        checkCache.recent = snapshot
+        setState(snapshot)
       })
       .catch(() => {
-        if (!controller.signal.aborted) setState({ status: 'error' })
+        if (!controller.signal.aborted) {
+          setState(previous => previous.status === 'ready' ? previous : checkCache.recent ?? { status: 'error' })
+        }
       })
     return () => controller.abort()
   }, [])
 
   return (
-    <section className="lp-evidence-section lp-recent" id="recent" aria-labelledby="recent-heading">
+    <section
+      className="lp-evidence-section lp-recent" id="recent" aria-labelledby="recent-heading"
+      aria-busy={showSkeleton || undefined}
+    >
       <h2 id="recent-heading">Recent checks</h2>
-      {state.status === 'loading' && <p className="lp-muted">Loading recent checks…</p>}
+      {showSkeleton && <span className="sr-only">Loading</span>}
       {state.status === 'error' && <p className="lp-muted">Recent checks could not be loaded.</p>}
       {state.status === 'ready' && state.checks.length === 0 && <p className="lp-muted">No checks yet.</p>}
-      {state.status === 'ready' && state.checks.length > 0 && (
+      {(showSkeleton || (state.status === 'ready' && state.checks.length > 0)) && (
         <>
-          <table id="recent-checks-table" className="lp-results-table lp-recent-table" role="table" aria-labelledby="recent-heading">
+          <table
+            id="recent-checks-table" className="lp-results-table lp-recent-table" role="table"
+            aria-labelledby="recent-heading" aria-hidden={showSkeleton || undefined}
+          >
             <colgroup>
               <col />
               <col className="lp-recent-count-column" span={3} />
@@ -90,12 +122,14 @@ export function RecentChecks() {
               </tr>
             </thead>
             <tbody role="rowgroup">
-              {(expanded ? state.checks : state.checks.slice(0, INITIAL_ROWS)).map(check => (
-                <RecentRow key={check.id} check={check} loadedAt={state.loadedAt} />
-              ))}
+              {showSkeleton
+                ? Array.from({ length: INITIAL_ROWS }, (_, index) => <RecentSkeletonRow key={index} />)
+                : state.status === 'ready' && (expanded ? state.checks : state.checks.slice(0, INITIAL_ROWS)).map(check => (
+                  <RecentRow key={check.id} check={check} loadedAt={state.loadedAt} />
+                ))}
             </tbody>
           </table>
-          {state.checks.length > INITIAL_ROWS && (
+          {state.status === 'ready' && state.checks.length > INITIAL_ROWS && (
             <button
               className="lp-recent-more"
               type="button"

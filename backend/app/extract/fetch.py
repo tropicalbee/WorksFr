@@ -10,6 +10,9 @@ from app.extract.errors import ExtractionError
 from app.extract.safe_network import is_public_address
 
 MAX_DOWNLOAD_BYTES = 20 * 1024 * 1024
+_TOO_MANY_REDIRECTS = (
+    "The site sent too many redirects. Open the final page in your browser and use the bookmarklet."
+)
 
 
 def resolve_host(host: str) -> list[str]:
@@ -20,19 +23,29 @@ def _checked_addresses(url: str) -> set[ipaddress.IPv4Address | ipaddress.IPv6Ad
     try:
         parsed = urlsplit(url)
         if parsed.scheme not in ("http", "https") or not parsed.hostname:
-            raise ExtractionError("URL must have an http or https scheme and a host")
+            raise ExtractionError(
+                "This isn't a valid tutorial URL. Enter a complete HTTP or HTTPS link."
+            )
         if parsed.username is not None or parsed.password is not None:
-            raise ExtractionError("URL must not contain user credentials")
+            raise ExtractionError(
+                "The link contains login credentials. Use a public link without credentials."
+            )
         _ = parsed.port
         addresses = {ipaddress.ip_address(address) for address in resolve_host(parsed.hostname)}
         if not addresses:
-            raise ExtractionError("URL host has no public addresses")
+            raise ExtractionError(
+                "The site has no public address. Use a public link or Paste code."
+            )
         for ip in addresses:
             if not is_public_address(ip):
-                raise ExtractionError("URL host must resolve only to public addresses")
+                raise ExtractionError(
+                    "The link points to a non-public address. Use a public link or Paste code."
+                )
         return addresses
     except (OSError, ValueError) as exc:
-        raise ExtractionError("URL host could not be validated") from exc
+        raise ExtractionError(
+            "The site address couldn't be verified. Check the link or use Paste code."
+        ) from exc
 
 
 def check_url(url: str) -> None:
@@ -52,7 +65,9 @@ def _check_peer(
             return
     except (AttributeError, OSError, TypeError, ValueError):
         pass
-    raise ExtractionError("The connection peer address did not match the validated URL.")
+    raise ExtractionError(
+        "The connection's peer address didn't match the site. Use the bookmarklet or Paste code."
+    )
 
 
 def fetch_url(
@@ -89,9 +104,12 @@ def fetch_response(
                 if response.status_code in (301, 302, 303, 307, 308):
                     location = response.headers.get("location")
                     if not location:
-                        raise ExtractionError("Redirect has no Location header")
+                        raise ExtractionError(
+                            "The site sent a redirect without a destination. "
+                            "Open the final page in your browser and use the bookmarklet."
+                        )
                     if hop == 5:
-                        raise ExtractionError("Too many redirects (maximum 5)")
+                        raise ExtractionError(_TOO_MANY_REDIRECTS)
                     url = urljoin(url, location)
                     continue
                 if head:
@@ -99,7 +117,10 @@ def fetch_response(
                 data = bytearray()
                 for chunk in response.iter_bytes():
                     if len(data) + len(chunk) > max_bytes:
-                        raise ExtractionError(f"Download is larger than {max_bytes} bytes")
+                        raise ExtractionError(
+                            f"The download is larger than {max_bytes} bytes. "
+                            "Use Paste code for a smaller excerpt."
+                        )
                     data.extend(chunk)
                 response_headers = response.headers.copy()
                 # iter_bytes has already decoded the body.
@@ -112,6 +133,13 @@ def fetch_response(
                     request=response.request,
                     default_encoding=response.default_encoding,
                 )
+        except httpx.TimeoutException as exc:
+            raise ExtractionError(
+                "The site took too long to respond. Try again or use the bookmarklet or Paste code."
+            ) from exc
         except httpx.HTTPError as exc:
-            raise ExtractionError(f"Could not fetch URL: {type(exc).__name__}") from exc
-    raise ExtractionError("Too many redirects")
+            raise ExtractionError(
+                "WorksFr couldn't reach the site. "
+                "Check the link or use the bookmarklet or Paste code."
+            ) from exc
+    raise ExtractionError(_TOO_MANY_REDIRECTS)

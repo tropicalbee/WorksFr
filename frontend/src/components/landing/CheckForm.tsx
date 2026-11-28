@@ -6,22 +6,11 @@ import { createCheck, isShowcase, loadRecentChecks } from '@/api/checkSource'
 import type { RecentCheck } from '@/api/checkSource'
 import type { components } from '@/api/schema'
 import { CHECK_INPUT_ID } from '@/components/checkInput'
+import { backendUnreachable, checkStartFailed, responseDetail } from '@/live/useLiveCheck'
 import type { FeaturedExample } from './caseStudies'
 import { ExampleChips } from './ExampleChips'
 
 type CheckCreated = components['schemas']['CheckCreated']
-type ValidationError = components['schemas']['ValidationError']
-
-async function errorMessage(response: Response): Promise<string> {
-  try {
-    const body = await response.json() as { detail?: string | ValidationError[] }
-    if (typeof body.detail === 'string') return body.detail
-    if (Array.isArray(body.detail) && body.detail[0]?.msg) return body.detail[0].msg
-  } catch {
-    // The body was not JSON; use the generic message below.
-  }
-  return `The server returned an error (${response.status}).`
-}
 
 export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
   const navigate = useNavigate()
@@ -51,13 +40,13 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
     try {
       const response = await request
       if (!response.ok) {
-        setError(await errorMessage(response))
+        setError(await responseDetail(response) ?? checkStartFailed)
         return
       }
       const created = await response.json() as CheckCreated
       navigate(`/checks/${created.check_id}`)
     } catch {
-      setError('Could not reach the server. Check that the backend is running.')
+      setError(backendUnreachable)
     } finally {
       setBusy(false)
     }

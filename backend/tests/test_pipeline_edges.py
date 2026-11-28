@@ -109,13 +109,17 @@ def test_cant_verify_dependency_is_not_sent_to_repair() -> None:
 @pytest.mark.parametrize(
     ("body", "message"),
     [
-        ("", "This page has no code blocks to check."),
-        ("<article><p>Just prose.</p></article>", "This page has no code blocks to check."),
+        ("", "No code blocks were found. Use the bookmarklet or Paste code."),
+        (
+            "<article><p>Just prose.</p></article>",
+            "No code blocks were found. Use the bookmarklet or Paste code.",
+        ),
         (
             '<pre class="language-shell">pip install pandas</pre>'
             '<pre class="language-java">int x = 1;</pre>'
             '<pre>{"x": 1}</pre>',
-            "This page has code, but none of it is code that WorksFr can run.",
+            "WorksFr couldn't find runnable code. "
+            "Paste Python, JavaScript, TypeScript, C or C++ code.",
         ),
     ],
 )
@@ -167,7 +171,10 @@ def test_unsupported_paste_has_clear_error_before_sandbox(code: str) -> None:
             sink,
         )
     assert sink.events[-1].type == "failed"
-    assert sink.events[-1].error == "No Python, JavaScript, TypeScript, C or C++ code found."
+    assert (
+        sink.events[-1].error
+        == "No supported code was found. Paste Python, JavaScript, TypeScript, C or C++ code."
+    )
 
 
 @pytest.mark.parametrize(
@@ -240,7 +247,8 @@ def test_notebook_step_limit_before_sandbox() -> None:
             sink,
         )
     assert sink.events[-1].error == (
-        "This notebook has 151 runnable cells. WorksFr checks at most 150."
+        "This notebook has 151 runnable cells. WorksFr checks at most 150. "
+        "Split the notebook into smaller files and upload one."
     )
 
 
@@ -356,10 +364,49 @@ def test_unavailable_providers_only_called_once() -> None:
     assert proposer.calls == 1
     assert [step.label for step in final] == [Label.BROKEN, Label.BROKEN, Label.WORKS]
     assert all(
-        step.reason == "No repair was tried: every LLM provider was unavailable."
+        step.reason
+        == (
+            "Repairs are paused because every AI provider is unavailable or rate limited. "
+            "The check still labels steps."
+        )
         for step in final[:2]
     )
     assert sink.events[-1].type == "done"
+
+
+def test_sandbox_stderr_is_redacted_and_limited_in_the_log(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    from app.sandbox.interface import SandboxError
+
+    settings = Settings(_env_file=None, tavily_api_key="private-test-key")
+    diagnostic = "docker startup diagnostic private-test-key "
+    message = "The sandbox couldn't start. The details are in the backend log."
+
+    def broken_factory(_: str) -> None:
+        raise SandboxError(
+            "Container startup failed (exit 1)",
+            user_message=message,
+            stderr=diagnostic + "x" * 2000,
+        )
+
+    sink = Sink()
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(404))) as http:
+        with caplog.at_level(logging.INFO, logger="uvicorn.error.worksfr.pipeline"):
+            run_check(
+                "sandbox",
+                ("test.ipynb", notebook_cells(["x = 1"])),
+                PipelineDeps(settings, broken_factory, Proposer(), http, Cache()),
+                sink,
+            )
+
+    assert sink.events[-1].error == message
+    failure = next(record for record in caplog.records if "sandbox failure" in record.getMessage())
+    detail, stderr = failure.getMessage().split(" stderr: ", 1)
+    assert "Container startup failed (exit 1)" in detail
+    assert stderr.startswith("docker startup diagnostic [redacted] ")
+    assert len(stderr) == 2000
+    assert "private-test-key" not in caplog.text
 
 
 def test_internal_exception_is_logged_not_exposed(caplog: pytest.LogCaptureFixture) -> None:
@@ -380,14 +427,17 @@ def test_internal_exception_is_logged_not_exposed(caplog: pytest.LogCaptureFixtu
 
     sink = Sink()
     with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(404))) as http:
-        with caplog.at_level(logging.ERROR, logger="app.pipeline"):
+        with caplog.at_level(logging.INFO, logger="uvicorn.error.worksfr.pipeline"):
             run_check(
                 "internal",
                 ("test.ipynb", notebook_cells(["x = 1"])),
                 PipelineDeps(settings, broken_factory, Proposer(), http, Cache()),
                 sink,
             )
-    assert sink.events[-1].error == "The check stopped because of an internal error."
+    assert sink.events[-1].error == (
+        "The check stopped because something went wrong. Try again. "
+        "If it stops again, see the backend log."
+    )
     assert "detail for log" in caplog.text
     assert "private-test-key" not in caplog.text
     assert "RuntimeError" in caplog.text
@@ -515,7 +565,7 @@ def test_no_repair_when_little_time_is_left() -> None:
     finals = [event.step for event in sink.events if event.type == "step_final"]
     assert proposer.calls == 0
     assert [step.label for step in finals] == [Label.BROKEN, Label.WORKS, Label.BROKEN]
-    note = "No repair was tried: the check was running out of time."
+    note = "The check ran out of time for this repair. Try checking a smaller excerpt."
     assert note in finals[0].reason and note in finals[2].reason
     assert note not in finals[1].reason
     assert sink.events[-1].type == "done"
@@ -539,5 +589,6 @@ def test_time_limit_during_restart_keeps_finished_steps() -> None:
     assert types.count("step_final") == 2
     assert types[-1] == "failed"
     assert sink.events[-1].error == (
-        "This check reached its 15-minute limit at step 3. The steps before it are shown."
+        "This check ran out of time at step 3. The limit is 15 minutes. "
+        "Try checking a smaller excerpt."
     )

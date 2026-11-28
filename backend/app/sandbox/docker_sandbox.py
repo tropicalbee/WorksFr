@@ -52,6 +52,36 @@ console.log(JSON.stringify(Object.fromEntries(versions)));
 """
 Result = TypeVar("Result", ExecResult, ProbeResult)
 
+DOCKER_UNAVAILABLE = "WorksFr needs Docker to run the code. Start Docker Desktop and try again."
+_MISSING_IMAGE = "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/"
+_STARTUP_FAILURE = "The sandbox couldn't start. The details are in the backend log."
+
+
+def _docker_failure_message(
+    result: subprocess.CompletedProcess[str], image: str | None
+) -> str | None:
+    output = f"{result.stderr or ''}\n{result.stdout or ''}".casefold()
+    if (
+        "cannot connect to the docker daemon" in output
+        or "failed to connect to the docker api" in output
+        or "if the daemon is running" in output
+        or "is the docker daemon running" in output
+        or "error during connect:" in output
+        or "docker: command not found" in output
+    ):
+        return DOCKER_UNAVAILABLE
+    if image is not None and image.partition(":")[0] == "worksfr-sandbox":
+        if any(
+            "worksfr-sandbox" in line
+            and any(
+                phrase in line
+                for phrase in ("unable to find image", "pull access denied", "no such image")
+            )
+            for line in output.splitlines()
+        ):
+            return _MISSING_IMAGE
+    return _STARTUP_FAILURE if image is not None else None
+
 
 class RunnerProcess(Protocol):
     stdin: BinaryIO | None
@@ -130,11 +160,20 @@ class DockerSandbox:
         except (OSError, subprocess.SubprocessError) as exc:
             if isinstance(exc, subprocess.TimeoutExpired) and self._deadline_passed():
                 raise SandboxTimeLimit("Whole-check timeout exceeded") from None
-            raise SandboxError(f"Docker command failed: {type(exc).__name__}") from None
+            raise SandboxError(
+                f"Docker command failed: {type(exc).__name__}",
+                user_message=DOCKER_UNAVAILABLE if isinstance(exc, FileNotFoundError) else None,
+            ) from None
 
-    def _require_success(self, result: subprocess.CompletedProcess[str], action: str) -> None:
+    def _require_success(
+        self, result: subprocess.CompletedProcess[str], action: str, *, image: str | None = None
+    ) -> None:
         if result.returncode:
-            raise SandboxError(f"{action} failed (exit {result.returncode})")
+            raise SandboxError(
+                f"{action} failed (exit {result.returncode})",
+                user_message=_docker_failure_message(result, image),
+                stderr=(result.stderr or "") if image is not None else "",
+            )
 
     def _install(self, args: list[str]) -> bool:
         try:
@@ -277,6 +316,7 @@ class DockerSandbox:
                     ]
                 ),
                 "Container startup",
+                image=image,
             )
             baseline = self._initial_environment if self._pinned_restart else None
             pip = ["docker", "exec", name, "pip", "install"]
@@ -350,8 +390,15 @@ class DockerSandbox:
         except Exception as exc:
             self.close()
             if isinstance(exc, SandboxError):
+                if exc.user_message is None:
+                    exc.user_message = _STARTUP_FAILURE
                 raise
-            raise SandboxError(f"Sandbox preparation failed: {type(exc).__name__}") from None
+            raise SandboxError(
+                f"Sandbox preparation failed: {type(exc).__name__}",
+                user_message=DOCKER_UNAVAILABLE
+                if isinstance(exc, FileNotFoundError)
+                else _STARTUP_FAILURE,
+            ) from None
 
     def _exchange(self, request: dict[str, str] | None, timeout: float) -> bytes:
         process = self._process

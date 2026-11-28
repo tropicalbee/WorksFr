@@ -23,11 +23,12 @@ export function BookmarkletSetup({ showcase, origin }: { showcase: boolean; orig
         <p>Use the bookmarklet with a local WorksFr installation. Open /try in your local copy to set it up.</p>
       ) : (
         <>
-          <p>Drag this to your bookmarks bar, then click it on any tutorial page.</p>
+          <p>Save Send to WorksFr as a button in your bookmarks bar. The tutorial page stays where it is.</p>
+          <p>In Chrome or Edge, press Ctrl+Shift+B to show or hide the bookmarks bar.</p>
           <ol className="mb-4 flex list-decimal flex-wrap gap-x-8 pl-5 text-sm">
-            <li>Save Send to WorksFr</li>
+            <li>Drag the Send to WorksFr button to your bookmarks bar</li>
             <li>Open your tutorial</li>
-            <li>Click the bookmark</li>
+            <li>Click Send to WorksFr in your bookmarks bar</li>
           </ol>
           <div className="flex flex-wrap items-center gap-3">
             <a
@@ -42,18 +43,20 @@ export function BookmarkletSetup({ showcase, origin }: { showcase: boolean; orig
             >
               <Bookmark aria-hidden="true" />Send to WorksFr
             </a>
+          </div>
+          <div className="mt-4 flex flex-wrap items-start gap-3">
+            <details className="text-sm">
+              <summary className="cursor-pointer">Set it up without dragging</summary>
+              <ol className="mt-2 list-decimal pl-5">
+                <li>Copy the link.</li>
+                <li>Create a bookmark named Send to WorksFr in your bookmarks bar.</li>
+                <li>Edit the bookmark and paste the link into its address field.</li>
+              </ol>
+            </details>
             <Button type="button" variant="outline" size="sm" onClick={() => void copyLink()}>Copy link</Button>
             <span className="metadata" aria-live="polite">{status}</span>
           </div>
-          <details className="mt-4 text-sm">
-            <summary className="cursor-pointer">Set it up without dragging</summary>
-            <ol className="mt-2 list-decimal pl-5">
-              <li>Copy the link.</li>
-              <li>Create a bookmark named Send to WorksFr.</li>
-              <li>Edit the bookmark and paste the link into its address field.</li>
-            </ol>
-          </details>
-          <p className="metadata !mb-0 !mt-4">Code stays in your browser and your WorksFr tab until you click Check.</p>
+          <p className="metadata !mb-0 !mt-4">The tutorial code goes to WorksFr on your machine. Nothing runs until you click Check.</p>
         </>
       )}
     </section>

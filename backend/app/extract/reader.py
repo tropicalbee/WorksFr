@@ -24,7 +24,7 @@ from app.extract.blocks import (
     normalize_text,
     parse_python,
 )
-from app.extract.errors import ExtractionError
+from app.extract.errors import AUTOMATED_READING_BLOCKED, ExtractionError
 from app.extract.fetch import check_url
 from app.extract.markdown_doc import parse_markdown
 from app.models import StepKind
@@ -188,10 +188,7 @@ def read_page(url: str, settings: Settings, client: httpx.Client) -> ReaderPage 
         if reply is None:
             continue
         if reply.target_status in _BLOCKED_STATUSES:
-            raise ExtractionError(
-                f"{urlsplit(url).hostname} blocks automated reading, so WorksFr can't check "
-                "this page. Paste the code or upload the notebook instead."
-            )
+            raise ExtractionError(AUTOMATED_READING_BLOCKED)
         title, blocks = parse_markdown(reply.markdown)
         blocks = _clean_blocks(blocks)
         if blocks:

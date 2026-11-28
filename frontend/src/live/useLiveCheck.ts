@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
 import { fetchCheckReport, openCheckEvents } from '@/api/checkSource'
+import { checkCache, rememberFinishedCheck } from '@/lib/checkCache'
 import { applyEvent, initialLiveCheck } from './reducer'
 import type { CheckEvent, LiveCheck } from './reducer'
 
 type CheckLoadState =
   | { status: 'loading' }
-  | { status: 'not_found' }
-  | { status: 'error'; httpStatus: number | null }
+  | { status: 'not_found'; detail: string | null }
+  | { status: 'error'; detail: string | null }
   | { status: 'ready'; check: LiveCheck }
 
 const eventTypes = [
@@ -14,10 +15,29 @@ const eventTypes = [
   'repair_attempt', 'step_final', 'done', 'failed', 'rate_limit_wait',
 ] as const satisfies readonly CheckEvent['type'][]
 
+export async function responseDetail(response: Response): Promise<string | null> {
+  try {
+    const body = await response.json() as { detail?: unknown } | null
+    const detail = body?.detail
+    if (typeof detail === 'string' && detail.trim()) return detail
+    if (Array.isArray(detail)) {
+      const message: unknown = detail[0]?.msg
+      if (typeof message === 'string' && message.trim()) return message
+    }
+  } catch {
+    // A server or proxy may respond without JSON.
+  }
+  return null
+}
+
+export const backendUnreachable = 'Could not reach the server. Start the backend and try again.'
+export const checkStartFailed = "The server couldn't start the check. Try again."
+
 export function useLiveCheck(id: string): CheckLoadState {
   const [loaded, setLoaded] = useState<{ id: string; result: CheckLoadState } | null>(null)
 
   useEffect(() => {
+    if (checkCache.finished.has(id)) return
     const controller = new AbortController()
     let disposed = false
     let stream: EventSource | null = null
@@ -32,14 +52,14 @@ export function useLiveCheck(id: string): CheckLoadState {
         const response = await fetchCheckReport(id, controller.signal)
         if (disposed) return
         if (!response.ok) {
-          publish(response.status === 404
-            ? { status: 'not_found' }
-            : { status: 'error', httpStatus: response.status })
+          const detail = await responseDetail(response)
+          publish({ status: response.status === 404 ? 'not_found' : 'error', detail })
           return
         }
         const report = await response.json() as LiveCheck['report']
         if (disposed) return
         current = initialLiveCheck(report)
+        rememberFinishedCheck(id, current)
         publish({ status: 'ready', check: current })
         if (report.status !== 'running') return
 
@@ -59,21 +79,26 @@ export function useLiveCheck(id: string): CheckLoadState {
               if (next === current) return
               current = next
               publish({ status: 'ready', check: current })
-              if (current.report.status !== 'running') stream?.close()
+              if (current.report.status !== 'running') {
+                rememberFinishedCheck(id, current)
+                stream?.close()
+              }
             } catch {
               stream?.close()
-              publish({ status: 'error', httpStatus: null })
+              publish({ status: 'error', detail: null })
             }
           })
         }
         stream.onerror = () => {
           // CONNECTING is transient: native EventSource reconnects with Last-Event-ID.
           if (stream?.readyState === EventSource.CLOSED) {
-            publish({ status: 'error', httpStatus: null })
+            publish({ status: 'error', detail: null })
           }
         }
-      } catch {
-        if (!disposed) publish({ status: 'error', httpStatus: null })
+      } catch (error) {
+        if (!disposed) {
+          publish({ status: 'error', detail: error instanceof TypeError ? backendUnreachable : null })
+        }
       }
     }
 
@@ -85,5 +110,7 @@ export function useLiveCheck(id: string): CheckLoadState {
     }
   }, [id])
 
+  const cached = checkCache.finished.get(id)
+  if (cached) return { status: 'ready', check: cached }
   return loaded?.id === id ? loaded.result : { status: 'loading' }
 }

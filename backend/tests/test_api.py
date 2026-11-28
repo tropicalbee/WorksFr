@@ -154,7 +154,9 @@ def test_notebook_rejects_oversized_content_length_before_reading_body(
     )
     assert not body_read
     assert response.status_code == 422
-    assert response.json() == {"detail": "Notebook exceeds the upload size limit"}
+    assert response.json() == {
+        "detail": "The notebook exceeds the upload size limit. Upload a smaller notebook."
+    }
 
 
 def test_notebook_upload_allows_multipart_overhead_at_file_limit(
@@ -180,7 +182,9 @@ def test_notebook_without_content_length_still_enforces_file_limit(client: TestC
     del request.headers["Content-Length"]
     response = client.send(request)
     assert response.status_code == 422
-    assert response.json() == {"detail": "Notebook exceeds the upload size limit"}
+    assert response.json() == {
+        "detail": "The notebook exceeds the upload size limit. Upload a smaller notebook."
+    }
 
 
 def test_download_route_is_removed(client: TestClient) -> None:

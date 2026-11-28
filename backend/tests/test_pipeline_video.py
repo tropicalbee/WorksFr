@@ -185,7 +185,7 @@ def test_video_broken_note_preserves_reason_when_repairs_unavailable() -> None:
     assert result.reason.endswith(MISREAD)
     assert "bad tutorial value" in result.reason
     assert "bad tutorial value" in final.reason
-    assert "every LLM provider was unavailable" in final.reason
+    assert "every AI provider is unavailable or rate limited" in final.reason
     assert final.reason.endswith(MISREAD)
     assert final.reason.count(MISREAD) == 1
 

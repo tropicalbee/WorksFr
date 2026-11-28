@@ -51,6 +51,6 @@ def test_fetch_turns_public_preflight_and_private_connect_into_error(
     check_url(url)
     inner = Mock(spec=httpcore.NetworkBackend)
     with make_safe_client(resolver=lambda _: ["::ffff:127.0.0.1"], inner=inner) as client:
-        with pytest.raises(ExtractionError, match="ConnectError"):
+        with pytest.raises(ExtractionError, match="WorksFr couldn't reach the site"):
             fetch_response(client, url, max_bytes=10)
     inner.connect_tcp.assert_not_called()

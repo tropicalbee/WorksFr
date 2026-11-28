@@ -6,7 +6,10 @@ const URL_LIMIT = 2048
 const BLOCK_LIMIT = 100_000
 const BLOCK_COUNT_LIMIT = 150
 
-export type ImportPayload = { title: string; url: string; blocks: string[] }
+export type LegacyImportPayload = { title: string; url: string; blocks: string[] }
+type ImportItem = Required<components['schemas']['ImportItem']>
+export type CollectedImportPayload = { v: 2; title: string; url: string; items: ImportItem[] }
+export type ImportPayload = LegacyImportPayload | CollectedImportPayload
 export type ImportResult =
   | { payload: ImportPayload }
   | { error: 'empty' | 'invalid' | 'oversized' }
@@ -22,21 +25,41 @@ function isSourceUrl(value: unknown): value is string {
   }
 }
 
+function isImportItem(item: unknown): item is ImportItem {
+  return typeof item === 'object' && item !== null &&
+    Object.keys(item).length === 4 &&
+    'text' in item && typeof item.text === 'string' && item.text.length <= BLOCK_LIMIT &&
+    'kind' in item && (item.kind === 'pre' || item.kind === 'code' || item.kind === 'editor') &&
+    'inline' in item && typeof item.inline === 'boolean' &&
+    'partial' in item && typeof item.partial === 'boolean'
+}
+
 export function parseImport(hash: string): ImportResult {
   const fragment = hash.replace(/^#/, '')
   if (!fragment) return { error: 'empty' }
   if (fragment.length > TRANSFER_LIMIT) return { error: 'oversized' }
   try {
     const value: unknown = JSON.parse(decodeURIComponent(fragment))
-    if (!value || typeof value !== 'object' || Object.keys(value).length !== 3 ||
+    if (!value || typeof value !== 'object' ||
       !('title' in value) || typeof value.title !== 'string' || value.title.length > TITLE_LIMIT ||
-      !('url' in value) || !isSourceUrl(value.url) ||
+      !('url' in value) || !isSourceUrl(value.url)
+    ) return { error: 'invalid' }
+    const { title, url } = value
+    if ('v' in value) {
+      if (value.v !== 2 || Object.keys(value).length !== 4 ||
+        !('items' in value) || !Array.isArray(value.items) ||
+        value.items.length > BLOCK_COUNT_LIMIT || !value.items.every(isImportItem)
+      ) return { error: 'invalid' }
+      if (!value.items.length) return { error: 'empty' }
+      return { payload: { v: 2, title, url, items: value.items } }
+    }
+    if (Object.keys(value).length !== 3 ||
       !('blocks' in value) || !Array.isArray(value.blocks) ||
       value.blocks.length > BLOCK_COUNT_LIMIT ||
       value.blocks.some(block => typeof block !== 'string' || block.length > BLOCK_LIMIT || !block.trim())
     ) return { error: 'invalid' }
     if (!value.blocks.length) return { error: 'empty' }
-    return { payload: { title: value.title, url: value.url, blocks: value.blocks } }
+    return { payload: { title, url, blocks: value.blocks } }
   } catch {
     return { error: 'invalid' }
   }
@@ -63,7 +86,7 @@ function fencedBlock(code: string): string {
 }
 
 export function importSubmission(
-  payload: ImportPayload, selected: number[],
+  payload: LegacyImportPayload, selected: number[],
 ): components['schemas']['CodeSubmission'] {
   return {
     title: payload.title,
@@ -72,22 +95,65 @@ export function importSubmission(
   }
 }
 
+// This function is serialized as a bookmarklet, so its dependencies must be local or passed in.
+function collect(
+  destination: string, transferLimit: number, titleLimit: number,
+  urlLimit: number, blockLimit: number, countLimit: number,
+) {
+  const items: ImportItem[] = []
+  const editors = [
+    ['.cm-content', '.cm-line', false],
+    ['.CodeMirror-code', '.CodeMirror-line', false],
+    ['.view-lines', '.view-line', true],
+    ['.ace_text-layer', '.ace_line', true],
+  ] as const
+
+  function walk(root: Document | ShadowRoot | Element, insidePre = false) {
+    for (const element of root.children) {
+      const editor = editors.find(([container]) => element.matches(container))
+      if (editor) {
+        const lines = element.querySelectorAll(editor[1])
+        if (lines.length) {
+          const text = Array.from(lines, line => line.textContent ?? '').join('\n')
+          items.push({ text, kind: 'editor', inline: false, partial: editor[2] })
+          continue
+        }
+      }
+      const isPre = element.localName === 'pre'
+      if (isPre || (element.localName === 'code' && !insidePre && !element.querySelector('pre'))) {
+        const text = element.textContent ?? ''
+        items.push({
+          text, kind: isPre ? 'pre' : 'code', inline: !isPre && !/[\r\n]/.test(text), partial: false,
+        })
+      }
+      if (element.shadowRoot) walk(element.shadowRoot, insidePre || isPre)
+      walk(element, insidePre || isPre)
+    }
+  }
+
+  walk(document)
+  const url = location.href
+  const warn = () => window.alert(
+    'This page exceeds the transfer limit. Copy fewer blocks and paste them into WorksFr.',
+  )
+  if (url.length > urlLimit || items.length > countLimit ||
+    items.some(item => item.text.length > blockLimit)) {
+    warn()
+    return
+  }
+  const title = document.title.slice(0, titleLimit)
+  const payload = encodeURIComponent(JSON.stringify({ v: 2, title, url, items }))
+  if (payload.length > transferLimit) {
+    warn()
+    return
+  }
+  window.open(destination + payload, '_blank', 'noopener,noreferrer')
+}
+
 export function createBookmarklet(origin: string): string {
-  const destination = JSON.stringify(new URL('/send', origin).href + '#')
-  // Keep this standalone so it runs on the tutorial page without the WorksFr bundle.
-  return `javascript:(()=>{const blocks=[],seen=new Set;
-for(const element of document.querySelectorAll("pre,code")){
-  const code=element.textContent;
-  if(!code||!code.trim()||seen.has(element.closest("pre")))continue;
-  if(element.tagName==="PRE")seen.add(element);
-  blocks.push(code);
-}
-const url=location.href;
-const payload=encodeURIComponent(JSON.stringify({title:document.title.slice(0,${TITLE_LIMIT}),url,blocks}));
-if(payload.length>${TRANSFER_LIMIT}||url.length>${URL_LIMIT}||blocks.length>${BLOCK_COUNT_LIMIT}||blocks.some(code=>code.length>${BLOCK_LIMIT})){
-  window.alert("This page exceeds the transfer limit. Copy fewer blocks and paste them into WorksFr.");
-  return;
-}
-window.open(${destination}+payload,"_blank","noopener,noreferrer");
-})();`.replace(/\n\s*/g, '')
+  const destination = new URL('/send', origin).href + '#'
+  const args = [destination, TRANSFER_LIMIT, TITLE_LIMIT, URL_LIMIT, BLOCK_LIMIT, BLOCK_COUNT_LIMIT]
+  const source = `(${collect.toString()})(${args.map(arg => JSON.stringify(arg)).join(',')});`
+  // Preserve source newlines and keep the destination's hash inside the URL's script.
+  return `javascript:${source.replace(/[%\r\n\t#?]/g, encodeURIComponent)}`
 }

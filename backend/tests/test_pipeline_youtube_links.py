@@ -21,7 +21,7 @@ from app.pipeline import PipelineDeps, run_check
 
 WATCH = "https://www.youtube.com/watch?v=CbpsDMwFG2g"
 NOTEBOOK = "https://github.com/author/tutorial/blob/main/demo.ipynb"
-LOGIN_NOTE = "The linked code is behind a login"
+LOGIN_NOTE = "The linked code is behind a login. Open it and use Paste code if you have access."
 KEY = "youtube-test-secret"
 
 

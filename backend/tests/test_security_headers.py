@@ -36,6 +36,17 @@ def test_security_headers_for_health_stream_and_peer_denial() -> None:
     assert output.text == "data: first\n\ndata: second\n\n"
 
 
+def test_origin_rejection_explains_configuration_without_echoing_the_address() -> None:
+    app = create_app(Settings(_env_file=None))
+    local = TestClient(app, client=("127.0.0.1", 12345))
+    response = local.get("/api/health", headers={"Origin": "https://denied.example"})
+    assert response.status_code == 403
+    assert response.json() == {
+        "detail": "This page's address isn't in CORS_ORIGINS in backend/.env. "
+        "Add it and restart the backend."
+    }
+
+
 def test_documentation_html_can_load_its_scripts() -> None:
     local = TestClient(create_app(Settings(_env_file=None, providers=[])), client=("127.0.0.1", 1))
     for path in ("/docs", "/redoc"):

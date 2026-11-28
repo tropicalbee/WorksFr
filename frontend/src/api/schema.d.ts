@@ -39,6 +39,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/imports/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Import Preview */
+        post: operations["import_preview_api_imports_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/checks/notebook": {
         parameters: {
             query?: never;
@@ -313,6 +330,40 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /** ImportItem */
+        ImportItem: {
+            /** Text */
+            text: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pre" | "code" | "editor";
+            /**
+             * Inline
+             * @default false
+             */
+            inline: boolean;
+            /**
+             * Partial
+             * @default false
+             */
+            partial: boolean;
+        };
+        /** ImportPreview */
+        ImportPreview: {
+            /** Blocks */
+            blocks: components["schemas"]["PreviewBlock"][];
+        };
+        /** ImportPreviewRequest */
+        ImportPreviewRequest: {
+            /** Title */
+            title: string;
+            /** Url */
+            url: string;
+            /** Items */
+            items: components["schemas"]["ImportItem"][];
+        };
         /** InstallPin */
         InstallPin: {
             /** Step Idx */
@@ -378,6 +429,16 @@ export interface components {
          * @enum {string}
          */
         PatchVerdict: "fixed" | "fixed_unverified" | "failed";
+        /** PreviewBlock */
+        PreviewBlock: {
+            /** Text */
+            text: string;
+            kind: components["schemas"]["StepKind"];
+            /** Selected */
+            selected: boolean;
+            /** Note */
+            note: string | null;
+        };
         /** RateLimitWaitEvent */
         RateLimitWaitEvent: {
             /**
@@ -688,6 +749,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CheckCreated"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    import_preview_api_imports_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportPreviewRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportPreview"];
                 };
             };
             /** @description Validation Error */

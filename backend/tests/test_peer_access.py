@@ -39,7 +39,10 @@ def test_peer_access(peer: str, token: str, authorization: str, expected: int) -
         assert response.headers["content-type"].startswith("text/event-stream")
         assert response.text == "data: ready\n\n"
     else:
-        assert response.json() == {"detail": "Requests from other machines need the API token"}
+        assert response.json() == {
+            "detail": "Requests from other machines need the API token. "
+            "Send it in the Authorization header or open WorksFr locally."
+        }
 
 
 def test_settings_repr_hides_api_token() -> None:

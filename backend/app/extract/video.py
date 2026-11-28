@@ -27,7 +27,7 @@ _CODE_KINDS = {"python", "javascript", "typescript", "c", "cpp"}
 PRIVATE_VIDEO = (
     "This video isn't public, so it can't be read. Upload the notebook or paste the code instead."
 )
-NO_CODE = "No code was visible in this video."
+NO_CODE = "No code was visible in this video. Upload the notebook or use Paste code."
 _BUSY_WAITS = (5.0, 15.0)
 
 _KEY_PATTERN = re.compile(
@@ -86,7 +86,9 @@ def parse_reply(reply: object) -> VideoReply:
     """Read text from model_output steps, ignoring opaque thought signatures."""
     interaction = _Interaction.model_validate(reply)
     if interaction.status != "completed":
-        raise ExtractionError("The video reader did not complete this clip.")
+        raise ExtractionError(
+            "The video reader did not complete this clip. Try again or use Paste code."
+        )
     text = "\n".join(
         content.text
         for step in interaction.steps
@@ -282,8 +284,8 @@ class VideoReader:
                     )
                 except httpx.HTTPError as exc:
                     raise ExtractionError(
-                        f"The video reader request failed ({type(exc).__name__})."
-                    ) from None
+                        "The video reader couldn't connect. Try again or use Paste code."
+                    ) from exc
                 if response.is_server_error:
                     if busy_retries == len(_BUSY_WAITS):
                         raise _VideoModelUnavailable(response.status_code)
@@ -311,7 +313,8 @@ class VideoReader:
                     return None
             if response.status_code != 200:
                 raise ExtractionError(
-                    f"The video reader request failed (HTTP {response.status_code})."
+                    f"The video reader request failed (HTTP {response.status_code}). "
+                    "Try again or use Paste code."
                 )
             try:
                 if settings.video_debug_dir:
@@ -320,7 +323,8 @@ class VideoReader:
             except ValueError as exc:
                 if attempt:
                     raise ExtractionError(
-                        "The video reader returned invalid JSON after two attempts."
+                        "The video reader couldn't return a usable result. "
+                        "Try again or use Paste code."
                     ) from None
                 prompt = (
                     PROMPT
@@ -381,17 +385,15 @@ class VideoReader:
                 )
                 continue
 
-            tried = ", ".join(redact_code(model, key) for model in models)
+            logger.info("Video reader failed after %s models (HTTP %s).", len(models), status)
             if status == 429:
                 raise ExtractionError(
-                    f"Gemini, which reads the video, has used up its free quota (tried: {tried}). "
-                    "This is a limit on Google's side, not a problem with your link. "
-                    "It resets daily; try again later, or check a written tutorial."
+                    "Gemini, which reads the video, has used up its free quota. "
+                    "Try again later or check a written tutorial."
                 )
             raise ExtractionError(
-                f"Gemini, which reads the video, is overloaded right now "
-                f"(HTTP {status}; tried: {tried}). This is on Google's side, "
-                "not a problem with your link. Try again in a few minutes."
+                "Gemini, which reads the video, is overloaded right now. "
+                "Try again in a few minutes or use Paste code."
             )
         raise AssertionError("No video model is configured for this chunk")
 

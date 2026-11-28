@@ -1,5 +1,6 @@
 import json
 import queue
+import re
 import subprocess
 from typing import Any
 
@@ -512,6 +513,75 @@ def test_start_failure_cleans_up(
         sandbox.start([])
     assert commands.calls[-1][1:3] == ["rm", "-f"]
     sandbox.close()
+
+
+@pytest.mark.parametrize(
+    ("output", "expected"),
+    [
+        (
+            "Cannot connect to the Docker daemon at unix:///var/run/docker.sock.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "error during connect: open //./pipe/dockerDesktopLinuxEngine: "
+            "The system cannot find the file specified.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "failed to connect to the docker API at npipe:////./pipe/dockerDesktopLinuxEngine; "
+            "check if the path is correct and if the daemon is running: open "
+            "//./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified.",
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            None,
+            "WorksFr needs Docker to run the code. Start Docker Desktop and try again.",
+        ),
+        (
+            "Unable to find image 'worksfr-sandbox:latest' locally",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "pull access denied for worksfr-sandbox, repository does not exist",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "No such image: worksfr-sandbox:latest",
+            "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/",
+        ),
+        (
+            "unknown startup failure",
+            "The sandbox couldn't start. The details are in the backend log.",
+        ),
+    ],
+)
+def test_safe_startup_failure_messages(
+    sandbox: DockerSandbox,
+    commands: Commands,
+    monkeypatch: pytest.MonkeyPatch,
+    output: str | None,
+    expected: str,
+) -> None:
+    original = commands.run
+    unsafe = r"C:\private\docker /home/user /usr/local Traceback FileNotFoundError sk-test-private"
+
+    def fail(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1] != "run":
+            return original(args, timeout)
+        if output is None:
+            raise FileNotFoundError(unsafe)
+        return subprocess.CompletedProcess(args, 1, "", f"{output}\n{unsafe}")
+
+    monkeypatch.setattr(commands, "run", fail)
+    with pytest.raises(SandboxError) as caught:
+        sandbox.start([])
+    assert caught.value.user_message == expected
+    if output is not None:
+        assert caught.value.stderr == f"{output}\n{unsafe}"
+    assert not re.search(
+        r"[A-Z]:\\|\\|/home|/usr|Traceback|FileNotFoundError|sk-test-private",
+        caught.value.user_message or "",
+    )
 
 
 def test_expired_deadline_raises_time_limit_not_install_failure() -> None:

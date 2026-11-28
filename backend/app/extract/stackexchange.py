@@ -29,17 +29,24 @@ def _api_get(client: httpx.Client, path: str, **params: str) -> list[dict[str, A
         request = client.build_request("GET", url, params={"site": _SITE, **params})
         status, data = fetch_url(client, str(request.url))
         if status >= 400:
-            raise ExtractionError(f"Stack Exchange API returned HTTP {status} for {path}")
+            raise ExtractionError(
+                f"Stack Exchange returned HTTP {status}. Check the link or use Paste code."
+            )
         payload = json.loads(data)
     except httpx.HTTPStatusError as exc:
         raise ExtractionError(
-            f"Stack Exchange API returned HTTP {exc.response.status_code} for {path}"
+            f"Stack Exchange returned HTTP {exc.response.status_code}. "
+            "Check the link or use Paste code."
         ) from exc
     except (httpx.HTTPError, ValueError) as exc:
-        raise ExtractionError(f"Could not reach the Stack Exchange API for {path}: {exc}") from exc
+        raise ExtractionError(
+            "WorksFr couldn't read the Stack Exchange response. Try again or use Paste code."
+        ) from exc
     items = payload.get("items") if isinstance(payload, dict) else None
     if not isinstance(items, list):
-        raise ExtractionError(f"Unexpected Stack Exchange API reply for {path}")
+        raise ExtractionError(
+            "Stack Exchange sent an unexpected response. Try again or use Paste code."
+        )
     return items
 
 
@@ -76,14 +83,21 @@ def extract_stackoverflow(
             order="desc",
         )
     else:
-        raise ExtractionError(f"No Stack Overflow question or answer id in {url}")
+        raise ExtractionError(
+            "The link doesn't identify a Stack Overflow question or answer. "
+            "Copy the link from the question or answer page."
+        )
     if not items:
-        raise ExtractionError(f"Stack Overflow has no answer for {url}")
+        raise ExtractionError(
+            "No Stack Overflow answer was found. Check the link or use Paste code."
+        )
     answer = items[0] if answer_id is not None else _pick_answer(items)
 
     body = answer.get("body")
     if not isinstance(body, str):
-        raise ExtractionError("Stack Exchange API reply has no answer body")
+        raise ExtractionError(
+            "Stack Exchange didn't return the answer text. Try again or use Paste code."
+        )
     blocks = build_blocks(parse_html_blocks(body))
 
     question = question_id if question_id is not None else answer.get("question_id")
