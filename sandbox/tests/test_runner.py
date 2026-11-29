@@ -34,6 +34,8 @@ from sandbox.runner import (
 ROOT = Path(__file__).resolve().parents[2]
 RUNNER = ROOT / "sandbox" / "runner.py"
 FILE_LIMIT = 64 * 1024 * 1024
+# Only a guard against a hung runner. No test asserts how long anything takes.
+HANG_GUARD_SECONDS = 60
 NODE_REDECLARATION = (
     "/home/sandbox/work/example.cjs:4\nconst value = 42;\n      ^\n\n"
     "SyntaxError: Identifier 'value' has already been declared\n"
@@ -587,20 +589,20 @@ class RunnerTests(unittest.TestCase):
         if self.process.stdin is not None:
             self.process.stdin.close()
         try:
-            self.process.wait(timeout=5)
+            self.process.wait(timeout=HANG_GUARD_SECONDS)
         except subprocess.TimeoutExpired:
             self.process.kill()
-            self.process.wait(timeout=5)
-        self.reader.join(timeout=5)
+            self.process.wait(timeout=HANG_GUARD_SECONDS)
+        self.reader.join(timeout=HANG_GUARD_SECONDS)
         if self.process.stdout is not None:
             self.process.stdout.close()
         self.log.close()
 
     def reply(self) -> dict:
         try:
-            line = self.lines.get(timeout=10)
+            line = self.lines.get(timeout=HANG_GUARD_SECONDS)
         except queue.Empty:
-            self.fail("Runner did not reply within 10 seconds")
+            self.fail(f"Runner did not reply within {HANG_GUARD_SECONDS} seconds")
         self.assertTrue(line, "Runner exited without a reply")
         return json.loads(line)
 
@@ -612,6 +614,30 @@ class RunnerTests(unittest.TestCase):
 
     def execute(self, code: str, step_id: str = "s1") -> dict:
         return self.request({"op": "exec", "id": step_id, "code": code})
+
+    def release(self, name: str) -> None:
+        """Let a background thread that waits for this file continue."""
+        (self.work / name).touch()
+
+    def wait_for(self, name: str) -> None:
+        """Wait until a background thread has created this file. The limit only stops a hang."""
+        marker = self.work / name
+        pause = threading.Event()
+        for _ in range(HANG_GUARD_SECONDS * 100):
+            if marker.exists():
+                return
+            pause.wait(0.01)
+        self.fail(f"Background thread never created {name}")
+
+    # Step code for a thread that blocks until the test creates "go", so it can only act after
+    # the step's real reply has been read. No sleep decides the order.
+    WAIT_FOR_GO = (
+        "import os, threading\n"
+        "def wait_for_go():\n"
+        "    pause = threading.Event()\n"
+        "    while not os.path.exists('go'):\n"
+        "        pause.wait(0.01)\n"
+    )
 
     @unittest.skipIf(
         sys.platform == "win32" or os.geteuid() == 0, "needs POSIX and a non-root user"
@@ -639,7 +665,7 @@ class RunnerTests(unittest.TestCase):
                 input="",
                 capture_output=True,
                 text=True,
-                timeout=20,
+                timeout=HANG_GUARD_SECONDS,
                 env=env,
                 cwd=self.work,
             )
@@ -754,14 +780,18 @@ class RunnerTests(unittest.TestCase):
     def test_background_output_cannot_corrupt_protocol(self) -> None:
         self.assertEqual(
             self.execute(
-                "import threading, os\n"
-                "def late():\n    print('late')\n    os.write(1, b'late-fd\\n')\n"
-                "timer = threading.Timer(0.2, late)\n"
-                "timer.start()"
+                self.WAIT_FOR_GO + "def late():\n"
+                "    wait_for_go()\n"
+                "    print('late')\n"
+                "    os.write(1, b'late-fd\\n')\n"
+                "    open('late-done', 'w').close()\n"
+                "threading.Thread(target=late).start()"
             )["status"],
             "ok",
         )
-        threading.Event().wait(0.5)
+        # The step has finished and the runner is idle, so these writes happen between requests.
+        self.release("go")
+        self.wait_for("late-done")
         self.assertEqual(self.execute("42")["result"], "42")
 
     FIND_PROTOCOL_FD = (
@@ -802,17 +832,50 @@ class RunnerTests(unittest.TestCase):
 
     def test_forged_reply_from_a_background_thread_arrives_after_the_real_reply(self) -> None:
         code = (
-            self.FIND_PROTOCOL_FD + "import threading\n" + "threading.Timer(0.3, forge).start()\n"
+            self.FIND_PROTOCOL_FD
+            + self.WAIT_FOR_GO
+            + "def late():\n    wait_for_go()\n    forge()\n"
+            + "threading.Thread(target=late).start()\n"
         )
         reply = self.request({"op": "exec", "id": "s1", "nonce": "n1", "code": code})
         self.assertEqual((reply["id"], reply["nonce"], reply["status"]), ("s1", "n1", "ok"))
-        threading.Event().wait(0.8)
+        # The thread forges only after the real reply has been read, so the order is fixed.
+        self.release("go")
         # The backend's next request would read this line instead of the real reply. Its id and
         # nonce differ from the pending request's, and the extra-line check sees it too.
         late = self.reply()
         self.assertEqual((late["id"], late["nonce"], late["result"]), ("s2", "n2", "999"))
         real = self.request({"op": "exec", "id": "s3", "nonce": "n3", "code": "1"})
         self.assertEqual((real["id"], real["nonce"]), ("s3", "n3"))
+
+    def test_reply_counts_threads_the_step_left_alive(self) -> None:
+        self.assertEqual(self.execute("x = 1")["background_threads"], 0)
+        # A thread that has finished by the end of the step is not left alive.
+        finished = (
+            "import threading\nt = threading.Thread(target=lambda: None)\nt.start()\nt.join()"
+        )
+        self.assertEqual(self.execute(finished)["background_threads"], 0)
+        # Threads blocked on "go" would keep the runner alive, so always release them.
+        try:
+            # An error in the step does not hide a thread started before it.
+            failing = (
+                self.WAIT_FOR_GO
+                + "threading.Thread(target=wait_for_go).start()\nraise ValueError('after thread')"
+            )
+            reply = self.execute(failing)
+            self.assertEqual((reply["status"], reply["background_threads"]), ("error", 1))
+            # The next step started no thread of its own, so it is not blamed for the old one.
+            self.assertEqual(self.execute("y = 2")["background_threads"], 0)
+            later = self.execute("t2 = threading.Thread(target=wait_for_go)\nt2.start()")
+            self.assertEqual(later["background_threads"], 1)
+        finally:
+            self.release("go")
+
+    def test_probe_and_protocol_error_replies_stay_unchanged(self) -> None:
+        reply = self.request({"op": "probe", "id": "p1", "target": "json", "name": "dumps"})
+        self.assertNotIn("background_threads", reply)
+        reply = self.request({"op": "exec", "id": "bad"})
+        self.assertNotIn("background_threads", reply)
 
     def test_logging_stream_references_survive_steps(self) -> None:
         self.execute(

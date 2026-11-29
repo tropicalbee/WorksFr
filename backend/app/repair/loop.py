@@ -5,7 +5,7 @@ import json
 import re
 import textwrap
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Protocol
 
 import httpx
@@ -23,7 +23,9 @@ from app.models import (
     RepairProposal,
     StepKind,
 )
+from app.repair import other_languages
 from app.repair.evidence import DocCache, Evidence, EvidenceItem, gather
+from app.repair.evidence_node import gather_other
 from app.session import CheckSession
 from app.step import Step
 
@@ -53,6 +55,10 @@ class RepairContext:
     settings: Settings
     http_client: httpx.Client
     doc_cache: DocCache
+    # Used for JavaScript, TypeScript, C and C++ steps. earlier_code then holds earlier code of
+    # the same runtime and `versions` is ignored.
+    npm_versions: dict[str, str] = field(default_factory=dict)
+    failed_npm_packages: list[str] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -162,6 +168,7 @@ def _messages(step: Step, context: RepairContext, evidence: Evidence) -> list[di
         }
         for attempt in step.attempts
     ]
+    other = not step.is_python
     payload = {
         "title": context.title,
         "earlier_code": context.earlier_code[-6000:],
@@ -173,13 +180,16 @@ def _messages(step: Step, context: RepairContext, evidence: Evidence) -> list[di
         }
         if error
         else None,
-        "versions": context.versions,
-        "failed_packages": context.failed_packages,
+        "versions": context.npm_versions if other else context.versions,
+        "failed_packages": context.failed_npm_packages if other else context.failed_packages,
         "evidence": evidence.render(),
         "earlier_attempts": history,
     }
+    if other:
+        payload = {"language": other_languages.language_name(step.block.kind)} | payload
+    system = other_languages.system_prompt(step.block.kind) if other else SYSTEM_PROMPT
     return [
-        {"role": "system", "content": SYSTEM_PROMPT},
+        {"role": "system", "content": system},
         {"role": "user", "content": json.dumps(payload, ensure_ascii=True)},
     ]
 
@@ -213,16 +223,33 @@ def repair_step(
         return RepairOutcome(None, out_of_time=True)
     # Restarts reinstall the container, so reset only if a patch actually ran.
     patch_ran = False
-    evidence = gather(
-        step.block.runnable_code or "",
-        step.result,
-        lambda _id, target, name: session.probe(target, name),
-        context.versions,
-        1,
-        context.settings,
-        context.http_client,
-        context.doc_cache,
-        context_code=context.earlier_code,
+    evidence = (
+        gather(
+            step.block.runnable_code or "",
+            step.result,
+            lambda _id, target, name: session.probe(target, name),
+            context.versions,
+            1,
+            context.settings,
+            context.http_client,
+            context.doc_cache,
+            context_code=context.earlier_code,
+        )
+        if step.is_python
+        else gather_other(
+            step.block.kind.value,
+            step.block.runnable_code or "",
+            step.result,
+            lambda _id, target, name, *, lang, package: session.probe(
+                target, name, lang=lang, package=package
+            ),
+            context.npm_versions,
+            1,
+            context.settings,
+            context.http_client,
+            context.doc_cache,
+            context_code=context.earlier_code,
+        )
     )
     if replacement is not None:
         max_attempts = 1
@@ -237,8 +264,9 @@ def repair_step(
                 ),
             ),
         )
-    required = _required_names(step, context)
-    seen = {_identity(step.block.runnable_code or "")}
+    required = _required_names(step, context) if step.is_python else set()
+    identity = _identity if step.is_python else other_languages.identity
+    seen = {identity(step.block.runnable_code or "")}
     previous_result: ExecResult = step.result
     previous_code = step.block.runnable_code or ""
     for number in range(1, max_attempts + 1):
@@ -247,16 +275,31 @@ def repair_step(
                 session.reset()
             return RepairOutcome(PatchVerdict.FAILED, out_of_time=True)
         if number >= 2:
-            more = gather(
-                previous_code,
-                previous_result,
-                lambda *_args: None,
-                context.versions,
-                number,
-                context.settings,
-                context.http_client,
-                context.doc_cache,
-                context_code=context.earlier_code,
+            more = (
+                gather(
+                    previous_code,
+                    previous_result,
+                    lambda *_args: None,
+                    context.versions,
+                    number,
+                    context.settings,
+                    context.http_client,
+                    context.doc_cache,
+                    context_code=context.earlier_code,
+                )
+                if step.is_python
+                else gather_other(
+                    step.block.kind.value,
+                    previous_code,
+                    previous_result,
+                    lambda *_args, **_kwargs: None,
+                    context.npm_versions,
+                    number,
+                    context.settings,
+                    context.http_client,
+                    context.doc_cache,
+                    context_code=context.earlier_code,
+                )
             )
             existing = {item.model_dump_json() for item in evidence.items}
             evidence.items.extend(
@@ -271,10 +314,12 @@ def repair_step(
             if patch_ran:
                 session.reset()
             return RepairOutcome(PatchVerdict.FAILED, llm_unavailable=True)
-        rejection = _rejection(
-            proposal.patched_code, step.block.runnable_code or "", seen, required
+        rejection = (
+            _rejection(proposal.patched_code, step.block.runnable_code or "", seen, required)
+            if step.is_python
+            else other_languages.rejection(proposal.patched_code, seen)
         )
-        seen.add(_identity(proposal.patched_code))
+        seen.add(identity(proposal.patched_code))
         if rejection:
             result = None
             decision = LabelDecision(label=Label.BROKEN, reason="patch rejected: " + rejection)

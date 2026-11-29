@@ -16,6 +16,10 @@ from app.packages import dist_for_import, normalize
 
 REASON_TIMEOUT = "too slow: the step timed out"
 REASON_TAMPERING = "The step wrote to the checker's reply channel, so its result can't be trusted."
+REASON_BACKGROUND_THREAD = (
+    "A background thread started by this step wrote to the checker's reply channel, "
+    "so its result can't be trusted."
+)
 REASON_KEYBOARD = "needs keyboard input"
 REASON_API_KEY = "needs an API key"
 REASON_NETWORK = "needs network access"
@@ -310,18 +314,23 @@ def precheck(
 def judge_patch(
     result: ExecResult | None,
     *,
+    kind: StepKind = StepKind.PYTHON,
     timed_out: bool = False,
     failed_packages: Collection[str] = (),
     guessed_packages: Collection[str] = (),
 ) -> tuple[LabelDecision, PatchVerdict]:
     decision = label_step(
         result,
+        kind=kind,
         timed_out=timed_out,
         failed_packages=failed_packages,
         guessed_packages=guessed_packages,
     )
     if decision.label in (Label.WORKS, Label.DEPRECATED):
         return decision, PatchVerdict.FIXED
+    if kind not in (StepKind.PYTHON, StepKind.REPL):
+        # Only a clean run fixes these steps. Their environment limits never count as a fix.
+        return decision, PatchVerdict.FAILED
     environment_reasons = {
         REASON_API_KEY,
         REASON_NETWORK,

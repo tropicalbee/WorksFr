@@ -1,5 +1,6 @@
 """Run and replay steps while keeping sandbox mechanics out of the pipeline."""
 
+import re
 import time
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
@@ -9,6 +10,7 @@ from typing import Self
 from app.config import Settings
 from app.labels import (
     CASCADE_PREFIX,
+    REASON_BACKGROUND_THREAD,
     REASON_GPU,
     REASON_TAMPERING,
     cascade_decision,
@@ -33,6 +35,11 @@ from app.models import (
 )
 from app.sandbox.interface import Sandbox, SandboxError, SandboxTampering, StepTimeoutError
 from app.step import Step
+
+# Exec ids the sandbox reports for a step that left threads running: a normal run, a repair
+# attempt, or the position of a step in a replay.
+STEP_REQUEST_ID = re.compile(r"s(\d+)(?:-a\d+)?")
+REPLAY_REQUEST_ID = re.compile(r"replay-(\d+)")
 
 
 class CheckTimeoutError(Exception):
@@ -68,6 +75,9 @@ class CheckSession:
         self._unverified_sources: set[int] = set()
         self._probe_id = 0
         self._closed = False
+        self._steps: dict[int, Step] = {}
+        self._replayed: list[int] = []
+        self._relabeled: list[Step] = []
 
     @property
     def environment(self) -> Environment:
@@ -98,13 +108,60 @@ class CheckSession:
 
     def _restart(self, ledger: list[tuple[int, StepKind, str]]) -> None:
         self._check_deadline()
+        self._replayed = [idx for idx, _, _ in ledger]
         self.sandbox.restart([(kind, code) for _, kind, code in ledger])
         self._check_deadline()
+
+    def take_relabeled(self) -> list[Step]:
+        """Earlier steps whose label changed after they ran, so the owner can report them again."""
+        relabeled, self._relabeled = self._relabeled, []
+        return relabeled
+
+    def _background_culprit(self, exc: SandboxTampering, current: Step) -> Step | None:
+        """The earlier step that left the thread that most likely wrote the bad reply."""
+        named = exc.background_step or ""
+        if match := STEP_REQUEST_ID.fullmatch(named):
+            idx = int(match[1])
+        elif (match := REPLAY_REQUEST_ID.fullmatch(named)) and int(match[1]) < len(self._replayed):
+            idx = self._replayed[int(match[1])]
+        else:
+            return None
+        culprit = self._steps.get(idx)
+        return culprit if culprit is not None and culprit.idx != current.idx else None
+
+    def _blame_background_thread(self, culprit: Step) -> None:
+        decision = LabelDecision(label=Label.CANT_VERIFY, reason=REASON_BACKGROUND_THREAD)
+        culprit.record_run(culprit.result, decision)
+        # Its code must not run again: replaying it would start the same thread.
+        self._ledger[:] = [entry for entry in self._ledger if entry[0] != culprit.idx]
+        self._record_unbound(culprit, decision)
+        if culprit not in self._relabeled:
+            self._relabeled.append(culprit)
+
+    def _exec(self, step: Step, code: str, lang: str) -> ExecResult:
+        request_id = f"s{step.idx}"
+        try:
+            return self.sandbox.exec(request_id, code, lang=lang)
+        except SandboxTampering as exc:
+            culprit = self._background_culprit(exc, step)
+            if culprit is None:
+                raise
+        # The forged reply came from a thread an earlier step left behind, so this step is
+        # innocent. The container is already replaced; run this step again after a replay
+        # that leaves the blamed step out. A second forgery is blamed on this step.
+        self._blame_background_thread(culprit)
+        self._restart(self._ledger)
+        return self.sandbox.exec(request_id, code, lang=lang)
 
     def _require_latest(self, step: Step) -> None:
         # Repairs happen right after a step runs, so its entry is the last in the ledger.
         # A real check, not an assert, so it survives `python -O`.
-        if not self._ledger or self._ledger[-1][0] != step.idx:
+        if step.is_python:
+            latest = bool(self._ledger) and self._ledger[-1][0] == step.idx
+        else:
+            # A failed JavaScript, TypeScript, C or C++ step leaves no ledger entry.
+            latest = all(idx < step.idx for idx, _, _ in self._ledger)
+        if not latest:
             raise RuntimeError("Only the most recently run step can be repaired")
 
     @staticmethod
@@ -176,6 +233,7 @@ class CheckSession:
         code = step.executed_code
         if code is None:
             raise ValueError("Step has no runnable code")
+        self._steps[step.idx] = step
         kind = step.block.kind
         gpu_enabled = bool(self.settings.sandbox_gpus)
         decision = precheck(
@@ -187,7 +245,7 @@ class CheckSession:
             return decision
         try:
             lang = StepKind.PYTHON.value if step.is_python else kind.value
-            result = self.sandbox.exec(f"s{step.idx}", code, lang=lang)
+            result = self._exec(step, code, lang)
         except (StepTimeoutError, SandboxTampering) as exc:
             self._restart(self._ledger)
             decision = (
@@ -227,10 +285,18 @@ class CheckSession:
     ) -> tuple[ExecResult | None, LabelDecision, PatchVerdict]:
         self._check_deadline()
         self._require_latest(step)
-        baseline = self._ledger[:-1]
+        kind = step.block.kind
+        if not step.is_python:
+            decision = precheck(
+                code, kind=kind, c_system_headers=self._c_system_headers, gpu_enabled=False
+            )
+            if decision is not None:
+                return None, decision, PatchVerdict.FAILED
+        baseline = self._ledger[:-1] if step.is_python else list(self._ledger)
         self._restart(baseline)
+        lang = StepKind.PYTHON.value if step.is_python else kind.value
         try:
-            result = self.sandbox.exec(f"s{step.idx}-a{attempt}", code, lang=StepKind.PYTHON.value)
+            result = self.sandbox.exec(f"s{step.idx}-a{attempt}", code, lang=lang)
         except (StepTimeoutError, SandboxTampering) as exc:
             self._restart(baseline)
             if isinstance(exc, SandboxTampering):
@@ -245,6 +311,7 @@ class CheckSession:
         self._check_protocol(result)
         decision, verdict = judge_patch(
             result,
+            kind=kind,
             failed_packages=self.environment.failed_packages,
             guessed_packages=self._guessed_packages,
         )
@@ -254,7 +321,11 @@ class CheckSession:
         self._check_deadline()
         self._require_latest(step)
         names = step.bound_names()
+        old_code = step.executed_code or ""
         step.accept(attempt)
+        if not step.is_python:
+            self._accept_other(step, old_code, attempt)
+            return
         unverified = step.is_python and attempt.verdict == PatchVerdict.FIXED_UNVERIFIED
         if step.is_python:
             bound = step.bound_names()
@@ -276,19 +347,40 @@ class CheckSession:
             if self._unbound.get(name) == step.idx:
                 self._unbound.pop(name)
 
+    def _accept_other(self, step: Step, old_code: str, attempt: RepairAttempt) -> None:
+        kind = step.block.kind
+        # A failed step was never in the ledger. The fix runs now, so later steps can replay it.
+        self._ledger.append((step.idx, kind, attempt.patched_code))
+        for name in declared_names(old_code, kind) | declared_names(attempt.patched_code, kind):
+            if self._other_unbound.get((kind, name)) == step.idx:
+                self._other_unbound.pop((kind, name))
+
     def reset(self) -> None:
         self._check_deadline()
         self._restart(self._ledger)
 
-    def probe(self, target: str, name: str) -> ProbeResult | None:
+    def probe(
+        self, target: str, name: str, *, lang: str = StepKind.PYTHON.value, package: str = ""
+    ) -> ProbeResult | None:
         try:
             self._check_deadline()
             self._probe_id += 1
-            result = self.sandbox.probe(f"p{self._probe_id}", target, name)
+            probe_id = f"p{self._probe_id}"
+            if lang == StepKind.PYTHON.value:
+                result = self.sandbox.probe(probe_id, target, name)
+            else:
+                result = self.sandbox.probe(probe_id, target, name, lang=lang, package=package)
             self._check_deadline()
             self._check_protocol(result)
             return result
         except (SandboxError, CheckTimeoutError):
+            return None
+        except StepTimeoutError:
+            # The backend killed the container to stop a hanging probe. Bring it back.
+            try:
+                self._restart(self._ledger)
+            except CheckTimeoutError:
+                pass
             return None
 
     def close(self) -> None:

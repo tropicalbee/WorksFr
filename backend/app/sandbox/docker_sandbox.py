@@ -140,6 +140,8 @@ class DockerSandbox:
         self._usable = False
         self._initial_environment: Environment | None = None
         self._pinned_restart = False
+        # Ids of execs in this container whose reply said they left threads running.
+        self._thread_leavers: list[str] = []
 
     def _deadline_passed(self) -> bool:
         return self._deadline is not None and time.monotonic() >= self._deadline
@@ -475,13 +477,25 @@ class DockerSandbox:
             result = schema.model_validate(envelope)
             if result.error is not None and result.error.type == "ProtocolError":
                 raise SandboxError("Runner reported a protocol error")
+            # Only a reply that passed every check above is trusted to say this.
+            if isinstance(threads := envelope.get("background_threads"), int) and threads > 0:
+                self._thread_leavers.append(request["id"])
             return result
         except (ValidationError, ValueError):
             self._kill_container()
-            raise SandboxTampering("Runner sent an invalid reply") from None
+            raise SandboxTampering(
+                "Runner sent an invalid reply", background_step=self._latest_thread_leaver()
+            ) from None
+        except SandboxTampering as exc:
+            exc.background_step = self._latest_thread_leaver()
+            self._kill_container()
+            raise
         except SandboxError:
             self._kill_container()
             raise
+
+    def _latest_thread_leaver(self) -> str | None:
+        return self._thread_leavers[-1] if self._thread_leavers else None
 
     def exec(self, step_id: str, code: str, *, lang: str = "python") -> ExecResult:
         if lang == StepKind.REPL:
@@ -521,6 +535,7 @@ class DockerSandbox:
     def close(self) -> None:
         self._usable = False
         self._replies = None
+        self._thread_leavers = []
         process, self._process = self._process, None
         name, self._container = self._container, None
         if process is not None:
