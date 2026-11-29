@@ -110,7 +110,7 @@ it('shows a failed install in the environment and on the affected step', async (
   const reason = "pandas didn't install in the sandbox, so this step couldn't run."
   await stream.emit({ type: 'step_final', step: {
     ...step, label: 'cant_verify', reason,
-    error: { type: 'ModuleNotFoundError', message: "No module named 'pandas'" },
+    error: { type: 'ModuleNotFoundError', message: "No module named 'pandas'", traceback: '' },
   } })
   expect(host.querySelector('.failed-packages h3')?.textContent).toBe('Could not install')
   expect(host.querySelector('.failed-packages li')?.textContent).toBe('pandas')
@@ -122,7 +122,7 @@ it('shows the step reason when all repair providers are unavailable', async () =
   const reason = 'Repairs are paused because every AI provider is unavailable or rate limited. The check still labels steps.'
   await stream.emit({ type: 'step_final', step: {
     ...step, original_code: "int('bad')", final_code: "int('bad')", label: 'broken', reason,
-    error: { type: 'ValueError', message: "invalid literal for int() with base 10: 'bad'" },
+    error: { type: 'ValueError', message: "invalid literal for int() with base 10: 'bad'", traceback: '' },
   } })
   expect(host.querySelector('#step-1 .reason')?.textContent).toBe(reason)
 })
