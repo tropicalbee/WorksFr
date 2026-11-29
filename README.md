@@ -18,7 +18,7 @@
 
 </div>
 
-WorksFr runs every code step of a coding tutorial in a Docker sandbox against today's library versions and labels each step Works, Deprecated, Broken or Can't verify. When a Python step is broken, it works out what changed in the library, writes a replacement, and shows it only after the replacement has run without an error. Python, JavaScript, TypeScript, C and C++ steps run in the sandbox. Repair is Python only.
+WorksFr runs every code step of a coding tutorial in a Docker sandbox against today's library versions and labels each step Works, Deprecated, Broken or Can't verify. When a step is broken, it works out what changed in the library, writes a replacement, and shows it only after the replacement has run without an error. Python, JavaScript, TypeScript, C and C++ steps run in the sandbox, and broken steps in all five go through the repair loop.
 
 The showcase has saved reports from real checks. Live checks run on your own machine; see [Quickstart](#quickstart).
 
@@ -29,7 +29,7 @@ The showcase has saved reports from real checks. Live checks run on your own mac
 1. You give WorksFr a tutorial: a link (web page, GitHub README, notebook link, Stack Overflow answer or YouTube video), an uploaded `.ipynb` file, or pasted code.
 2. It pulls out the code blocks in order, works out which libraries they use, and reads the publish date the page states, when it states one.
 3. It runs the blocks one at a time in a Docker sandbox with the latest version of each library installed, and gives each step a label.
-4. For a broken Python step, the repair loop collects evidence about what changed, asks an LLM for a replacement, and runs it. It stops after three tries.
+4. For a broken step, the repair loop collects evidence about what changed, asks an LLM for a replacement, and runs it. It stops after three tries.
 5. The report lists steps as facts: how many checkable steps still run, how many steps have each label, and how many replacements ran. Each changed step has a short note on what changed. There is no grade, and no fixed copy of the tutorial to download.
 
 The LLM proposes and the sandbox decides. A replacement is saved only after it has run without an error. Note that "ran clean" means no error. When the tutorial shows a step's output, WorksFr also compares it with what the run printed and flags a real difference on the step. That flag never changes the label. Memory addresses, dates, times and similar noise don't count as a difference.
@@ -45,7 +45,7 @@ The LLM proposes and the sandbox decides. A replacement is saved only after it h
 | Broken | Raised an error. If the repair loop finds a replacement that runs, the step also shows "fixed" and how many tries it took. |
 | Can't verify | Needs something the sandbox doesn't have, such as a real API key, a GPU, a large download, or keyboard input. The step shows the reason. |
 
-A broken JavaScript, TypeScript, C or C++ step keeps its Broken label with the error, and no replacement is tried. Java, Rust and SQL are not supported.
+A broken JavaScript, TypeScript, C or C++ step goes through the same repair loop, with a prompt for its language. Java, Rust and SQL are not supported.
 
 ## Case studies
 
@@ -157,7 +157,7 @@ These keys are optional:
 
 ### YouTube tutorials
 
-Paste a YouTube link and WorksFr reads the code that appears on screen. By default Gemini reads the public video straight from the link and WorksFr doesn't download it. If you set `VIDEO_DOWNLOAD=true` (off by default), WorksFr downloads the video into a locked-down container that can reach only YouTube, through a proxy, up to `VIDEO_DOWNLOAD_MAX_MB` (1024 by default). These settings go in `backend/.env`:
+Paste a YouTube link and WorksFr reads the code that appears on screen. Gemini reads the public video straight from the link. `VIDEO_DOWNLOAD` is off by default. When you set `VIDEO_DOWNLOAD=true` in `backend/.env`, the video-tools image can download a video's stream into a temporary folder, in a locked-down container that reaches only YouTube through a proxy, up to `VIDEO_DOWNLOAD_MAX_MB` (1024 by default). You are responsible for following YouTube's terms when you turn it on. A check does not call the downloader yet and uses no downloaded file: Gemini's timestamps are still the ones in the report, and the setting only makes the backend remove leftover download containers and folders at startup. The hosted showcase has no backend and never downloads. These settings go in `backend/.env`:
 
 | Setting | Meaning |
 | --- | --- |
@@ -265,7 +265,8 @@ npm run test
 
 - Some messy pages still extract badly. Output that shares a block with code and `>>>` prompts mixed into it are handled in most cases, not all. The bookmarklet or Paste code is the fallback.
 - Steps that need a real API key, a GPU or a large download are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
-- Only Python steps are repaired. JavaScript, TypeScript, C and C++ steps are run and labeled, and nothing more.
+- A JavaScript, TypeScript, C or C++ replacement counts as a fix only after a Works or Deprecated run in that language's runner. A replacement that only compiles, or that reads the keyboard, is not a fix. Unlike Python, a replacement that fails only on a missing key, network or data file is never counted as "fixed but unverified".
+- A step that leaves a background thread running can later forge another step's result. The runner reports such threads, and the check blames the step that left them and marks it Can't verify. Code written to hide its threads can get around this, so the blame can land on the wrong step. A fake result is still never accepted (GitHub issue #10).
 - The tutorial's date comes from the publish date the page states. A page without one has no date. The report may carry an upper bound instead, estimated from the release date of a library version that removed an API a step used.
 - The repair loop patches one step at a time. Fixes that need changes across several steps may fail.
 - Video checks depend on Gemini. Free-tier quotas run out (429) and the model is sometimes overloaded (503). The check then stops with a clear message. A misread video step can show as Broken.
@@ -282,7 +283,7 @@ npm run test
 - [ABP TutorialValidator](https://abp.io/community/articles/automatically-validate-your-documentation-how-we-built-a-tutorial-validator-m3ozgkhv) runs the ABP framework's own tutorials to catch broken steps.
 - Linters and coding agents flag or upgrade deprecated calls in your own project.
 
-WorksFr works on someone else's tutorial, before you write any code. It takes any tutorial link, runs it, and repairs the broken Python steps.
+WorksFr works on someone else's tutorial, before you write any code. It takes any tutorial link, runs it, and repairs the broken steps.
 
 ## Built with
 
