@@ -480,7 +480,7 @@ class FakeSandbox:
         pass
 
 
-def test_pipeline_dispatches_languages_and_repairs_python_only(
+def test_pipeline_dispatches_languages_and_pauses_repairs_for_all(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     class MixedSandbox(FakeSandbox):
@@ -502,8 +502,7 @@ def test_pipeline_dispatches_languages_and_repairs_python_only(
         _proposer: object,
         **_kwargs: object,
     ) -> RepairOutcome:
-        assert step.block.kind == StepKind.PYTHON
-        if step.idx == 1:
+        if step.idx in (0, 1):
             return RepairOutcome(None)
         assert step.idx == 2
         assert context.earlier_code == "value = 42"
@@ -536,7 +535,8 @@ def test_pipeline_dispatches_languages_and_repairs_python_only(
         Label.CANT_VERIFY,
         Label.WORKS,
     ]
-    assert finals[3].reason == "ValueError: bad value"
+    # Repairs paused after the Python step's providers ran out, and that covers TypeScript too.
+    assert finals[3].reason.startswith("Repairs are paused")
     assert finals[3].error is not None
     assert finals[3].repair_attempts == []
     assert finals[4].reason == "needs the system library curl/curl.h"
@@ -596,3 +596,38 @@ def test_time_limit_during_restart_keeps_finished_steps() -> None:
         "This check ran out of time at step 3. The limit is 15 minutes. "
         "Try checking a smaller excerpt."
     )
+
+
+def test_forged_reply_relabels_the_step_that_left_the_thread() -> None:
+    from app.labels import REASON_BACKGROUND_THREAD
+    from app.sandbox.interface import SandboxTampering
+
+    class ForgedSandbox(FakeSandbox):
+        def exec(self, step_id: str, code: str, *, lang: str = "python") -> ExecResult:
+            self.exec_count += 1
+            if step_id == "s2" and self.exec_count == 3:
+                raise SandboxTampering(background_step="s1")
+            return ExecResult(id=step_id, status="ok")
+
+    settings = Settings(_env_file=None, providers=[])
+    sink = Sink()
+    with httpx.Client(transport=httpx.MockTransport(lambda _: httpx.Response(404))) as http:
+        deps = PipelineDeps(settings, lambda _: ForgedSandbox(), Proposer(), http, Cache())
+        run_check(
+            "forged",
+            ("forged.ipynb", notebook_cells(["x = 1", "y = 2", "z = 3"])),
+            deps,
+            sink,
+        )
+    finals = [event.step for event in sink.events if event.type == "step_final"]
+    # The relabeled step is reported again, after the step that revealed the forgery ran.
+    assert [(step.idx, step.label) for step in finals] == [
+        (0, Label.WORKS),
+        (1, Label.WORKS),
+        (1, Label.CANT_VERIFY),
+        (2, Label.WORKS),
+    ]
+    assert finals[2].reason == REASON_BACKGROUND_THREAD
+    done = sink.events[-1]
+    assert done.type == "done"
+    assert done.score.cant_verify == 1

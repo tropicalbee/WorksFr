@@ -5,7 +5,7 @@ import pytest
 from support.local_sandbox import LocalRunnerSandbox
 
 from app.config import Settings
-from app.labels import REASON_TAMPERING
+from app.labels import REASON_BACKGROUND_THREAD, REASON_TAMPERING
 from app.models import Block, Environment, ErrorInfo, ExecResult, Label, RepairAttempt, StepKind
 from app.sandbox.interface import Sandbox, SandboxError, SandboxTampering, StepTimeoutError
 from app.session import CheckSession, CheckTimeoutError
@@ -394,3 +394,115 @@ def test_non_python_cascade_is_limited_to_names_a_failed_step_declares() -> None
         assert session.run(step(2, "console.log(total);", kind)).label == Label.BROKEN
         # Without a failed step that declares the name there is no cascade at all.
         assert session.run(step(3, "console.log(total);", kind)).label == Label.BROKEN
+
+
+def forging_sandbox(*replies: object) -> Mock:
+    sandbox = Mock(spec=Sandbox)
+    sandbox.start.return_value = Environment()
+    sandbox.exec.side_effect = list(replies)
+    return sandbox
+
+
+def ok(step_id: str) -> ExecResult:
+    return ExecResult(id=step_id, status="ok")
+
+
+def test_forgery_blames_the_earlier_step_that_left_threads() -> None:
+    sandbox = forging_sandbox(ok("s0"), ok("s1"), SandboxTampering(background_step="s1"), ok("s2"))
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        first, culprit, innocent = step(0, "a = 1"), step(1, "b = 2"), step(2, "a + 1")
+        current.run(first)
+        assert current.run(culprit).label == Label.WORKS
+        decision = current.run(innocent)
+        # The innocent step gets a normal run after the restart and replay.
+        assert decision.label == Label.WORKS
+        assert innocent.result == ok("s2")
+        sandbox.restart.assert_called_once_with([(StepKind.PYTHON, "a = 1")])
+        assert [call.args[0] for call in sandbox.exec.call_args_list] == ["s0", "s1", "s2", "s2"]
+        # The step that left the thread is now Can't verify, with a clear reason.
+        assert culprit.decision.label == Label.CANT_VERIFY
+        assert culprit.decision.reason == REASON_BACKGROUND_THREAD
+        assert first.decision.label == Label.WORKS
+        assert current.take_relabeled() == [culprit]
+        assert current.take_relabeled() == []
+        # Its code no longer runs in replays, and steps that need its names cascade.
+        assert [idx for idx, _, _ in current.ledger] == [0, 2]
+
+
+def test_forgery_without_an_earlier_thread_keeps_blaming_the_step() -> None:
+    sandbox = forging_sandbox(ok("s0"), SandboxTampering(background_step=None))
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        current.run(step(0, "x = 42"))
+        decision = current.run(step(1, "x"))
+        assert (decision.label, decision.reason) == (Label.CANT_VERIFY, REASON_TAMPERING)
+        assert current.take_relabeled() == []
+        sandbox.restart.assert_called_once_with([(StepKind.PYTHON, "x = 42")])
+
+
+def test_second_forgery_after_the_blamed_replay_labels_the_current_step() -> None:
+    sandbox = forging_sandbox(
+        ok("s0"),
+        SandboxTampering(background_step="s0"),
+        SandboxTampering(background_step=None),
+    )
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        culprit, forger = step(0, "a = 1"), step(1, "b = 2")
+        current.run(culprit)
+        decision = current.run(forger)
+        assert (decision.label, decision.reason) == (Label.CANT_VERIFY, REASON_TAMPERING)
+        assert culprit.decision.reason == REASON_BACKGROUND_THREAD
+        assert sandbox.restart.call_count == 2
+
+
+def test_replay_and_patch_ids_map_back_to_steps() -> None:
+    sandbox = forging_sandbox(
+        ok("s0"), ok("s1"), ok("s2"), SandboxTampering(background_step="replay-1"), ok("s3")
+    )
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        steps = [step(0, "a = 1"), step(1, "b = 2"), step(2, "c = 3")]
+        for item in steps:
+            current.run(item)
+        current.reset()
+        current.run(step(3, "d = 4"))
+        assert steps[1].decision.reason == REASON_BACKGROUND_THREAD
+        assert steps[0].decision.label == steps[2].decision.label == Label.WORKS
+
+    sandbox = forging_sandbox(ok("s0"), SandboxTampering(background_step="s0-a2"), ok("s1"))
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        culprit = step(0, "a = 1")
+        current.run(culprit)
+        current.run(step(1, "b = 2"))
+        assert culprit.decision.reason == REASON_BACKGROUND_THREAD
+
+
+@pytest.mark.parametrize("named", ["s1", "s9", "replay-7", "garbage"])
+def test_a_step_never_blames_itself_or_unknown_ids(named: str) -> None:
+    sandbox = forging_sandbox(ok("s0"), SandboxTampering(background_step=named), SandboxTampering())
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        current.run(step(0, "x = 42"))
+        decision = current.run(step(1, "x"))
+        assert (decision.label, decision.reason) == (Label.CANT_VERIFY, REASON_TAMPERING)
+        assert current.take_relabeled() == []
+
+
+def test_other_language_step_runs_normally_after_a_blamed_python_step() -> None:
+    sandbox = forging_sandbox(ok("s0"), ok("s1"), SandboxTampering(background_step="s0"), ok("s2"))
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        culprit, kept = step(0, "a = 1"), step(1, "const x = 1;", StepKind.JAVASCRIPT)
+        later = step(2, "console.log(x);", StepKind.JAVASCRIPT)
+        current.run(culprit)
+        current.run(kept)
+        decision = current.run(later)
+        assert decision.label == Label.WORKS
+        assert culprit.decision.reason == REASON_BACKGROUND_THREAD
+        sandbox.restart.assert_called_once_with([(StepKind.JAVASCRIPT, "const x = 1;")])
+        assert sandbox.exec.call_args_list[-1].kwargs == {"lang": "javascript"}
+        assert sandbox.exec.call_args_list[-1].args[0] == "s2"
+        assert [idx for idx, _, _ in current.ledger] == [1, 2]

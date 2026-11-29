@@ -48,6 +48,7 @@ from app.pins import find_install_pins
 from app.release_date import release_date
 from app.repair.evidence import DocCache
 from app.repair.loop import Proposer, RepairContext, repair_step
+from app.repair.other_languages import runtime_kinds
 from app.sandbox.interface import Sandbox, SandboxError, SandboxTimeLimit
 from app.score import compute_score
 from app.session import CheckSession, CheckTimeoutError
@@ -277,6 +278,11 @@ def run_check(
                 sink.emit(StepStartedEvent(idx=step.idx))
                 if step.runnable:
                     decision = session.run(step)
+                    # A forged reply can change the label of a step that ran earlier.
+                    for earlier in session.take_relabeled():
+                        sink.emit(
+                            StepFinalEvent(step=_step_report(earlier, deps.settings.video_reads))
+                        )
                     earlier_code = "\n".join(
                         code
                         for idx, kind, code in session.ledger
@@ -293,15 +299,24 @@ def run_check(
                             warnings=report.warnings,
                         )
                     )
-                    if step.is_python and not unavailable and not out_of_time:
+                    if not unavailable and not out_of_time:
+                        kinds = runtime_kinds(step.block.kind)
                         context = RepairContext(
                             title=extraction.title,
-                            earlier_code=earlier_code,
+                            earlier_code=earlier_code
+                            if step.is_python
+                            else "\n".join(
+                                code
+                                for idx, kind, code in session.ledger
+                                if idx != step.idx and kind in kinds
+                            ),
                             versions=environment.versions,
                             failed_packages=environment.failed_packages,
                             settings=deps.settings,
                             http_client=deps.http_client,
                             doc_cache=doc_cache,
+                            npm_versions=environment.npm_versions,
+                            failed_npm_packages=environment.failed_npm_packages,
                         )
 
                         def on_attempt(attempt: RepairAttempt, idx: int = step.idx) -> None:
@@ -323,7 +338,7 @@ def run_check(
                             "The check ran out of time for this repair. "
                             "Try checking a smaller excerpt."
                         )
-                    if skipped_reason and step.is_python and decision.label == Label.BROKEN:
+                    if skipped_reason and decision.label == Label.BROKEN:
                         decision.reason = (
                             " ".join(filter(None, (decision.reason, skipped_reason)))
                             if step.block.low_confidence

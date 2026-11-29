@@ -81,7 +81,7 @@ class Step:
             return self.block.code
         magics = (
             []
-            if self.block.kind == StepKind.REPL
+            if self.block.kind != StepKind.PYTHON
             else [
                 line
                 for line in self.block.code.splitlines()
