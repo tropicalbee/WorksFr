@@ -157,7 +157,7 @@ These keys are optional:
 
 ### YouTube tutorials
 
-Paste a YouTube link and WorksFr reads the code that appears on screen. Gemini reads the public video straight from the link, and WorksFr never downloads the video. These settings go in `backend/.env`:
+Paste a YouTube link and WorksFr reads the code that appears on screen. By default Gemini reads the public video straight from the link and WorksFr doesn't download it. If you set `VIDEO_DOWNLOAD=true` (off by default), WorksFr downloads the video into a locked-down container that can reach only YouTube, through a proxy, up to `VIDEO_DOWNLOAD_MAX_MB` (1024 by default). These settings go in `backend/.env`:
 
 | Setting | Meaning |
 | --- | --- |
