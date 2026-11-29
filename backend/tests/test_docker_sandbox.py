@@ -40,6 +40,8 @@ class Input:
             else:
                 response = {"id": request["id"], "status": "ok", "target_found": True}
             response["nonce"] = request["nonce"]
+            if request["id"] in self.process.background:
+                response["background_threads"] = 1
             self.process.stdout.lines.put(json.dumps(response).encode() + b"\n")
         if self.process.extra_reply:
             self.process.stdout.lines.put(self.process.extra_reply)
@@ -61,6 +63,7 @@ class Process:
         self.extra_reply: bytes | None = None
         self.silent = False
         self.killed = False
+        self.background: set[str] = set()
 
     def kill(self) -> None:
         self.killed = True
@@ -78,6 +81,7 @@ class Commands:
         self.install_failures: set[tuple[str, ...]] = set()
         self.npm_install_failures: set[tuple[str, ...]] = set()
         self.npm_versions: dict[str, str] = {}
+        self.next_background: set[str] = set()
 
     def run(self, args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
         self.calls.append(args)
@@ -103,6 +107,7 @@ class Commands:
     def popen(self, args: list[str]) -> Process:
         self.calls.append(args)
         process = Process()
+        process.background = set(self.next_background)
         self.processes.append(process)
         return process
 
@@ -340,6 +345,74 @@ def test_runner_rejects_invalid_reply_envelopes(
     with pytest.raises(SandboxTampering):
         sandbox.exec("s1", "42")
     assert any(args[1] == "kill" for args in commands.calls)
+    sandbox.close()
+
+
+def test_forged_line_names_the_latest_step_that_left_threads(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.start([])
+    process = commands.processes[0]
+    process.background = {"s1", "s3"}
+    for step_id in ("s1", "s2", "s3", "s4"):
+        sandbox.exec(step_id, "pass")
+    # A line that a background thread wrote between requests arrives before the next reply.
+    process.stdout.lines.put(b'{"id":"s9","nonce":"guess","status":"ok"}\n')
+    with pytest.raises(SandboxTampering) as raised:
+        sandbox.exec("s5", "pass")
+    assert raised.value.background_step == "s3"
+    assert any(args[1] == "kill" for args in commands.calls)
+    sandbox.close()
+
+
+def test_extra_line_during_the_request_names_the_step_that_left_threads(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.start([])
+    process = commands.processes[0]
+    process.background = {"s1"}
+    sandbox.exec("s1", "pass")
+    process.extra_reply = b"unexpected test stream record\n"
+    with pytest.raises(SandboxTampering) as raised:
+        sandbox.exec("s2", "pass")
+    assert raised.value.background_step == "s1"
+    sandbox.close()
+
+
+@pytest.mark.parametrize("left_threads", [False, True])
+def test_forgery_without_an_earlier_thread_names_no_step(
+    sandbox: DockerSandbox, commands: Commands, left_threads: bool
+) -> None:
+    sandbox.start([])
+    process = commands.processes[0]
+    if left_threads:
+        # A step whose own reply was rejected cannot be blamed for a later forgery.
+        process.reply = b'{"id":"s1","nonce":"wrong","status":"ok","background_threads":1}\n'
+        with pytest.raises(SandboxTampering):
+            sandbox.exec("s1", "pass")
+        sandbox.restart([])
+        process = commands.processes[1]
+    process.extra_reply = b"unexpected test stream record\n"
+    with pytest.raises(SandboxTampering) as raised:
+        sandbox.exec("s2", "pass")
+    assert raised.value.background_step is None
+    sandbox.close()
+
+
+def test_threads_from_replayed_steps_are_named_by_replay_position(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.start([])
+    process = commands.processes[0]
+    process.background = {"s0"}
+    sandbox.exec("s0", "pass")
+    # The replacement container knows nothing about the old container's steps.
+    commands.next_background = {"replay-1"}
+    sandbox.restart([(StepKind.PYTHON, "a = 1"), (StepKind.PYTHON, "b = 2")])
+    commands.processes[1].extra_reply = b"unexpected test stream record\n"
+    with pytest.raises(SandboxTampering) as raised:
+        sandbox.exec("s9", "pass")
+    assert raised.value.background_step == "replay-1"
     sandbox.close()
 
 

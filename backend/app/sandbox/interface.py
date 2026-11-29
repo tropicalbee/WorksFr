@@ -29,7 +29,23 @@ class SandboxTimeLimit(SandboxError):
 
 
 class SandboxTampering(SandboxError):
-    """The runner returned an unexpected or invalid protocol message."""
+    """The runner returned an unexpected or invalid protocol message.
+
+    `background_step` is the id of the most recent earlier exec that left threads running
+    in the container, or None. A thread like that is the likely writer of the bad message.
+    Ids are `s<idx>`, `s<idx>-a<attempt>` or `replay-<position>`.
+    """
+
+    def __init__(
+        self,
+        detail: str = "",
+        *,
+        user_message: str | None = None,
+        stderr: str = "",
+        background_step: str | None = None,
+    ) -> None:
+        super().__init__(detail, user_message=user_message, stderr=stderr)
+        self.background_step = background_step
 
 
 class Sandbox(Protocol):

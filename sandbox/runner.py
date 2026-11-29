@@ -16,6 +16,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import traceback
 import uuid
@@ -30,6 +31,8 @@ RESULT_LIMIT = 8 * 1024
 MAX_REPLY_BYTES = 1024 * 1024
 TRUNCATION = b"\n[truncated]"
 RUNNER_PATH = __file__
+# Bound at import, so step code that replaces threading.enumerate cannot change the count.
+LIVE_THREADS = threading.enumerate
 FILE_SIZE_ENV = "WORKSFR_FILE_SIZE_BYTES"
 EXEC_LANGUAGES = ("python", "javascript", "typescript", "c", "cpp")
 NPM_NAME_PART = r"[A-Za-z0-9][A-Za-z0-9._~-]*"
@@ -411,6 +414,7 @@ def execute(request: dict[str, Any], namespace: dict[str, Any], capture: Capture
     result = None
     error = None
     recorded: list[Any] = []
+    threads_before = set(LIVE_THREADS())
     with capture.redirected():
         try:
             with warnings.catch_warnings(record=True) as recorded:
@@ -439,6 +443,10 @@ def execute(request: dict[str, Any], namespace: dict[str, Any], capture: Capture
             for item in recorded
         ]
     stdout, stderr = capture.read()
+    # Threads this step started and left running. The runner has no threads of its own, and
+    # threads that already existed before the step are not counted. If one of them later forges
+    # a reply, the backend blames the step that left it behind.
+    background_threads = len(set(LIVE_THREADS()) - threads_before)
     return {
         "id": step_id,
         "status": "error" if error else "ok",
@@ -448,6 +456,7 @@ def execute(request: dict[str, Any], namespace: dict[str, Any], capture: Capture
         "warnings": warning_records,
         "error": error,
         "duration_ms": round((time.monotonic() - started) * 1000),
+        "background_threads": background_threads,
     }
 
 
