@@ -143,43 +143,56 @@ function SetupCard({ origin }: { origin: string }) {
   )
 }
 
+function ShowcaseSetupCard() {
+  return (
+    <div className="lp-card try-setup" id="setup">
+      <div className="try-head">
+        <h3>Save it once</h3>
+      </div>
+      <div className="try-cols">
+        <div>
+          <h3>Drag the button onto your bar</h3>
+          <p className="try-one">Drag the Send to WorksFr button onto your bookmarks bar and let go.</p>
+        </div>
+        <div>
+          <h3>Copy the link into a new bookmark</h3>
+          <p className="try-one">Click Copy link, create a new bookmark, and paste the link as its address.</p>
+        </div>
+      </div>
+      <p className="try-drag-note">The button and Copy link are on the /try page of your local WorksFr installation. The bookmarklet sends code to WorksFr running on your own computer, so it can’t be saved from here.</p>
+    </div>
+  )
+}
+
 export function BookmarkletSetup({ showcase, origin }: { showcase: boolean; origin: string }) {
   return (
     <section className="try-sec try-tail" id="bm" aria-labelledby="bm-h">
       <div className="try-sec-head">
         <h2 id="bm-h">Use a bookmarklet</h2>
-        {showcase ? (
-          <p className="try-lede">Use the bookmarklet with a local WorksFr installation. Open /try in your local copy to set it up.</p>
-        ) : (
-          <>
-            <p className="try-lede">Do this after WorksFr is running (step 6). A bookmarklet is a bookmark that runs a small program on the page you’re reading. This one sends the page’s code blocks to WorksFr.</p>
-            <p className="try-warn"><TriangleAlert aria-hidden="true" /><span>Never drag the tutorial page itself. Only the Send to WorksFr button goes on your bar. The tutorial page stays where it is.</span></p>
-          </>
-        )}
+        <p className="try-lede">Do this after WorksFr is running (step 6). A bookmarklet is a bookmark that runs a small program on the page you’re reading. This one sends the page’s code blocks to WorksFr.</p>
+        <p className="try-warn"><TriangleAlert aria-hidden="true" /><span>Never drag the tutorial page itself. Only the Send to WorksFr button goes on your bar. The tutorial page stays where it is.</span></p>
       </div>
-      {!showcase && <>
-        <SetupCard origin={origin} />
-        <div className="try-two" id="using">
-          <article className="lp-card try-info">
-            <h3>Using it</h3>
-            <ol className="try-items">
-              <li><b>Open a tutorial page</b><span>Click Send to WorksFr on your bar.</span></li>
-              <li><b>WorksFr opens</b><span>A WorksFr tab opens with the page’s code blocks.</span></li>
-              <li><b>Review the selection</b><span>Likely code is ticked, and skipped blocks sit in a collapsed row.</span></li>
-              <li><b>Run when ready</b><span>Nothing runs until you click Check selected code.</span></li>
-            </ol>
-          </article>
-          <article className="lp-card try-info">
-            <h3>Troubleshooting</h3>
-            <ul className="try-items try-dots">
-              <li><b>Nothing happens</b><span>The browser may have blocked the new tab. Allow pop-ups for that site.</span></li>
-              <li><b>Transfer limit alert</b><span>Copy fewer blocks and use Paste code. If the preview is open and the selection is too large, untick some blocks.</span></li>
-              <li><b>After a WorksFr update</b><span>Save the bookmark again. The old one still works.</span></li>
-              <li><b>Only on your computer</b><span>The bookmarklet only works with WorksFr running on your own computer.</span></li>
-            </ul>
-          </article>
-        </div>
-      </>}
+      {showcase ? <ShowcaseSetupCard /> : <SetupCard origin={origin} />}
+      <div className="try-two" id="using">
+        <article className="lp-card try-info">
+          <h3>Using it</h3>
+          <ol className="try-items">
+            <li><b>Open a tutorial page</b><span>Click Send to WorksFr on your bar.</span></li>
+            <li><b>WorksFr opens</b><span>A WorksFr tab opens with the page’s code blocks.</span></li>
+            <li><b>Review the selection</b><span>Likely code is ticked, and skipped blocks sit in a collapsed row.</span></li>
+            <li><b>Run when ready</b><span>Nothing runs until you click Check selected code.</span></li>
+          </ol>
+        </article>
+        <article className="lp-card try-info">
+          <h3>Troubleshooting</h3>
+          <ul className="try-items try-dots">
+            <li><b>Nothing happens</b><span>The browser may have blocked the new tab. Allow pop-ups for that site.</span></li>
+            <li><b>Transfer limit alert</b><span>Copy fewer blocks and use Paste code. If the preview is open and the selection is too large, untick some blocks.</span></li>
+            <li><b>After a WorksFr update</b><span>Save the bookmark again. The old one still works.</span></li>
+            <li><b>Only on your computer</b><span>The bookmarklet only works with WorksFr running on your own computer.</span></li>
+          </ul>
+        </article>
+      </div>
     </section>
   )
 }
