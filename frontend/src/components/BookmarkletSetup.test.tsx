@@ -13,12 +13,12 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function renderSetup(showcase = false) {
+function renderSetup() {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  act(() => root?.render(<BookmarkletSetup showcase={showcase} origin={origin} />))
+  act(() => root?.render(<BookmarkletSetup origin={origin} />))
   return host
 }
 
@@ -82,10 +82,4 @@ it('renders a draggable bookmarklet link', () => {
   expect(anchor?.draggable).toBe(true)
   expect(anchor?.textContent).toBe('Send to WorksFr')
   expect(anchor?.getAttribute('href')).toMatch(/^javascript:/)
-})
-
-it('only shows local setup guidance in showcase mode', () => {
-  const host = renderSetup(true)
-  expect(host.textContent).toContain('local WorksFr installation')
-  expect(host.querySelector('a, button')).toBeNull()
 })

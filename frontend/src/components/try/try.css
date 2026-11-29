@@ -1,189 +1,252 @@
-.try-docs :is(#run, #steps, #why, #bm, #setup, #using) { scroll-margin-top: 88px; }
-@media (prefers-reduced-motion: no-preference) {
-  :root:has(.try-docs) { scroll-behavior: smooth; }
+/* Built from .scratch/mockups/TRY-RESTYLE/option-a3.html. Every rule is scoped to .try-a3. */
+.try-a3 { --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace; }
+.try-a3 [hidden] { display: none !important; }
+:root:has(.try-a3) { scroll-padding-top: 88px; }
+@media (prefers-reduced-motion: no-preference) { :root:has(.try-a3) { scroll-behavior: smooth; } }
+.try-a3 * { box-sizing: border-box; }
+.try-a3 { margin: 0; background: var(--bg); color: var(--text-2); font: 15px/1.6 'Inter Variable', Inter, system-ui, sans-serif; font-feature-settings: 'cv11', 'ss01'; }
+.try-a3 h1,
+.try-a3 h2,
+.try-a3 h3,
+.try-a3 p,
+.try-a3 ul,
+.try-a3 ol,
+.try-a3 pre,
+.try-a3 figure { margin: 0; }
+.try-a3 ul,
+.try-a3 ol { padding: 0; list-style: none; }
+.try-a3 a { color: inherit; text-decoration: none; }
+.try-a3 button { color: inherit; font: inherit; cursor: pointer; }
+.try-a3 code,
+.try-a3 pre,
+.try-a3 kbd { font-family: var(--mono); font-variant-ligatures: none; font-size: inherit; line-height: inherit; }
+.try-a3 svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.try-a3 :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.try-a3 .try-hero { padding: 72px 0 0; }
+.try-a3 .try-eyebrow { color: var(--text-3); font-size: 13px; margin-bottom: 22px; }
+.try-a3 .try-hero h1 { color: var(--text); font-size: 44px; font-weight: 600; letter-spacing: -.022em; line-height: 1.1; max-width: 790px; text-wrap: balance; }
+.try-a3 .try-sub { color: var(--text-3); font-size: 18px; line-height: 1.55; margin-top: 18px; max-width: 640px; text-wrap: pretty; }
+.try-a3 .try-count-row { display: flex; flex-wrap: wrap; gap: 14px 24px; margin-top: 18px; font-size: 13px; }
+.try-a3 .try-count-row li { display: inline-flex; gap: 7px; align-items: center; line-height: 1.5; }
+.try-a3 .try-count-row svg { color: var(--text-3); }
+.try-a3 main,
+.try-a3 article,
+.try-a3 section,
+.try-a3 .cols > div { min-width: 0; overflow-wrap: anywhere; }
+.try-a3 .sec-head h2 { color: var(--text); font-size: 36px; font-weight: 600; letter-spacing: -.022em; line-height: 1.16; text-wrap: balance; }
+.try-a3 .lede { color: var(--text-3); font-size: 16px; margin-top: 12px; max-width: 64ch; text-wrap: pretty; }
+.try-a3 .sec { margin-top: 88px; }
+.try-a3 #run,
+.try-a3 #run .help,
+.try-a3 #run .why { margin-top: 88px; }
+.try-a3 .runhead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 24px; }
+.try-a3 #run h2 { color: var(--text); font-size: 36px; font-weight: 600; letter-spacing: -.022em; line-height: 1.16; text-wrap: balance; }
+.try-a3 .pick { display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; min-width: 0; }
+.try-a3 .pick > span { color: var(--text-3); font-size: 13px; }
+.try-a3 .seg { display: inline-flex; gap: 4px; align-items: stretch; max-width: 100%; flex-wrap: wrap; }
+.try-a3 .seg button { background: none; border: 0; border-bottom: 1px solid transparent; color: var(--text-3); padding: 7px 9px; min-height: 36px; font-size: 13px; }
+.try-a3 .seg button:hover,
+.try-a3 .seg button[aria-selected="true"],
+.try-a3 .seg button[aria-pressed="true"] { color: var(--text); }
+.try-a3 .seg button[aria-selected="true"],
+.try-a3 .seg button[aria-pressed="true"] { border-bottom-color: var(--text); }
+.try-a3 .b,
+.try-a3 .os { display: none; }
+.try-a3 .b.on { display: inline; }
+.try-a3 .os.on { display: block; }
+
+.try-a3 .head h3,
+.try-a3 .cols h3,
+.try-a3 .info h3 { color: var(--text); font-size: 19px; font-weight: 600; line-height: 1.35; letter-spacing: -.012em; }
+.try-a3 .try-step-entry,
+.try-a3 .cols.try-step-entry { border-top: 1px solid var(--border); align-items: start; }
+.try-a3 .try-step-anchor { display: block; margin-bottom: 4px; color: var(--text-3); font-size: 13px; line-height: 1.3; }
+.try-a3 .try-step-entry .env-note { margin-top: 8px; color: var(--text-2); font-size: 14px; }
+.try-a3 code.i { color: var(--text); font-size: 13px; }
+.try-a3 .signal { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; color: var(--text-3); font-size: 14px; margin-top: 12px; }
+.try-a3 .signal svg { color: var(--works); align-self: center; }
+.try-a3 .signal code,
+.try-a3 .signal .signal-text { color: var(--text-2); }
+.try-a3 .signal code { font-size: 13px; }
+.try-a3 .linkbox { display: flex; gap: 8px; align-items: center; min-width: 0; background: var(--surface-code); padding: 4px 4px 4px 12px; border-radius: 6px; }
+.try-a3 .linkbox code { flex: 1; min-width: 0; color: var(--text-3); font-size: 13px; overflow-wrap: anywhere; }
+.try-a3 .try-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex: none; padding: 0 10px; min-height: 32px; border: 0; border-radius: 6px; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 500; }
+.try-a3 .try-btn:hover { color: var(--text); background: var(--card-highlight); }
+.try-a3 .try-status { color: var(--text-3); font-size: 13px; }
+.try-a3 .try-status:not(:empty) { margin-top: 7px; }
+.try-a3 .try-status.ok { color: var(--works); }
+.try-a3 .link { color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px; }
+.try-a3 .link:hover { text-decoration-color: var(--text-3); }
+.try-a3 .ul,
+.try-a3 .ol,
+.try-a3 .items { display: grid; gap: 8px; padding-inline-start: 20px; }
+.try-a3 .ul,
+.try-a3 .dots { list-style-type: disc; }
+.try-a3 .ol,
+.try-a3 ol.items { list-style-type: decimal; }
+.try-a3 .ul li::marker,
+.try-a3 .dots li::marker,
+.try-a3 .ol li::marker,
+.try-a3 ol.items li::marker { color: var(--text-3); font-family: var(--mono); font-size: 12px; }
+.try-a3 .ol,
+.try-a3 .items { font-size: 14px; }
+.try-a3 .items { gap: 12px; }
+.try-a3 .items b { color: var(--text); display: block; font-weight: 500; }
+.try-a3 .items li > span { color: var(--text-3); }
+.try-a3 .help { padding-top: 26px; border-top: 1px solid var(--border); }
+.try-a3 .help h2,
+.try-a3 .info h3 { margin-bottom: 16px; }
+.try-a3 .why { border-top: 1px solid var(--border); padding-top: 30px; }
+.try-a3 .why h2 { margin-bottom: 12px; }
+.try-a3 .why p { max-width: 72ch; text-wrap: pretty; }
+.try-a3 .why p + p { margin-top: 12px; }
+
+.try-a3 .warn { display: flex; gap: 8px; align-items: flex-start; color: var(--text-3); font-size: 13px; line-height: 1.55; max-width: 65ch; margin-top: 14px; }
+.try-a3 .warn svg { color: var(--deprecated); margin-top: 2px; }
+.try-a3 .setup { margin-top: 28px; }
+.try-a3 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; border-block: 1px solid var(--border); padding-block: 14px; }
+.try-a3 .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 24px; padding: 22px 0; }
+.try-a3 .cols .one { color: var(--text-3); font-size: 14px; margin-top: 8px; margin-bottom: 12px; }
+.try-a3 .drag-note,
+.try-a3 .phone-note { color: var(--text-3); font-size: 14px; margin-top: 12px; }
+.try-a3 .phone-note { display: none; }
+.try-a3 kbd { padding: 1px 4px; border-radius: 4px; background: var(--surface); color: var(--text-2); font-size: 12px; white-space: nowrap; }
+.try-a3 .vis { display: grid; gap: 12px; min-width: 0; }
+.try-a3 .dd { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.try-a3 .bm { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 12px; border-radius: 8px; background: var(--text); color: var(--bg); font-size: 14px; font-weight: 600; cursor: grab; user-select: none; }
+.try-a3 .bm:active { cursor: grabbing; }
+.try-a3 .dim { color: var(--text-3); }
+.try-a3 .dd .dim { rotate: 90deg; }
+.try-a3 .bar-mock { overflow: hidden; border-radius: 8px; background: var(--surface-code); }
+.try-a3 .url { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: var(--surface); color: var(--text-3); }
+.try-a3 .url-path { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font: 12px/1.5 var(--mono); }
+.try-a3 .browser-controls { display: flex; align-items: center; gap: 4px; flex: none; }
+.try-a3 .browser-controls span { width: 6px; height: 6px; border-radius: 50%; background: var(--text-4); }
+/* Setup visuals share the bookmarklet columns and browser frame. */
+.try-a3 .checklist { display: grid; gap: 8px; color: var(--text-2); font-size: 14px; }
+.try-a3 .checklist li { display: flex; align-items: flex-start; gap: 8px; }
+.try-a3 .checklist svg { margin-top: 3px; color: var(--text-3); }
+.try-a3 .terminal-lines { padding: 8px 0; overflow: hidden; }
+.try-a3 .cmd,
+.try-a3 .terminal-output { font: 13px/1.65 var(--mono); }
+/* Prompt, scrolling command, fixed copy-button column: the text can never sit under the icon. */
+.try-a3 .cmd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding-inline: 12px 4px; white-space: nowrap; }
+.try-a3 .cmd.os { display: none; }
+.try-a3 .cmd.os.on { display: grid; }
+.try-a3 .cmd code { min-width: 0; overflow-x: auto; padding-inline-end: 20px; color: var(--text-2); scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
+.try-a3 .cmd code::-webkit-scrollbar { display: none; }
+.try-a3 .cmd code:focus-visible { outline: 2px solid var(--text-3); outline-offset: -2px; border-radius: 4px; }
+.try-a3 .terminal-prompt { min-width: 3ch; color: var(--text-4); }
+.try-a3 .terminal-output { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px 12px 4px; color: var(--text-3); white-space: normal; overflow-wrap: anywhere; }
+.try-a3 .terminal-output svg { flex: none; margin-top: 3px; color: var(--works); }
+.try-a3 .copy-command {
+  display: inline-grid; place-items: center; width: 32px; height: 32px;
+  padding: 0; border: 0; border-radius: 8px; background: var(--surface-code); color: var(--text-3);
+}
+.try-a3 .copy-command:hover,
+.try-a3 .copy-command:focus-visible { color: var(--text); }
+.try-a3 .copy-command:focus-visible { outline-offset: -2px; }
+.try-a3 .copy-command[data-copied] { color: var(--works); }
+@media (max-width: 900px) { .try-a3 .copy-command { width: 44px; height: 44px; } }
+
+/* Scaled from the landing page's .lp-url and .lp-btn-primary. */
+.try-a3 .preview-url {
+  display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 7px 12px;
+  border: 1px solid var(--border-strong); border-radius: 10px; color: var(--text-4);
+}
+.try-a3 .preview-url svg { color: var(--text-3); }
+.try-a3 .preview-actions { display: flex; justify-content: flex-end; margin-top: 10px; }
+.try-a3 .preview-check,
+.try-a3 .preview-check:hover {
+  min-height: 28px; border: 1px solid var(--text); background: var(--text);
+  color: var(--bg); font-size: 12px; font-weight: 600; cursor: default;
 }
 
-.try-hero {padding: 64px 0 36px}
-.try-hero h1 {color: var(--text); font-size: 48px; font-weight: 600; letter-spacing: -.022em; line-height: 1.1; max-width: 900px}
-.try-sub {color: var(--text-3); font-size: 18px; line-height: 1.55; margin-top: 16px; max-width: 640px; text-wrap: pretty}
-@media (max-width: 900px) {.try-hero {padding: 40px 0 28px}.try-hero h1 {font-size: 34px}.try-sub {font-size: 16px}}
-.try-sec {margin-top: 72px; scroll-margin-top: 86px; line-height: 1.55}
-.try-sec>h2,.try-sec-head h2 {margin-bottom: 12px; color: var(--text); font-size: 24px; font-weight: 600; letter-spacing: -.01em}
-.try-lede {max-width: 72ch; color: var(--text-3); font-size: 14.5px; text-wrap: pretty}
-.try-sec-head {margin-bottom: 24px}
-@media (max-width: 760px) {.try-sec {margin-top: 52px}}
-.try-docs .try-btn-sm {height: 32px; padding: 0 12px; border-radius: 8px; font-size: 14px}
-.try-status {color: var(--text-3); font-size: 14px; min-height: 20px}
-.try-status[data-copied="true"] {color: var(--works)}
-.try-docs kbd {display: inline-block; padding: 0 6px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--surface-code); color: var(--text-2); font-size: 13px; line-height: 20px; font-weight: 500}
-code.try-inline-code {padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; background: var(--surface-code); font-size: 13px; color: var(--text)}
-.try-dim {color: var(--text-3)}
-/* the bookmarklet button the user drags */
-.try-bookmark {display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-code); color: var(--text); font-size: 14px; font-weight: 500; cursor: grab; user-select: none; white-space: nowrap}
-.try-bookmark svg {color: var(--ink)}
-.try-bookmark:hover {border-color: var(--text-4)}
-/* mock browser bar, drawn like the landing page video frame */
-.try-bar-mock {border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface-code); overflow: hidden}
-.try-bar-mock .try-url {display: flex; align-items: center; gap: 8px; padding: 9px 12px; color: var(--text-4); font-size: 12px; border-bottom: 1px solid var(--border)}
-.try-bar-mock .try-url i {flex: 1; height: 22px; border-radius: 6px; background: var(--surface); border: 1px solid var(--border)}
-.try-bar-mock .try-marks {display: flex; gap: 6px; align-items: center; padding: 8px 10px; flex-wrap: wrap; color: var(--text-3); font-size: 14px}
-.try-bar-mock .try-marks span {padding: 2px 8px; border-radius: 5px}
-.try-bar-mock .try-marks .try-hit {color: var(--text); border: 1px dashed var(--ink); background: color-mix(in srgb, var(--ink) 8%, transparent); display: inline-flex; align-items: center; gap: 6px}
-.try-bar-mock .try-marks .try-hit svg {width: 13px; height: 13px; color: var(--ink)}
-.try-bar-mock .try-preview-page {padding: 12px; color: var(--text-3); font-size: 14px; line-height: 1.5}
-.try-bar-mock .try-preview-page b {font-weight: 400; color: var(--text-3)}
-/* link box for way 2 */
-.try-linkbox {display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-code)}
-.try-linkbox code {flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-3); font-size: 13px}
-/* command block, same look as the Command component */
-.try-cmd {display: flex; align-items: center; min-width: 0; gap: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-code); padding: 6px}
-.try-cmd pre {flex: 1; min-width: 0; overflow-x: auto; padding: 5px 8px; font-size: 13px; line-height: 1.65; color: var(--text); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent}
-.try-cmd+.try-cmd {margin-top: 8px}
-.try-cmd .lp-btn {flex: none}
-/* numbered list */
-.try-ol {counter-reset: s; display: flex; flex-direction: column; gap: 8px}
-.try-ol>li {counter-increment: s; display: flex; gap: 10px; align-items: baseline; color: var(--text-2); font-size: 14px; line-height: 1.55}
-.try-ol>li::before {content: counter(s); flex: none; width: 20px; color: var(--text-4); font: 12px 'JetBrains Mono Variable', monospace; text-align: right}
-.try-ul {display: flex; flex-direction: column; gap: 8px}
-.try-ul>li {position: relative; padding-left: 16px; color: var(--text-2); font-size: 14px; line-height: 1.55}
-.try-ul>li::before {content: ''; position: absolute; left: 3px; top: .62em; width: 4px; height: 4px; border-radius: 50%; background: var(--text-4)}
-.try-warn {display: flex; gap: 10px; align-items: flex-start; color: var(--text); font-size: 14px; line-height: 1.5}
-.try-warn svg {margin-top: 3px; color: var(--deprecated)}
-.try-link {color: var(--text); text-decoration: underline; text-decoration-color: var(--border-strong); text-underline-offset: 3px}
-.try-link:hover {text-decoration-color: var(--text-3)}
+.try-a3 .marks { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 7px 12px; font-size: 12px; color: var(--text-3); border-bottom: 1px solid var(--border); }
+.try-a3 .hit { display: inline-flex; align-items: center; gap: 6px; padding: 2px 7px; border-radius: 4px; color: var(--text); background: var(--card-highlight); }
+.try-a3 .hit svg { color: var(--ink); width: 13px; height: 13px; }
+.try-a3 .page { padding: 14px 12px 18px; color: var(--text-3); font-size: 12px; }
+.try-a3 .page b { font-size: 14px; color: var(--text-2); font-weight: 600; }
+.try-a3 .page-lines { display: grid; gap: 5px; margin-top: 9px; }
+.try-a3 .page-lines i { height: 3px; width: 58%; background: var(--border-strong); border-radius: 2px; }
+.try-a3 .page-lines i + i { width: 40%; }
+.try-a3 .copy-details { border-block: 1px solid var(--border); }
+.try-a3 .copy-details > summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 50px; cursor: pointer; list-style: none; color: var(--text-2); font-size: 14px; font-weight: 500; }
+.try-a3 .copy-details > summary::-webkit-details-marker { display: none; }
+.try-a3 .copy-details > summary:hover { color: var(--text); }
+.try-a3 .copy-details > summary svg { color: var(--text-3); }
+.try-a3 .copy-details[open] > summary svg { transform: rotate(180deg); }
+.try-a3 .copy-details .cols { padding-top: 8px; }
+.try-a3 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 38px; margin-top: 36px; }
 
-.try-docs {display: grid; grid-template-columns: 208px minmax(0,1fr); gap: 56px; padding-top: 40px}
-.try-docs .try-hero {padding: 0 0 28px}
-.try-docs .try-hero h1 {font-size: 44px}
-.try-docs main {min-width: 0}
-@media (max-width: 900px) {.try-docs {grid-template-columns: minmax(0,1fr); gap: 0; padding-top: 0}.try-rail {display: none}.try-docs .try-hero h1 {font-size: 34px}}
-
-/* Sidebar navigation */
-.try-rail {position: sticky; top: 96px; align-self: start; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0}
-.try-side {font-size: 14px; min-width: 0; width: 100%}
-.try-collapse {display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -12px; border: 0; border-radius: 10px; background: none; color: var(--text-3); cursor: pointer; transition: color 150ms ease-out}
-.try-collapse:hover {color: var(--text)}
-.try-collapse svg {width: 18px; height: 18px}
-@media (min-width: 901px) {.try-docs.try-docs-collapsed {grid-template-columns: 32px minmax(0,1fr); gap: 24px}}
-.try-side .try-grp+.try-grp {margin-top: 22px}
-.try-side .try-gt {display: block; padding: 2px 0; margin-bottom: 6px; color: var(--text-3); font-size: 14px; font-weight: 600}
-.try-side .try-gt:hover, .try-side .try-gt.try-cur { color: var(--text); }
-.try-side ul a {display: block; padding: 5px 0 5px 12px; border-left: 1px solid var(--border); color: var(--text-3)}
-.try-side ul a:hover {color: var(--text)}
-.try-side ul a[aria-current="location"] {color: var(--text); border-left-color: var(--text)}
-.try-side a {transition: color 150ms ease-out,border-color 150ms ease-out}
-
-/* phone jump chips */
-.try-chips {display: none}
-@media (max-width: 900px) {.try-chips {display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px}
-.try-chips a {display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface); color: var(--text-2); font-size: 14px; font-weight: 500}
-.try-chips a:hover {color: var(--text)}}
-
-/* segmented controls */
-.try-seg {display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--border-strong); border-radius: 10px; background: var(--surface-code); max-width: 100%; overflow-x: auto}
-.try-seg button {height: 34px; padding: 0 14px; border: 0; border-radius: 7px; background: none; color: var(--text-3); font-size: 14px; font-weight: 500; cursor: pointer; white-space: nowrap}
-.try-seg button:hover {color: var(--text)}
-.try-seg button[aria-selected="true"],.try-seg button[aria-pressed="true"] {background: var(--surface); color: var(--text); box-shadow: inset 0 0 0 1px var(--border-strong)}
-@media (max-width: 900px) {.try-seg button {height: 44px}.try-docs .try-cmd .lp-btn,.try-docs .try-linkbox .lp-btn {height: 44px; padding: 0 16px}}
-
-/* bookmarklet card */
-.try-setup .try-head {display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between; padding: 16px 18px; border-bottom: 1px solid var(--border)}
-.try-setup .try-head .try-label {color: var(--text-3); font-size: 14px}
-.try-setup .try-pick {display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0}
-.try-setup .try-cols {display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1fr)}
-.try-setup .try-cols>div {padding: 20px 18px; min-width: 0}
-.try-setup .try-cols>div+div {border-left: 1px solid var(--border); background: var(--surface-code)}
-@media (max-width: 760px) {.try-setup .try-cols {grid-template-columns: minmax(0,1fr)}.try-setup .try-cols>div+div {border-left: 0; border-top: 1px solid var(--border)}}
-.try-setup h3 {color: var(--text); font-size: 16px; font-weight: 600; letter-spacing: -.005em; margin-bottom: 4px}
-.try-setup .try-one {color: var(--text-3); font-size: 14px; margin-bottom: 16px}
-.try-vis {display: flex; flex-direction: column; gap: 14px; justify-content: center; height: 100%}
-.try-vis .try-dd {display: flex; gap: 12px; align-items: center; flex-wrap: wrap}
-.try-phone-note,.try-drag-note {margin-top: 14px; color: var(--text-3); font-size: 14px}
-.try-phone-note {display: none; padding: 14px 18px 0}
-@media (max-width: 900px) {.try-drag-pane {display: none!important}.try-phone-note {display: block}.try-drag-note {display: none}}
-.try-copy-details {border-top: 1px solid var(--border)}
-.try-copy-details>summary {display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 52px; padding: 0 18px; cursor: pointer; list-style: none; color: var(--text-2); font-size: 14px; font-weight: 500}
-.try-copy-details>summary::-webkit-details-marker {display: none}
-.try-copy-details>summary:hover {color: var(--text)}
-.try-copy-details>summary svg {color: var(--text-4); transition: transform 150ms ease-out}
-.try-copy-details[open]>summary svg {transform: rotate(180deg)}
-.try-copy-details[open]>summary {border-bottom: 1px solid var(--border)}
-.try-setup .try-copy-details .try-cols {border: 0}
-
-/* using it and troubleshooting: one card style */
-.try-two {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; margin-top: 14px}
-@media (max-width: 760px) {.try-two {grid-template-columns: minmax(0,1fr)}}
-.try-info {padding: 20px; gap: 14px}
-.try-info h3 {color: var(--text); font-size: 16px; font-weight: 600; letter-spacing: -.005em; line-height: 1.4}
-.try-items {display: flex; flex-direction: column; gap: 14px; counter-reset: s}
-.try-items>li {counter-increment: s; position: relative; display: flex; flex-direction: column; gap: 2px; padding-left: 28px; font-size: 14px; line-height: 1.55}
-.try-items>li::before {content: counter(s); position: absolute; left: 0; top: .2em; width: 18px; color: var(--text-4); font: 12px/1.55 'JetBrains Mono Variable', monospace; text-align: right}
-.try-items.try-dots>li::before {content: ''; left: 7px; top: .72em; width: 4px; height: 4px; border-radius: 50%; background: var(--text-4)}
-.try-items b {color: var(--text); font-weight: 500}
-.try-items span {color: var(--text-3)}
-
-/* run steps */
-.try-runhead {display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px}
-.try-runhead .try-sec-head {margin: 0}
-.try-grid2 {display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px}
-.try-grid2 .try-full {grid-column: 1/-1}
-@media (max-width: 760px) {.try-grid2 {grid-template-columns: minmax(0,1fr)}}
-.try-sc {padding: 20px}
-.try-sc h3 {display: flex; align-items: center; gap: 10px; color: var(--text); font-size: 16px; font-weight: 600; margin-bottom: 10px; letter-spacing: -.005em}
-.try-sc h3 i {font: 500 11px 'JetBrains Mono Variable', monospace; font-style: normal; color: var(--text-3); border: 1px solid var(--border-strong); border-radius: 5px; padding: 0 6px; line-height: 18px}
-.try-sc>p {color: var(--text-3); font-size: 14px; margin: -4px 0 10px}
-.try-signal {display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; margin-top: 12px; color: var(--text-3); font-size: 14px}
-.try-signal svg {color: var(--works); align-self: center}
-.try-signal code {color: var(--text); font-size: 13px}
-.try-os-bar {display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0}
-.try-os-bar span {color: var(--text-3); font-size: 14px}
-.try-help {margin-top: 14px; padding: 20px}
-.try-help h3 {color: var(--text); font-size: 16px; font-weight: 600; line-height: 1.4; margin-bottom: 14px}
-.try-help .try-items>li {padding-left: 28px}
-.try-help .try-items.try-dots>li {display: grid; grid-template-columns: minmax(0,5fr) minmax(0,7fr); gap: 4px 24px}
-.try-help .try-items.try-dots>li::before {top: .72em}
-.try-help .try-items.try-dots>li b {grid-column: 1}.try-help .try-items.try-dots>li span {grid-column: 2}
-@media (max-width: 760px) {.try-help .try-items.try-dots>li {display: flex}}
-.try-why {margin-top: 72px; padding: 22px 20px}
-.try-why h2 {color: var(--text); font-size: 20px; font-weight: 600; letter-spacing: -.01em; margin-bottom: 6px}
-.try-why p {color: var(--text-2); font-size: 15px; max-width: 72ch; text-wrap: pretty}
-.try-why p+p {margin-top: 12px}
-.try-tail {padding-bottom: 32px}
-
-.try-docs svg { flex-shrink: 0; }
-.try-docs .try-warn { margin-top: 14px; }
-.try-warn svg { width: 16px; height: 16px; }
-.try-sc > .try-env-note { margin: 12px 0 8px; color: var(--text-2); }
-.try-sc > .try-signal { margin: 12px 0 0; }
-.try-signal-text { color: var(--text-2); }
-.try-info h3 { margin: 0; }
-.try-docs :is(button, summary):focus-visible { outline-offset: -2px; }
-
+.try-a3 .try-collapse { display: inline-grid; place-items: center; width: 38px; height: 38px; background: none; border: 0; color: var(--text-3); margin-left: -8px; margin-bottom: 8px; }
+.try-a3 .try-collapse:hover,
+.try-a3 .side a:hover,
+.try-a3 .side .cur { color: var(--text); }
+.try-a3 .side { font-size: 13px; color: var(--text-3); }
+.try-a3 .side .gt { color: var(--text-2); font-weight: 600; }
+.try-a3 .side ul a { display: block; }
+.try-a3 .side a[aria-current="location"] { color: var(--text); }
+.try-a3 .chips { display: none; }
+@media (max-width: 1023px) {
+  .try-a3 .try-hero { padding-top: 48px; }
+}
+@media (max-width: 480px) {
+  .try-a3 .try-hero { padding-top: 40px; }
+  .try-a3 .try-hero h1 { font-size: 36px; }
+  .try-a3 .try-count-row { gap: 12px 20px; }
+}
 @media (max-width: 900px) {
-  .lp-page:has(.try-docs) { width: calc(100% - 32px); }
+  .try-a3 .try-sub { font-size: 16px; }
+  .try-a3 .try-rail { display: none; }
+  .try-a3 .chips { display: flex; gap: 8px 16px; flex-wrap: wrap; margin-top: 32px; }
+  .try-a3 .chips a { display: inline-flex; min-height: 44px; align-items: center; font-size: 14px; color: var(--text-2); border-bottom: 1px solid var(--border-strong); }
+  .try-a3 .seg button,
+.try-a3 .try-btn { min-height: 44px; }
+  .try-a3 .drag-pane { display: none; }
+  .try-a3 .phone-note { display: block; margin-bottom: 10px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .try-docs *, .try-docs *::before, .try-docs *::after {
-    animation: none;
-    transition: none;
+@media (max-width: 760px) {
+  .try-a3 .sec,
+.try-a3 #run,
+.try-a3 #run .help,
+.try-a3 #run .why { margin-top: 56px; }
+  .try-a3 .sec-head h2,
+.try-a3 #run h2 { font-size: 28px; }
+  .try-a3 .runhead { margin-bottom: 16px; }
+  .try-a3 .cols,
+.try-a3 .two { grid-template-columns: minmax(0, 1fr); }
+  .try-a3 .cols { gap: 16px; }
+  .try-a3 .two { gap: 28px; }
+}
+/* Option A: preserve the page rail and keep the content on a single reading axis. */
+@media (min-width: 901px) {
+  .try-a3 .docs { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 56px; }
+  .try-a3 .docs.try-docs-collapsed { grid-template-columns: 32px minmax(0, 1fr); gap: 24px; }
+  .try-a3 .try-rail { position: sticky; top: 96px; align-self: start; margin-top: 62px; }
+  .try-a3 .side .grp + .grp { margin-top: 24px; }
+  .try-a3 .side .gt { display: block; margin-bottom: 6px; }
+  .try-a3 .side ul a { padding: 4px 0 4px 12px; border-left: 1px solid var(--border); }
+  .try-a3 .side ul a[aria-current] { border-left-color: var(--text); }
+  .try-a3 main { max-width: 900px; }
+  .try-a3 .help .items li > span { margin-top: 3px; }
+}
+.try-a3 #bm .linkbox .try-btn-ghost.btn-sm {
+  gap: 8px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 14px;
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .try-a3 #bm .linkbox .try-btn-ghost.btn-sm {
+    height: 44px;
+    min-height: 44px;
+    padding: 0 16px;
   }
 }
-
-/* Narrow screens: nothing may be wider than the viewport (360px and up). */
-.try-docs, .try-docs main, .try-docs section, .try-docs article, .try-sec-head, .try-runhead, .try-os-bar, .try-pick, .try-head { min-width: 0; }
-.try-sc, .try-help, .try-info, .try-why, .try-lede, .try-items, .try-ul, .try-ol { overflow-wrap: anywhere; }
-.try-seg { flex-wrap: wrap; max-width: 100%; }
-.try-os-bar, .try-pick { max-width: 100%; }
-.try-cmd pre { max-width: 100%; }
-.try-linkbox { min-width: 0; }
-.try-bookmark { max-width: 100%; }
-@media (max-width: 900px) {
-  .try-docs { overflow-x: clip; }
-  .try-os-bar, .try-pick { flex-wrap: wrap; }
-}
-
-/* Phones and tablets: the whole sidebar column is hidden. Kept last so it beats .try-rail's display:flex. */
-@media (max-width: 900px) {
-  .try-docs .try-rail { display: none; }
-  .try-docs, .try-docs.try-docs-collapsed { grid-template-columns: minmax(0,1fr); gap: 0; }
-}
+.try-a3 .help .items { max-width: 680px; }

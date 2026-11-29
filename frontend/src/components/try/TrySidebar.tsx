@@ -11,12 +11,12 @@ const groups = [
 ]
 const scrollKeys = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '])
 
-export function TrySidebar({ showcase, open, onToggle }: { showcase: boolean; open: boolean; onToggle: () => void }) {
+export function TrySidebar({ open, onToggle }: { open: boolean; onToggle: () => void }) {
   const [active, setActive] = useState('steps')
   const locked = useRef<string | null>(null)
 
   useEffect(() => {
-    const entries = (showcase ? groups.slice(0, 1) : groups).flatMap(group => group.entries)
+    const entries = groups.flatMap(group => group.entries)
     let frame: number | null = null
 
     function spy() {
@@ -65,7 +65,7 @@ export function TrySidebar({ showcase, open, onToggle }: { showcase: boolean; op
       window.removeEventListener('resize', onScroll)
       inputs.forEach(event => window.removeEventListener(event, unlock))
     }
-  }, [showcase])
+  }, [])
 
   const label = open ? 'Hide page navigation' : 'Show page navigation'
   const Icon = open ? PanelLeftClose : PanelLeftOpen
@@ -73,15 +73,15 @@ export function TrySidebar({ showcase, open, onToggle }: { showcase: boolean; op
     <div className="try-rail">
       <button type="button" className="try-collapse" aria-expanded={open} aria-controls="try-nav"
         aria-label={label} title={label} onClick={onToggle}>
-        <Icon aria-hidden="true" />
+        <Icon className="i" aria-hidden="true" />
       </button>
-      <nav className="try-side" id="try-nav" aria-label="On this page" hidden={!open}>
+      <nav className="side" id="try-nav" aria-label="On this page" hidden={!open}>
       {groups.map(group => {
-        const entries = showcase && group.id === 'bm' ? [] : group.entries
+        const entries = group.entries
         return (
-          <div key={group.id} className="try-grp" role="group" aria-label={group.title}>
+          <div key={group.id} className="grp" role="group" aria-label={group.title}>
             <a
-              className={entries.some(entry => entry.id === active) ? 'try-gt try-cur' : 'try-gt'}
+              className={entries.some(entry => entry.id === active) ? 'gt cur' : 'gt'}
               href={`#${group.id}`}
               onClick={() => { locked.current = null }}
             >{group.title}</a>
