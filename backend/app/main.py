@@ -21,6 +21,7 @@ from app.pipeline import PipelineDeps
 from app.repair.loop import LLMProposer
 from app.sandbox.docker_sandbox import DockerSandbox
 from app.storage import SqliteDocCache, init_db, mark_interrupted_checks_failed
+from app.video_download import sweep_stale_video_downloads
 
 
 class RequireAllowedOrigin:
@@ -120,6 +121,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         init_db(settings.database_path)
         mark_interrupted_checks_failed(settings.database_path)
+        if settings.video_download:
+            sweep_stale_video_downloads(settings)
         executor = ThreadPoolExecutor(max_workers=settings.max_concurrent_checks)
         http = make_safe_client(timeout=30)
         llm = LLMClient(settings)

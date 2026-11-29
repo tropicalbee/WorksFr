@@ -1,14 +1,16 @@
+import os
 import re
 import stat
 import subprocess
 import tempfile
+import time
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from app.config import Settings
-from app.video_download import _args, downloaded_video
+from app.video_download import _args, downloaded_video, sweep_stale_video_downloads
 
 URL = "https://www.youtube.com/watch?v=_zN8QziXjd8"
 
@@ -94,12 +96,20 @@ def test_success_and_arguments(settings: Settings) -> None:
             "1",
             "--pids-limit",
             "128",
+            "--ulimit",
+            f"fsize={1024**2}",
+            "--pull",
+            "never",
             "--label",
             "worksfr=1",
+            "--label",
+            "worksfr.video=1",
             "-v",
             f"{directory}:/out",
             "--",
             "worksfr-video-tools",
+            "timeout",
+            str(settings.video_download_timeout_seconds + 30),
             "yt-dlp",
             "--ignore-config",
             "--no-playlist",
@@ -176,10 +186,96 @@ def test_failed_download_cleanup(
         assert result.path is None and result.reason
     if failure in ("timeout", "exception"):
         name = calls[0][calls[0].index("--name") + 1]
-        assert calls[1:] == [["docker", "kill", name]]
+        assert calls[1:] == [["docker", "kill", name], ["docker", "rm", "-f", name]]
     else:
         assert len(calls) == 1
     assert not list(tmp_path.glob("worksfr-video-*"))
+
+
+def test_kill_success_skips_rm(settings: Settings) -> None:
+    calls: list[list[str]] = []
+
+    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        if args[1] == "kill":
+            return subprocess.CompletedProcess(args, 0)
+        raise subprocess.TimeoutExpired(args, 1)
+
+    with downloaded_video(URL, settings, run=run) as result:
+        assert result.reason == "Video download timed out."
+    assert [call[1] for call in calls] == ["run", "kill"]
+
+
+def test_kill_nonzero_falls_back_to_rm(settings: Settings) -> None:
+    calls: list[list[str]] = []
+
+    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        if args[1] == "run":
+            raise subprocess.TimeoutExpired(args, 1)
+        return subprocess.CompletedProcess(args, 1 if args[1] == "kill" else 0)
+
+    with downloaded_video(URL, settings, run=run):
+        pass
+    name = calls[0][calls[0].index("--name") + 1]
+    assert calls[1:] == [["docker", "kill", name], ["docker", "rm", "-f", name]]
+
+
+def test_sweep_removes_only_video_containers_and_old_folders(
+    settings: Settings, tmp_path: Path
+) -> None:
+    old = tmp_path / "worksfr-video-old"
+    new = tmp_path / "worksfr-video-new"
+    other = tmp_path / "worksfr-other"
+    for folder in (old, new, other):
+        folder.mkdir()
+    stale = time.time() - settings.video_download_timeout_seconds - 60
+    os.utime(old, (stale, stale))
+    os.utime(other, (stale, stale))
+    calls: list[list[str]] = []
+
+    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout="abc\ndef\n")
+
+    sweep_stale_video_downloads(settings, run=run)
+    assert calls == [
+        ["docker", "ps", "-aq", "--filter", "label=worksfr.video=1"],
+        ["docker", "rm", "-f", "abc", "def"],
+    ]
+    assert not old.exists()
+    assert new.exists()
+    assert other.exists()
+
+
+def test_sweep_swallows_errors(
+    settings: Settings, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    (tmp_path / "worksfr-video-old").mkdir()
+    stale = time.time() - settings.video_download_timeout_seconds - 60
+    os.utime(tmp_path / "worksfr-video-old", (stale, stale))
+
+    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        raise FileNotFoundError
+
+    def fail(path: Any) -> None:
+        raise PermissionError
+
+    monkeypatch.setattr("app.video_download.shutil.rmtree", fail)
+    sweep_stale_video_downloads(settings, run=run)
+    monkeypatch.setattr(tempfile, "gettempdir", fail)
+    sweep_stale_video_downloads(settings, run=run)
+
+
+def test_sweep_skips_rm_when_no_containers(settings: Settings) -> None:
+    calls: list[list[str]] = []
+
+    def run(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[str]:
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, stdout="")
+
+    sweep_stale_video_downloads(settings, run=run)
+    assert len(calls) == 1
 
 
 def test_caller_exception_still_cleans_up(settings: Settings, tmp_path: Path) -> None:
