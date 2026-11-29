@@ -8,7 +8,7 @@ from collections.abc import Iterable, Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import quote, quote_plus, unquote, unquote_plus, urljoin, urlsplit
+from urllib.parse import quote, quote_plus, unquote, unquote_plus, urlencode, urljoin, urlsplit
 
 import httpx
 from bs4 import BeautifulSoup
@@ -16,11 +16,17 @@ from bs4 import BeautifulSoup
 from app.config import Settings
 from app.extract import extract_url
 from app.extract.errors import ExtractionError
-from app.extract.fetch import MAX_DOWNLOAD_BYTES, check_url
+from app.extract.fetch import MAX_DOWNLOAD_BYTES, fetch_response
 from app.extract.routing import route_url
 from app.models import Extraction, StepKind
 
+logger = logging.getLogger(__name__)
 _API = "https://www.googleapis.com/youtube/v3/"
+_OEMBED = "https://www.youtube.com/oembed"
+_OEMBED_MAX_BYTES = 64 * 1024
+_TITLE_MAX = 300
+_WATCH_URL = re.compile(r"https://www\.youtube\.com/watch\?v=[A-Za-z0-9_-]{11}")
+_CONTROL = re.compile(r"[\x00-\x1f\x7f-\x9f​-‏ -‮⁦-⁩﻿]")
 LOGIN_NOTE = "The linked code is behind a login. Open it and use Paste code if you have access."
 _URL = re.compile(r"https?://[^\s<>\"']+", re.I)
 _SHORTENERS = {
@@ -66,27 +72,31 @@ def video_title(
     """Read the video's title without making title lookup a requirement for extraction."""
     key = settings.youtube_api_key.get_secret_value()
     title = snippet.get("title") if snippet else None
-    if isinstance(title, str) and title.strip() and not (key and _contains_key(title, key)):
-        return title.strip()[:200]
-    endpoint = "https://www.youtube.com/oembed"
+    if isinstance(title, str) and not (key and _contains_key(title, key)):
+        cleaned = clean_title(title)
+        if cleaned:
+            return cleaned
     try:
         route = route_url(url)
-        if route.kind != "video":
+        if route.kind != "video" or not _WATCH_URL.fullmatch(route.fetch_urls[0]):
             return None
-        check_url(endpoint)
-        response = client.get(
-            endpoint,
-            params={"url": route.fetch_urls[0], "format": "json"},
-            timeout=10,
-            follow_redirects=False,
-        )
+        endpoint = _OEMBED + "?" + urlencode({"url": route.fetch_urls[0], "format": "json"})
+        response = fetch_response(client, endpoint, max_bytes=_OEMBED_MAX_BYTES, timeout=10)
         if response.status_code != 200:
+            logger.info("oEmbed title lookup returned HTTP %s", response.status_code)
             return None
         data = _json_without_key(response, key) if key else response.json()
         title = data.get("title") if isinstance(data, dict) else None
-        return (title.strip()[:200] or None) if isinstance(title, str) else None
-    except (ExtractionError, httpx.HTTPError, ValueError):
+        return clean_title(title) if isinstance(title, str) else None
+    except (ExtractionError, httpx.HTTPError, ValueError) as exc:
+        logger.info("oEmbed title lookup failed: %s", type(exc).__name__)
         return None
+
+
+def clean_title(text: str) -> str | None:
+    """Collapse whitespace and control characters, then cap the length."""
+    cleaned = " ".join(_CONTROL.sub(" ", text).split())[:_TITLE_MAX]
+    return cleaned.strip() or None
 
 
 class _KeyLogFilter(logging.Filter):
