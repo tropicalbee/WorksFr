@@ -18,9 +18,11 @@ from app.extract.errors import ExtractionError
 from app.extract.video import (
     VideoBlock,
     VideoReader,
+    absolute_seconds,
     deduplicate,
     extract_video,
     merge_reads,
+    parse_clock,
     parse_reply,
     redact_code,
 )
@@ -61,6 +63,7 @@ def settings(monkeypatch: pytest.MonkeyPatch) -> Settings:
         video_reader_api_key=KEY,
         video_reader_model="reader-test-model",
         video_chunk_seconds=300,
+        video_chunk_overlap_seconds=0,
         video_max_minutes=15,
         video_reads=1,
     )
@@ -996,7 +999,7 @@ def test_majority_version_wins_with_three_reads(settings: Settings) -> None:
     with httpx.Client(transport=httpx.MockTransport(lambda _: next(replies))) as http:
         result = extract_video(URL, settings, http)
     assert [(item.code, item.video_timestamp, item.read_agreement) for item in result.blocks] == [
-        ("z = 3", 5, 2)
+        ("z = 3", 4, 2)
     ]
 
 
@@ -1066,3 +1069,134 @@ def test_quota_message_applies_to_every_read(settings: Settings) -> None:
         with pytest.raises(ExtractionError) as caught:
             extract_video(URL, settings, http)
     assert str(caught.value) == QUOTA
+
+
+@pytest.mark.parametrize(
+    "value,expected",
+    [
+        (75, 75),
+        (75.0, 75),
+        ("75", 75),
+        ("01:15", 75),
+        ("1:15", 75),
+        ("0:00", 0),
+        ("9:45", 585),
+        ("1:02:03", 3723),
+        (" 00:30 ", 30),
+        ("75:30", 4530),
+    ],
+)
+def test_parse_clock_accepts_mmss_hmmss_and_seconds(value: object, expected: int) -> None:
+    assert parse_clock(value) == expected
+    assert VideoBlock.model_validate(block(at=value)).start_seconds == expected  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "value", ["", "soon", "1:75", "1:61:00", "1:2:3:4", "-5", "-1:00", "9:", ":30", True, None, [5]]
+)
+def test_parse_clock_rejects_bad_formats(value: object) -> None:
+    with pytest.raises(ValueError):
+        parse_clock(value)
+    with pytest.raises(ValueError):
+        VideoBlock.model_validate(block(at=value))  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize(
+    "timestamp,expected",
+    [
+        (15, 285),
+        (0, 270),
+        (330, 600),
+        (700, 600),
+        (100000, 600),
+        (500, 500),
+        (331, 331),
+    ],
+)
+def test_absolute_seconds_clamps_into_the_clip(timestamp: int, expected: int) -> None:
+    # Clip covers 270s to 600s (length 330s).
+    assert absolute_seconds(timestamp, 270, 600) == expected
+
+
+def test_overlapping_chunks_merge_a_step_seen_in_both_to_one_time(settings: Settings) -> None:
+    settings.video_chunk_seconds = 600
+    settings.video_chunk_overlap_seconds = 30
+    settings.video_max_minutes = 20
+    windows: list[tuple[str, str]] = []
+    replies = iter(
+        [
+            reply([block("a = 1", at="00:05"), block("shared = 1", at="09:45")]),
+            reply([block("shared = 1", at="0:15"), block("b = 2", at="02:00")]),
+        ]
+    )
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        window = json.loads(request.content)["input"][1]["processing"]
+        windows.append((window["start_offset"], window["end_offset"]))
+        return httpx.Response(200, json=next(replies))
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        result = extract_video(URL, settings, http)
+    assert windows == [("0s", "600s"), ("570s", "1200s")]
+    assert [(item.video_timestamp, item.code) for item in result.blocks] == [
+        (5, "a = 1"),
+        (585, "shared = 1"),
+        (690, "b = 2"),
+    ]
+
+
+def test_overlap_does_not_change_the_number_of_calls(settings: Settings) -> None:
+    settings.video_chunk_seconds = 40
+    settings.video_chunk_overlap_seconds = 30
+    settings.video_max_minutes = 2
+    calls: list[str] = []
+
+    def respond(request: httpx.Request) -> httpx.Response:
+        calls.append(json.loads(request.content)["input"][1]["processing"]["start_offset"])
+        return httpx.Response(200, json=reply([block(f"x = {len(calls)}")]))
+
+    with httpx.Client(transport=httpx.MockTransport(respond)) as http:
+        result = extract_video(URL, settings, http)
+    assert calls == ["0s", "10s", "50s"]
+    assert len(result.blocks) == 3
+
+
+def test_a_late_copy_of_a_step_does_not_move_it_later(settings: Settings) -> None:
+    items = [
+        VideoBlock.model_validate(block("x = 1", at=585)),
+        VideoBlock.model_validate(block("x = 1", at=290)),
+    ]
+    assert [(item.start_seconds, item.code) for item in deduplicate(items)] == [(290, "x = 1")]
+
+
+def test_merged_reads_take_the_earliest_time_of_any_copy() -> None:
+    reads = [
+        [VideoBlock.model_validate(block("a = 1", at=20))],
+        [VideoBlock.model_validate(block("a = 1", at=12))],
+    ]
+    assert [(item.start_seconds, count) for item, count in merge_reads(reads)] == [(12, 2)]
+
+
+def test_non_overlapping_content_keeps_its_step_count(settings: Settings) -> None:
+    settings.video_chunk_seconds = 300
+    settings.video_chunk_overlap_seconds = 30
+    replies = iter(
+        [
+            reply([block("a = 1", at="00:10"), block("b = 2", at="04:00")]),
+            reply([block("c = 3", at="01:00"), block("d = 4", at="03:00")]),
+            end_marker(),
+        ]
+    )
+    with httpx.Client(transport=httpx.MockTransport(lambda _: _next(replies))) as http:
+        result = extract_video(URL, settings, http)
+    assert [(item.video_timestamp, item.code) for item in result.blocks] == [
+        (10, "a = 1"),
+        (240, "b = 2"),
+        (330, "c = 3"),
+        (450, "d = 4"),
+    ]
+
+
+def _next(replies: Any) -> httpx.Response:
+    item = next(replies)
+    return item if isinstance(item, httpx.Response) else httpx.Response(200, json=item)

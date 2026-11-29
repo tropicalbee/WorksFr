@@ -141,6 +141,7 @@ def test_video_settings_defaults() -> None:
     assert settings.video_reader_model == ""
     assert settings.video_reader_models == []
     assert settings.video_chunk_seconds == 300
+    assert settings.video_chunk_overlap_seconds == 30
     assert settings.video_max_minutes == 60
     assert settings.video_reader_min_interval_seconds == 0
 
