@@ -8,5 +8,8 @@ RUN apt-get update \
     && python -m pip install --no-cache-dir --no-deps --require-hashes -r /opt/worksfr-video-requirements.txt \
     && useradd --create-home --uid 10001 --user-group worker
 
+# Late layer: the egress proxy the download container runs beside the downloader.
+COPY egress_proxy.py /opt/egress_proxy.py
+
 WORKDIR /out
 USER worker
