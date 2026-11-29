@@ -10,7 +10,7 @@ export function useCopyStatus(failureMessage: string, resetAfter?: number) {
     window.clearTimeout(timer.current)
   }, [])
 
-  async function copy(text: string) {
+  async function copy(text: string): Promise<boolean> {
     const id = ++request.current
     window.clearTimeout(timer.current)
     setStatus('')
@@ -20,11 +20,13 @@ export function useCopyStatus(failureMessage: string, resetAfter?: number) {
     } catch {
       message = failureMessage
     }
-    if (request.current !== id) return
+    const ok = message === 'Copied'
+    if (request.current !== id) return ok
     setStatus(message)
     if (resetAfter !== undefined) {
       timer.current = window.setTimeout(() => setStatus(''), resetAfter)
     }
+    return ok
   }
 
   return { copy, status }

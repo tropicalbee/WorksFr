@@ -3,7 +3,7 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import TryPage from '@/pages/TryPage'
 
 const { flags } = vi.hoisted(() => ({ flags: { showcase: false } }))
@@ -35,7 +35,7 @@ it('renders the approved section order, setup steps, and backend troubleshooting
   const host = renderPage()
   const headings = [...host.querySelectorAll('main h1, main h2, #using h3')].map(node => node.textContent)
   expect(headings).toEqual([
-    'Try WorksFr', 'Run WorksFr yourself', "Why isn't there a live demo?",
+    'Try WorksFr', 'Run WorksFr yourself', 'If setup fails', "Why isn't there a live demo?",
     'Use a bookmarklet', 'Using it', 'Troubleshooting',
   ])
   expect([...host.querySelectorAll('#steps article')].map(node => node.id)).toEqual(
@@ -151,7 +151,7 @@ it('still toggles the sidebar when localStorage throws', () => {
 
 it('wraps the toggle and nav in the .try-rail column that the 900px media query hides', () => {
   const host = renderPage()
-  const rail = host.querySelector('.try-docs > .try-rail')
+  const rail = host.querySelector('.docs > .try-rail')
   expect(rail?.contains(toggle(host))).toBe(true)
   expect(rail?.contains(host.querySelector('#try-nav'))).toBe(true)
 })
@@ -165,17 +165,22 @@ it.each([true, false])('renders jump anchors and sets the details default with p
 
 it('only renders the selected system commands', () => {
   const host = renderPage()
-  const labels = () => [...host.querySelectorAll('#s4 button')].map(b => b.getAttribute('aria-label'))
-  expect(labels()).toContain(String.raw`Copy: .venv\Scripts\Activate.ps1`)
-  expect(labels()).toContain('Copy: Copy-Item .env.example .env')
-  expect(labels()).not.toContain('Copy: source .venv/bin/activate')
+  const labels = () => [...host.querySelectorAll('#s4 code[tabindex]')].map(c => c.textContent)
+  expect(labels()).toContain(String.raw`.venv\Scripts\Activate.ps1`)
+  expect(labels()).toContain('Copy-Item .env.example .env')
+  expect(labels()).not.toContain('source .venv/bin/activate')
   const other = [...host.querySelectorAll('button')].find(b => b.textContent === 'macOS or Linux')
   act(() => other?.click())
   expect(other?.getAttribute('aria-pressed')).toBe('true')
-  expect(labels()).toContain('Copy: source .venv/bin/activate')
-  expect(labels()).toContain('Copy: cp .env.example .env')
-  expect(labels()).not.toContain('Copy: Copy-Item .env.example .env')
+  expect(labels()).toContain('source .venv/bin/activate')
+  expect(labels()).toContain('cp .env.example .env')
+  expect(labels()).not.toContain('Copy-Item .env.example .env')
 })
+
+function commandButton(host: HTMLElement, command: string) {
+  const line = [...host.querySelectorAll('.cmd')].find(node => node.querySelector('code')?.textContent === command)
+  return line?.querySelector<HTMLButtonElement>('button') ?? null
+}
 
 it.each([
   [true, 'Copied'],
@@ -187,17 +192,89 @@ it.each([
   else writeText.mockRejectedValue(new Error('Denied'))
   vi.stubGlobal('navigator', { clipboard: { writeText } })
   const command = 'docker build -t worksfr-sandbox sandbox/'
-  const button = host.querySelector<HTMLButtonElement>(`button[aria-label="Copy: ${command}"]`)
+  const button = commandButton(host, command)
   await act(async () => button?.click())
   expect(writeText).toHaveBeenCalledWith(command)
   expect(host.querySelector('#s3 [aria-live="polite"]')?.textContent).toBe(status)
 })
 
-it('keeps the showcase group link and drops links to unavailable sections', () => {
+it('shows the full bookmarklet setup in showcase mode, pointing at the local WorksFr', () => {
   flags.showcase = true
   const host = renderPage()
   const nav = host.querySelector('nav[aria-label="On this page"]')
-  expect(nav?.querySelector('a[href="#bm"]')).toBeTruthy()
-  expect(nav?.querySelector('a[href="#setup"], a[href="#using"]')).toBeNull()
-  expect(host.querySelector('#bm')?.textContent).toContain('local WorksFr installation')
+  for (const hash of ['#bm', '#setup', '#using']) expect(nav?.querySelector(`a[href="${hash}"]`)).toBeTruthy()
+  expect(host.querySelector('#setup')).not.toBeNull()
+  expect(host.querySelector('#setup a.bm')?.getAttribute('href')).toContain('http://localhost:5173/send')
+})
+
+it.each([
+  [false, 'Windows PowerShell', 'PS>', 'Terminal'],
+  [true, 'Terminal', '$', 'Windows PowerShell'],
+])('terminal titles and prompts follow the system switch (unix %s)', (unix, title, prompt, other) => {
+  const host = renderPage()
+  if (unix) act(() => [...host.querySelectorAll('button')].find(b => b.textContent === 'macOS or Linux')?.click())
+  for (const step of ['s2', 's3', 's4', 's5']) {
+    const root = host.querySelector(`#${step}`)!
+    expect(root.querySelector('.terminal-title')?.textContent).toBe(title)
+    expect(root.querySelector('.terminal-title')?.textContent).not.toBe(other)
+    const prompts = [...root.querySelectorAll('.terminal-prompt')].map(node => node.textContent)
+    expect(prompts.length).toBeGreaterThan(0)
+    expect(new Set(prompts)).toEqual(new Set([prompt]))
+  }
+  expect(host.querySelector('#s1 .url-path')?.textContent).toBe('Checklist')
+  expect(host.querySelector('#s6 .url-path')?.textContent).toBe('localhost:5173')
+})
+
+it('shows the success lines inside the terminal after the last command', () => {
+  const host = renderPage()
+  expect(host.querySelector('#s4 .terminal-lines')?.lastElementChild?.textContent)
+    .toBe('The terminal ends with Application startup complete.')
+  expect(host.querySelector('#s5 .terminal-lines')?.lastElementChild?.textContent)
+    .toBe('Vite prints Local: http://localhost:5173/')
+  expect([...host.querySelectorAll('#s6 .signal span')].map(node => node.textContent))
+    .toEqual(['You will see', 'each step labeled from a real sandbox run'])
+})
+
+describe('icon copy button', () => {
+  const command = 'docker build -t worksfr-sandbox sandbox/'
+
+  it('has an accessible label, a tooltip and no visible text', () => {
+    const button = commandButton(renderPage(), command)!
+    expect(button.getAttribute('aria-label')).toBe('Copy command')
+    expect(button.title).toBe('Copy command')
+    expect(button.textContent).toBe('')
+    expect(button.querySelector('.lucide-copy')).not.toBeNull()
+    expect(button.hasAttribute('data-copied')).toBe(false)
+  })
+
+  it('swaps to the check icon for 1.5s after a successful copy, then back', async () => {
+    vi.useFakeTimers()
+    try {
+      const host = renderPage()
+      vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockResolvedValue(undefined) } })
+      const button = commandButton(host, command)!
+      await act(async () => button.click())
+      expect(button.hasAttribute('data-copied')).toBe(true)
+      expect(button.querySelector('.lucide-check')).not.toBeNull()
+      expect(button.querySelector('.lucide-copy')).toBeNull()
+      act(() => { vi.advanceTimersByTime(1499) })
+      expect(button.hasAttribute('data-copied')).toBe(true)
+      act(() => { vi.advanceTimersByTime(2) })
+      expect(button.hasAttribute('data-copied')).toBe(false)
+      expect(button.querySelector('.lucide-copy')).not.toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('keeps the copy icon and shows the failure status when the clipboard is denied', async () => {
+    const host = renderPage()
+    vi.stubGlobal('navigator', { clipboard: { writeText: vi.fn().mockRejectedValue(new Error('Denied')) } })
+    const button = commandButton(host, command)!
+    await act(async () => button.click())
+    expect(button.hasAttribute('data-copied')).toBe(false)
+    expect(button.querySelector('.lucide-copy')).not.toBeNull()
+    expect(host.querySelector('#s3 [aria-live="polite"]')?.textContent)
+      .toBe('Could not copy. Select the text and copy it manually.')
+  })
 })
