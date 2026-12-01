@@ -55,6 +55,7 @@ class Settings(BaseSettings):
         validation_alias=AliasChoices("video_reader_model", "video_reader_models"),
     )
     video_chunk_seconds: int = Field(default=300, ge=1)
+    video_chunk_overlap_seconds: int = Field(default=30, ge=0)
     video_max_minutes: int = Field(default=60, ge=1)
     video_reads: int = Field(default=2, ge=1, le=3)
     video_debug_dir: str = ""

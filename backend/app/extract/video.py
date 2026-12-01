@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Literal
 
 import httpx
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.config import Settings
 from app.extract.errors import ExtractionError
@@ -51,11 +51,39 @@ _SHELL_PROMPT = re.compile(r"^(?:\([^\r\n)]*\)[ \t]*)?[A-Za-z]:[^\r\n>]*>[ \t]*"
 _ENV_PROMPT = re.compile(r"^(?:\([^\r\n)]*\)[ \t]*)?\$[ \t]+")
 
 
+_CLOCK = re.compile(r"(?:(\d{1,2}):)?(\d{1,3}):(\d{1,2})")
+
+
+def parse_clock(value: object) -> int:
+    """Read whole seconds from MM:SS, H:MM:SS, or a plain number of seconds."""
+    if isinstance(value, bool):
+        raise ValueError("Time must be a number or MM:SS")
+    if isinstance(value, (int, float)):
+        return int(value)
+    if not isinstance(value, str):
+        raise ValueError("Time must be a number or MM:SS")
+    text = value.strip()
+    if re.fullmatch(r"\d+(?:\.\d+)?", text):
+        return int(float(text))
+    match = _CLOCK.fullmatch(text)
+    if match is None:
+        raise ValueError("Time must be a number or MM:SS")
+    hours, minutes, seconds = (int(part or 0) for part in match.groups())
+    if seconds > 59 or (match.group(1) is not None and minutes > 59):
+        raise ValueError("Time has minutes or seconds out of range")
+    return hours * 3600 + minutes * 60 + seconds
+
+
 class VideoBlock(BaseModel):
     start_seconds: int = Field(ge=0)
     kind: VideoKind
     code: str
     partial: bool
+
+    @field_validator("start_seconds", mode="before")
+    @classmethod
+    def _read_clock(cls, value: object) -> int:
+        return parse_clock(value)
 
 
 class VideoReply(BaseModel):
@@ -216,9 +244,21 @@ def merge_reads(reads: list[list[VideoBlock]]) -> list[tuple[VideoBlock, int]]:
             counts[key] = counts.get(key, 0) + 1
         best = max(counts.values())
         winner = next(member for _, member in group if counts[_normalize(member.code)] == best)
-        merged.append((winner, best))
+        earliest = min(member.start_seconds for _, member in group)
+        merged.append((winner.model_copy(update={"start_seconds": earliest}), best))
     merged.sort(key=lambda entry: entry[0].start_seconds)
     return merged
+
+
+def absolute_seconds(timestamp: int, start: int, end: int) -> int:
+    """Turn a clip time into absolute video time, clamped to the clip's range.
+
+    The prompt asks for times relative to the clip. A reply that gives whole-video
+    times instead is still understood when it is clearly past the clip's length.
+    """
+    if timestamp <= end - start:
+        return start + timestamp
+    return min(timestamp, end) if timestamp >= start else end
 
 
 def _request_body(url: str, model: str, start: int, end: int, prompt: str) -> dict:
@@ -412,8 +452,9 @@ class VideoReader:
         recovered: list[list[VideoBlock]] = [[] for _ in range(reads)]
         cap = settings.video_max_minutes * 60
         model_index = 0
-        for start in range(0, cap, settings.video_chunk_seconds):
-            end = min(start + settings.video_chunk_seconds, cap)
+        for chunk_start in range(0, cap, settings.video_chunk_seconds):
+            end = min(chunk_start + settings.video_chunk_seconds, cap)
+            start = max(0, chunk_start - settings.video_chunk_overlap_seconds)
             finished = False
             for number in range(reads):
                 reply, model_index = self._read_chunk(
@@ -425,9 +466,7 @@ class VideoReader:
                 for block in reply.blocks:
                     code = _strip_shell_prompts(block.code) if block.kind == "shell" else block.code
                     code = redact_code(code, key, kind=block.kind)
-                    timestamp = block.start_seconds
-                    if not start <= timestamp <= end:
-                        timestamp += start
+                    timestamp = absolute_seconds(block.start_seconds, start, end)
                     recovered[number].append(
                         block.model_copy(update={"start_seconds": timestamp, "code": code})
                     )

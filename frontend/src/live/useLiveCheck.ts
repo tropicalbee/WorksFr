@@ -91,8 +91,11 @@ export function useLiveCheck(id: string): CheckLoadState {
         }
         stream.onerror = () => {
           // CONNECTING is transient: native EventSource reconnects with Last-Event-ID.
-          if (stream?.readyState === EventSource.CLOSED) {
-            publish({ status: 'error', detail: null })
+          if (stream?.readyState === EventSource.CLOSED && current?.report.status === 'running') {
+            publish({
+              status: 'error',
+              detail: 'Live updates stopped before the check finished. Reopen this check to see its latest status.',
+            })
           }
         }
       } catch (error) {

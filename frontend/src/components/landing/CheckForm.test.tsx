@@ -16,8 +16,10 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-it.each(['url', 'notebook'] as const)('shows the backend detail for a %s submission', async (kind) => {
-  const detail = 'The submission could not be read. Try a different source.'
+it.each([
+  ['url', 'The submission could not be read. Try a different source.'],
+  ['notebook', 'The notebook exceeds the upload size limit. Upload a smaller notebook.'],
+] as const)('shows the backend detail for a %s submission', async (kind, detail) => {
   vi.mocked(createCheck).mockResolvedValueOnce(Response.json({ detail }, { status: 422 }))
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   const host = document.createElement('div')
