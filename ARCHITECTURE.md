@@ -2,7 +2,7 @@
 
 ## Overview
 
-WorksFr checks whether a tutorial's code still runs with today's library versions. You give it a URL, a pasted snippet, a Jupyter notebook or a YouTube link. It pulls out the code blocks, runs them in order inside a Docker container, labels each step, and tries to repair the broken Python ones. The backend is FastAPI with a SQLite database. A React frontend and an MCP server both talk to the backend's HTTP API. I treat tutorial code as hostile, so it only ever runs in the sandbox container, never in the backend process.
+WorksFr checks whether a tutorial's code still runs with today's library versions. You give it a URL, a pasted snippet, a Jupyter notebook or a YouTube link. It pulls out the code blocks, runs them in order inside a Docker container, labels each step, and tries to repair the broken ones. The backend is FastAPI with a SQLite database. A React frontend and an MCP server both talk to the backend's HTTP API. I treat tutorial code as hostile, so it only ever runs in the sandbox container, never in the backend process.
 
 ![Architecture overview](assets/devpost/02-architecture.png)
 
@@ -15,10 +15,10 @@ WorksFr checks whether a tutorial's code still runs with today's library version
 1. Extract. `extract/routing.py` picks a reader for the source. `html_page.py`, `markdown_doc.py`, `notebook.py`, `paste.py`, `stackexchange.py` and `video.py` turn it into code blocks, the package list and the publish date the page states. If the page states none, the date is unknown. A page with no runnable code, or a notebook over `MAX_STEPS` (150) runnable cells, fails here with a plain message.
 2. Prepare. `session.py` starts the sandbox, which installs the packages and reports the versions it got. `pins.py` compares those against any `pip install` pins in the tutorial.
 3. Run and label. For each step, `labels.py` first applies cheap pre-run checks, then the step runs in the container. The result becomes one of four labels: works, deprecated, broken or cant_verify. A step that needs an API key, a GPU, a big download or keyboard input is labeled cant_verify with the reason. A step that fails only because an earlier step failed is marked as a cascade and is not repaired.
-4. Repair. Broken Python steps go to `repair/loop.py`.
+4. Repair. Broken steps in all five languages go to `repair/loop.py`.
 5. Report. `score.py` summarizes the steps and `recorder.py` stores the result.
 
-Every stage emits an event (extracted, environment, step_started, step_result, repair_attempt, step_final, done or failed). `recorder.py` writes each event to SQLite first and then hands it to `broker.py`, so a client that connects late or drops its connection can replay the history. `GET /api/checks/{id}/events` streams those events as server-sent events and honors `Last-Event-ID`. The stream closes after `done` or `failed`.
+Every stage emits an event (extracted, environment, step_started, step_result, repair_attempt, rate_limit_wait, step_final, done or failed). `recorder.py` writes each event to SQLite first and then hands it to `broker.py`, so a client that connects late or drops its connection can replay the history. `GET /api/checks/{id}/events` streams those events as server-sent events and honors `Last-Event-ID`. The stream closes after `done` or `failed`.
 
 ## The sandbox
 
@@ -46,7 +46,7 @@ The container also runs as the non-root `sandbox` user with `--cap-drop ALL` and
 
 ![Repair loop](assets/devpost/03-repair-loop.png)
 
-Only broken Python steps are repaired. JavaScript, TypeScript, C and C++ steps are run and labeled but not patched.
+Broken Python, JavaScript, TypeScript, C and C++ steps are repaired. `repair/other_languages.py` gives the non-Python languages their own prompt, and a fix in any language counts only after a run in that language's runner.
 
 `repair/evidence.py` gathers evidence in a fixed order: the error and the warnings, sandbox probes of the failing API, changelogs from PyPI metadata and GitHub releases, and a Tavily search limited to the library's docs domain. The search starts at attempt 2 and is skipped without a `TAVILY_API_KEY`.
 
@@ -69,9 +69,12 @@ All model calls use the `openai` package against OpenAI-compatible endpoints. A 
 - `POST /checks` (URL), `POST /checks/code` (pasted code) and `POST /checks/notebook` (an `.ipynb` upload, 10 MB by default)
 - `GET /checks` (recent checks) and `GET /checks/{id}` (the report)
 - `GET /checks/{id}/events` (SSE) and `GET /checks/{id}/events/log` (stored events as JSON)
+- `POST /imports/preview` (cleans the blocks a bookmarklet collected; runs nothing)
 - `GET /api/health`
 
-`mcp_server.py` is a stdio MCP server with four tools: `check_tutorial`, `check_code`, `get_report` and `recent_checks`. It only calls the HTTP API and polls for the result. It has no Docker access and never runs code.
+`mcp_server.py` is an MCP server with five tools: `start_check`, `check_tutorial`, `check_code`, `get_report` and `recent_checks`. It only calls the HTTP API and polls for the result. It has no Docker access and never runs code. `start_check` returns the check id at once. `get_report` returns the steps finished so far and `poll_after_seconds` while a check runs. `check_tutorial` and `check_code` wait until the check ends. A summary step carries `kind`, `output_check`, `video_time`, `low_confidence`, `read_agreement` and, for Can't verify, a `reason_code`. A fixed step carries a unified `diff` and the evidence URLs of its repair (at most 5).
+
+The server runs over stdio by default. `python -m app.mcp_server --http` serves the streamable HTTP transport on `MCP_HTTP_HOST` (default 127.0.0.1) and `MCP_HTTP_PORT` (default 8765). `MCP_HTTP_TOKEN` is required off loopback. Requests are checked for the bearer token, the Origin and, on loopback, the Host. Off loopback the transport is plain HTTP, so it belongs behind HTTPS.
 
 ## Key decisions
 

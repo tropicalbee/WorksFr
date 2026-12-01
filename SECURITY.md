@@ -11,11 +11,12 @@ Use GitHub's private vulnerability reporting on github.com/tropicalbee/WorksFr (
 - Each container has limits on memory, CPU, processes and file size, and steps and whole checks have timeouts.
 - URL fetches refuse private, loopback, link-local and other non-public addresses.
 - The backend is meant for local use.
+- The optional MCP HTTP transport (`python -m app.mcp_server --http`) listens on loopback by default. It refuses to start on another host without `MCP_HTTP_TOKEN`. It checks the bearer token, the Origin header and, on loopback, the Host header. Off loopback it is plain HTTP, so put it behind HTTPS and use a long random token.
 
 ## Known limits
 
 - A tutorial written to fool the checker can make its own steps look like they work, the same way code that hides its errors in try/except does. "Runs clean" is not proof of correct output.
-- The backend has no login. Don't expose it to a network. Once SEC-BIND lands, requests from other machines are refused unless `API_TOKEN` is set.
+- The backend has no login. Don't expose it to a network. Requests from other machines are refused unless `API_TOKEN` is set and sent as a bearer token.
 - The optional GPU setting gives tutorial code access to the GPU driver. Turn it on only on a machine where you accept that.
 - The optional video download means you are responsible for following YouTube's terms.
 - Docker is not a perfect security boundary.

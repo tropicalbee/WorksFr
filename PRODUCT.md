@@ -12,7 +12,7 @@ The primary user is a self-taught learner following a tutorial alone (confirmed 
 
 ## Product Purpose
 
-WorksFr takes a Python tutorial (a web page, a GitHub README, a Stack Overflow answer or a Jupyter notebook), runs every code step in a Docker sandbox against the latest library versions, and shows, step by step, what still runs (confirmed 2026-11-23). For each step that changed it explains what changed in the library. For a broken step it shows the one replacement line that ran in the sandbox, as proof of the explanation.
+WorksFr takes a tutorial in Python, JavaScript, TypeScript, C or C++ (a web page, a GitHub README, a Stack Overflow answer, a Jupyter notebook, pasted code or a YouTube video), runs every code step in a Docker sandbox against the latest library versions, and shows, step by step, what still runs (confirmed 2026-11-23). For each step that changed it explains what changed in the library. For a broken step it shows the one replacement line that ran in the sandbox, as proof of the explanation.
 
 WorksFr does not judge the tutorial. An old tutorial can still teach well after its library moved on, so there is no verdict, grade or "worth following" rating, and WorksFr does not rewrite the tutorial or offer a fixed copy to download.
 
@@ -32,7 +32,7 @@ Pitch line: "ChatGPT tells you what it thinks will work. WorksFr shows you what 
 
 ## Operating Context
 
-- Input is a pasted link or an uploaded `.ipynb`.
+- Input is a pasted link (page, README, Stack Overflow answer, notebook link or YouTube video), an uploaded `.ipynb` or pasted code.
 - A check takes minutes. Progress streams live, step by step, over server-sent events, and a reader may open or reopen the report mid-run.
 - The report is read alongside the original tutorial, often in another tab.
 - WorksFr runs locally on the user's own machine.
@@ -43,7 +43,7 @@ Pitch line: "ChatGPT tells you what it thinks will work. WorksFr shows you what 
 - Step counts per status (for example "6 of 8 checkable steps still run"), shown as facts, never as a grade.
 - Each repair has up to three attempts. Each attempt records the patch, its explanation, the APIs that changed and the provider that proposed it.
 - The report shows installed library versions and any packages that failed to install.
-- Python tutorials only.
+- Python, JavaScript, TypeScript, C and C++ tutorials. Broken steps in all five go through the repair loop.
 - Frontend stack: React, TypeScript (strict), Vite, Tailwind CSS and React Router, with API types generated from the backend's OpenAPI schema.
 
 ## Evidence on Hand
