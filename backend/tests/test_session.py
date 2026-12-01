@@ -57,6 +57,7 @@ def test_gpu_precheck_only_skips_when_disabled(gpus: str) -> None:
         decision = current.run(step(0, "tensor.cuda()"))
 
     assert decision.label == Label.CANT_VERIFY
+    assert decision.reason_code == "needs_gpu"
     if gpus:
         sandbox.exec.assert_called_once_with("s0", "tensor.cuda()", lang="python")
         assert message in decision.reason
@@ -74,7 +75,27 @@ def test_tampering_restarts_and_replays_earlier_steps() -> None:
         current.run(step(0, "x = 42"))
         decision = current.run(step(1, "x"))
         assert (decision.label, decision.reason) == (Label.CANT_VERIFY, REASON_TAMPERING)
+        assert decision.reason_code == "other"
         sandbox.restart.assert_called_once_with([(StepKind.PYTHON, "x = 42")])
+
+
+def test_tampered_patch_has_other_reason_code() -> None:
+    sandbox = Mock(spec=Sandbox)
+    sandbox.start.return_value = Environment()
+    sandbox.exec.side_effect = [
+        ExecResult(id="s0", status="error", error=ErrorInfo(type="ValueError", message="bad")),
+        SandboxTampering(),
+    ]
+    with CheckSession(sandbox, Settings(_env_file=None)) as current:
+        current.start([])
+        broken = step(0, "int('bad')")
+        current.run(broken)
+        result, decision, verdict = current.try_patch(broken, "int('42')", 1)
+    assert result is None
+    assert decision.label == Label.CANT_VERIFY
+    assert decision.reason == REASON_TAMPERING
+    assert decision.reason_code == "other"
+    assert verdict.value == "failed"
 
 
 def test_clean_patch_accept_and_reset(session: CheckSession) -> None:
@@ -284,6 +305,7 @@ def test_non_python_cascade_labels_dependents_unverifiable(
         decision = session.run(step(1, dependent, kind))
     assert decision.label == Label.CANT_VERIFY
     assert decision.reason == f"depends on step 1, which {reason}"
+    assert decision.reason_code == "depends_on_unverified_step"
 
 
 @pytest.mark.parametrize(
@@ -351,9 +373,11 @@ def test_unverified_source_and_transitive_dependents(session: CheckSession, sour
     dependent = session.run(step(1, "processed = train_data.copy()"))
     assert dependent.label == Label.CANT_VERIFY
     assert dependent.reason == "depends on step 1, which couldn't be verified"
+    assert dependent.reason_code == "depends_on_unverified_step"
     transitive = session.run(step(2, "print(processed)"))
     assert transitive.label == Label.CANT_VERIFY
     assert transitive.reason == "depends on step 2, which couldn't be verified"
+    assert transitive.reason_code == "depends_on_unverified_step"
 
 
 @pytest.mark.parametrize("kind", [StepKind.C, StepKind.CPP])
@@ -423,6 +447,7 @@ def test_forgery_blames_the_earlier_step_that_left_threads() -> None:
         # The step that left the thread is now Can't verify, with a clear reason.
         assert culprit.decision.label == Label.CANT_VERIFY
         assert culprit.decision.reason == REASON_BACKGROUND_THREAD
+        assert culprit.decision.reason_code == "other"
         assert first.decision.label == Label.WORKS
         assert current.take_relabeled() == [culprit]
         assert current.take_relabeled() == []

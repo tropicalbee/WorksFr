@@ -35,6 +35,35 @@ def test_defaults() -> None:
     assert s.tavily_api_key.get_secret_value() == ""
 
 
+def test_mcp_http_settings_defaults() -> None:
+    settings = Settings(_env_file=None)
+    assert settings.mcp_http_host == "127.0.0.1"
+    assert settings.mcp_http_port == 8765
+    assert settings.mcp_http_token.get_secret_value() == ""
+
+
+def test_mcp_http_environment_override_hides_token(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("MCP_HTTP_HOST", "0.0.0.0")
+    monkeypatch.setenv("MCP_HTTP_PORT", "9876")
+    monkeypatch.setenv("MCP_HTTP_TOKEN", "mcp-http-secret")
+    settings = Settings(_env_file=None)
+    assert settings.mcp_http_host == "0.0.0.0"
+    assert settings.mcp_http_port == 9876
+    assert settings.mcp_http_token.get_secret_value() == "mcp-http-secret"
+    assert "mcp-http-secret" not in repr(settings) + str(settings)
+
+
+@pytest.mark.parametrize("port", [0, -1, 65536])
+def test_mcp_http_rejects_invalid_ports(port: int) -> None:
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, mcp_http_port=port)
+
+
+@pytest.mark.parametrize("port", [1, 65535])
+def test_mcp_http_accepts_valid_port_boundaries(port: int) -> None:
+    assert Settings(_env_file=None, mcp_http_port=port).mcp_http_port == port
+
+
 def test_sandbox_storage_limits_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("SANDBOX_TMPFS_MB", "600")
     monkeypatch.setenv("SANDBOX_FILE_SIZE_MB", "300")

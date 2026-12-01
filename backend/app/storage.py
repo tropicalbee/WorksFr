@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS steps (
     low_confidence INTEGER NOT NULL DEFAULT 0,
     read_agreement INTEGER,
     output_check_json TEXT,
+    reason_code TEXT,
     UNIQUE(check_id, idx)
 );
 CREATE TABLE IF NOT EXISTS doc_cache (
@@ -118,6 +119,7 @@ def init_db(path: str) -> None:
             ("low_confidence", "INTEGER NOT NULL DEFAULT 0"),
             ("read_agreement", "INTEGER"),
             ("output_check_json", "TEXT"),
+            ("reason_code", "TEXT"),
         ):
             if name not in columns:
                 connection.execute(f"ALTER TABLE steps ADD COLUMN {name} {definition}")
@@ -151,8 +153,8 @@ def _save_step(connection: sqlite3.Connection, check_id: str, step: StepReport) 
             check_id, idx, kind, original_code, final_code, label, reason,
             verdict, repair_attempts_json, apis_changed_json,
             explanation, output, error_json, warnings_json, video_timestamp, low_confidence,
-            read_agreement, output_check_json
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            read_agreement, output_check_json, reason_code
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT(check_id, idx) DO UPDATE SET
             kind=excluded.kind, original_code=excluded.original_code,
             final_code=excluded.final_code, label=excluded.label, reason=excluded.reason,
@@ -161,7 +163,7 @@ def _save_step(connection: sqlite3.Connection, check_id: str, step: StepReport) 
             output=excluded.output, error_json=excluded.error_json,
             warnings_json=excluded.warnings_json, video_timestamp=excluded.video_timestamp,
             low_confidence=excluded.low_confidence, read_agreement=excluded.read_agreement,
-            output_check_json=excluded.output_check_json
+            output_check_json=excluded.output_check_json, reason_code=excluded.reason_code
         """,
         (
             check_id,
@@ -182,6 +184,7 @@ def _save_step(connection: sqlite3.Connection, check_id: str, step: StepReport) 
             step.low_confidence,
             step.read_agreement,
             step.output_check.model_dump_json() if step.output_check is not None else None,
+            step.reason_code,
         ),
     )
 
@@ -276,6 +279,7 @@ def _step(row: sqlite3.Row) -> StepReport:
         final_code=row["final_code"],
         label=row["label"],
         reason=row["reason"],
+        reason_code=row["reason_code"],
         verdict=row["verdict"],
         repair_attempts=ATTEMPTS.validate_json(row["repair_attempts_json"]),
         apis_changed=STRINGS.validate_json(row["apis_changed_json"]),

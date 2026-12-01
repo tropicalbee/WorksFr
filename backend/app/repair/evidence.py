@@ -11,7 +11,7 @@ import json
 import logging
 import re
 import textwrap
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from typing import Any, Literal, Protocol
 from urllib.parse import urldefrag, urljoin, urlparse
 
@@ -94,18 +94,31 @@ class Evidence(BaseModel):
     def render(self) -> str:
         if not self.items:
             return ""
-        parts = [_HEADER]
+        blocks = [block for block, _url in self._rendered_blocks()]
+        return "\n\n".join([_HEADER, *blocks])
+
+    def rendered_urls(self) -> list[str]:
+        """Sources from evidence actually included in the prompt, in presentation order."""
+        urls: list[str] = []
+        for _block, url in self._rendered_blocks():
+            if url and url not in urls:
+                urls.append(url)
+                if len(urls) == 5:
+                    break
+        return urls
+
+    def _rendered_blocks(self) -> Iterator[tuple[str, str | None]]:
         used = len(_HEADER)
         for item in self.items:
             label = f"[{item.source}] {_clean(item.title)}"
-            if item.url:
-                label += f" ({_clean(item.url)})"
+            url = _clean(item.url) if item.url else None
+            if url:
+                label += f" ({url})"
             block = f"{_cap(label, 300)}\n{_OPEN}\n{_clean(_cap(item.content, ITEM_CAP))}\n{_CLOSE}"
             if used + len(block) + 2 > RENDER_CAP:
                 break
-            parts.append(block)
             used += len(block) + 2
-        return "\n\n".join(parts)
+            yield block, url
 
 
 # Probe planning

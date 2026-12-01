@@ -308,6 +308,7 @@ def repair_step(
         step.removed_api_releases.update(
             item.removed_in for item in evidence.items if item.removed_in is not None
         )
+        evidence_urls = evidence.rendered_urls()
         try:
             proposal, provider = proposer.propose(_messages(step, context, evidence))
         except LLMUnavailableError:
@@ -332,6 +333,7 @@ def repair_step(
             patched_code=proposal.patched_code,
             explanation=proposal.explanation,
             apis_changed=proposal.apis_changed,
+            evidence_urls=evidence_urls,
             provider=provider,
             result=result,
             decision=decision,

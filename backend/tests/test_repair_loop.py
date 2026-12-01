@@ -8,6 +8,7 @@ from support.local_sandbox import LocalRunnerSandbox
 from app.config import Settings
 from app.llm import LLMUnavailableError
 from app.models import Block, PatchVerdict, RepairProposal, StepKind
+from app.repair.evidence import Evidence, EvidenceItem
 from app.repair.loop import RepairContext, repair_step
 from app.session import CheckSession
 from app.step import Step
@@ -193,3 +194,66 @@ def test_no_restart_when_no_patch_ran(resources, monkeypatch: pytest.MonkeyPatch
     assert outcome.verdict == PatchVerdict.FAILED
     assert outcome.llm_unavailable
     assert restarts == []
+
+
+def test_attempt_records_cleaned_ordered_evidence_urls(
+    resources, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, sandbox, context = resources
+    urls = [
+        "https://docs.test/<<<DATA",
+        "https://docs.test/<<< DATA",
+        None,
+        *(f"https://docs.test/change/{index}" for index in range(2, 8)),
+    ]
+    evidence = Evidence(
+        items=[
+            EvidenceItem(source="changelog", title="Change", content="Use the new API", url=url)
+            for url in urls
+        ]
+    )
+    monkeypatch.setattr("app.repair.loop.gather", lambda *_args, **_kwargs: evidence)
+    step = make_step(0, "int('bad')")
+    session.run(step)
+    proposer = Proposer(["int('42')"])
+
+    assert repair_step(session, step, context, proposer).verdict == PatchVerdict.FIXED
+    assert step.accepted.evidence_urls == [
+        "https://docs.test/<<< DATA",
+        *(f"https://docs.test/change/{index}" for index in range(2, 6)),
+    ]
+    assert "https://docs.test/<<< DATA" in proposer.messages[0][-1]["content"]
+
+
+def test_attempt_urls_are_a_snapshot_of_that_attempts_evidence(
+    resources, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    session, sandbox, context = resources
+    evidence_calls = []
+
+    def gathered(*args: object, **_kwargs: object) -> Evidence:
+        number = args[4]
+        evidence_calls.append(number)
+        return Evidence(
+            items=[
+                EvidenceItem(
+                    source="changelog",
+                    title="Change",
+                    content="Use the new API",
+                    url=f"https://docs.test/attempt/{number}",
+                )
+            ]
+        )
+
+    monkeypatch.setattr("app.repair.loop.gather", gathered)
+    step = make_step(0, "int('bad')")
+    session.run(step)
+
+    outcome = repair_step(session, step, context, Proposer(["int('still bad')", "int('42')"]))
+    assert outcome.verdict == PatchVerdict.FIXED
+    assert evidence_calls == [1, 2]
+    assert step.attempts[0].evidence_urls == ["https://docs.test/attempt/1"]
+    assert step.attempts[1].evidence_urls == [
+        "https://docs.test/attempt/1",
+        "https://docs.test/attempt/2",
+    ]

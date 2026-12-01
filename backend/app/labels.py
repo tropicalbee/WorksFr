@@ -11,7 +11,15 @@ from collections.abc import Collection, Mapping
 
 from app.extract.blocks import C_LIKE_COMMENTS_AND_STRINGS, has_jsx_tags
 from app.extract.libs import C_STANDARD_HEADERS, CPP_STANDARD_HEADERS, npm_package_name
-from app.models import ErrorInfo, ExecResult, Label, LabelDecision, PatchVerdict, StepKind
+from app.models import (
+    CantVerifyCode,
+    ErrorInfo,
+    ExecResult,
+    Label,
+    LabelDecision,
+    PatchVerdict,
+    StepKind,
+)
 from app.packages import dist_for_import, normalize
 
 REASON_TIMEOUT = "too slow: the step timed out"
@@ -133,14 +141,23 @@ def _failed_install_decision(package: str) -> LabelDecision:
     return LabelDecision(
         label=Label.CANT_VERIFY,
         reason=f"{package} didn't install in the sandbox, so this step couldn't run.",
+        reason_code=CantVerifyCode.INSTALL_FAILED,
     )
 
 
 def _label_node_error(error: ErrorInfo, failed_packages: Collection[str]) -> LabelDecision | None:
     if error.type == "ReferenceError" and _BROWSER_REFERENCE.fullmatch(error.message):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_BROWSER)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_BROWSER,
+            reason_code=CantVerifyCode.NEEDS_DISPLAY,
+        )
     if _NODE_NETWORK.search(error.message) or _NODE_NETWORK_CAUSE.search(error.traceback):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_NETWORK)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_NETWORK,
+            reason_code=CantVerifyCode.NEEDS_NETWORK,
+        )
     if missing := _NODE_MISSING_MODULE.match(error.message):
         package = npm_package_name(missing.group(1))
         if package is not None and package in failed_packages:
@@ -160,11 +177,15 @@ def label_step(
 ) -> LabelDecision:
     """Label one step from its sandbox result. Rules apply in the ARCHITECTURE order."""
     if timed_out or result is None:
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_TIMEOUT)
+        return LabelDecision(
+            label=Label.CANT_VERIFY, reason=REASON_TIMEOUT, reason_code=CantVerifyCode.OTHER
+        )
 
     if result.status == "ok":
         if kind in (StepKind.C, StepKind.CPP) and result.result == COMPILED_RESULT:
-            return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_NO_MAIN)
+            return LabelDecision(
+                label=Label.CANT_VERIFY, reason=REASON_NO_MAIN, reason_code=CantVerifyCode.OTHER
+            )
         categories = sorted(
             {w.category for w in result.warnings if w.category in DEPRECATION_CATEGORIES}
         )
@@ -183,15 +204,31 @@ def label_step(
         return broken
 
     if etype in STDIN_ERROR_TYPES:
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_KEYBOARD)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_KEYBOARD,
+            reason_code=CantVerifyCode.NEEDS_INPUT,
+        )
     if etype in AUTH_ERROR_TYPES or _matches(message, AUTH_MESSAGE_PATTERNS):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_API_KEY)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_API_KEY,
+            reason_code=CantVerifyCode.NEEDS_API_KEY,
+        )
     if etype in NETWORK_ERROR_TYPES or _matches(message, NETWORK_MESSAGE_PATTERNS):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_NETWORK)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_NETWORK,
+            reason_code=CantVerifyCode.NEEDS_NETWORK,
+        )
     if _matches(message, GPU_MESSAGE_PATTERNS):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_GPU)
+        return LabelDecision(
+            label=Label.CANT_VERIFY, reason=REASON_GPU, reason_code=CantVerifyCode.NEEDS_GPU
+        )
     if etype == "FileNotFoundError" and _is_relative_missing_file(message):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_DATA_FILE)
+        return LabelDecision(
+            label=Label.CANT_VERIFY, reason=REASON_DATA_FILE, reason_code=CantVerifyCode.OTHER
+        )
     if etype == "ModuleNotFoundError" and _missing_module_is_failed(message, failed_packages):
         found = _MODULE_NAME.search(message)
         package = dist_for_import(found.group(1).split(".")[0]) if found else "The package"
@@ -200,11 +237,16 @@ def label_step(
             return LabelDecision(
                 label=Label.CANT_VERIFY,
                 reason=f"needs {package}, which is too large for the sandbox ({size} MB)",
+                reason_code=CantVerifyCode.PACKAGE_TOO_LARGE,
             )
         return _failed_install_decision(package)
     if etype == "ImportError" and (match := _IMPORT_FROM.search(message)):
         if dist_for_import(match.group(1)) in {normalize(name) for name in guessed_packages}:
-            return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_LOCAL_MODULE)
+            return LabelDecision(
+                label=Label.CANT_VERIFY,
+                reason=REASON_LOCAL_MODULE,
+                reason_code=CantVerifyCode.OTHER,
+            )
     return broken
 
 
@@ -226,7 +268,9 @@ def _call_name(func: ast.expr) -> str:
 
 def _precheck_call(node: ast.Call, *, gpu_enabled: bool) -> LabelDecision | None:
     name = _call_name(node.func)
-    gpu = LabelDecision(label=Label.CANT_VERIFY, reason=REASON_GPU)
+    gpu = LabelDecision(
+        label=Label.CANT_VERIFY, reason=REASON_GPU, reason_code=CantVerifyCode.NEEDS_GPU
+    )
     if not gpu_enabled and name == "cuda" and isinstance(node.func, ast.Attribute):
         return gpu
     if not gpu_enabled and any(
@@ -247,7 +291,11 @@ def _precheck_call(node: ast.Call, *, gpu_enabled: bool) -> LabelDecision | None
         and isinstance(node.func.value, ast.Name)
         and node.func.value.id == "getpass"
     ):
-        return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_KEYBOARD)
+        return LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_KEYBOARD,
+            reason_code=CantVerifyCode.NEEDS_INPUT,
+        )
     return None
 
 
@@ -279,7 +327,9 @@ def precheck(
             header = match.group(1).strip()
             if header in c_system_headers:
                 return LabelDecision(
-                    label=Label.CANT_VERIFY, reason=f"needs the system library {header}"
+                    label=Label.CANT_VERIFY,
+                    reason=f"needs the system library {header}",
+                    reason_code=CantVerifyCode.OTHER,
                 )
         for match in _QUOTED_INCLUDE.finditer(_input_scan_code(code, keep_strings=True)):
             header = match.group(1).strip()
@@ -287,15 +337,26 @@ def precheck(
                 return LabelDecision(
                     label=Label.CANT_VERIFY,
                     reason=f"includes a local file, {header}, that the tutorial doesn't show",
+                    reason_code=CantVerifyCode.OTHER,
                 )
         if _C_KEYBOARD.search(source):
-            return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_KEYBOARD)
+            return LabelDecision(
+                label=Label.CANT_VERIFY,
+                reason=REASON_KEYBOARD,
+                reason_code=CantVerifyCode.NEEDS_INPUT,
+            )
         return None
     if kind in (StepKind.JAVASCRIPT, StepKind.TYPESCRIPT):
         if not code or has_jsx_tags(code):
-            return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_JSX)
+            return LabelDecision(
+                label=Label.CANT_VERIFY, reason=REASON_JSX, reason_code=CantVerifyCode.OTHER
+            )
         if _JS_KEYBOARD.search(_input_scan_code(code, keep_readline=True)):
-            return LabelDecision(label=Label.CANT_VERIFY, reason=REASON_KEYBOARD)
+            return LabelDecision(
+                label=Label.CANT_VERIFY,
+                reason=REASON_KEYBOARD,
+                reason_code=CantVerifyCode.NEEDS_INPUT,
+            )
         return None
     if kind not in (StepKind.PYTHON, StepKind.REPL):
         return None
@@ -475,6 +536,9 @@ def cascade_decision(
         label=Label.CANT_VERIFY if unverified or always_unverified else Label.BROKEN,
         reason=f"{CASCADE_PREFIX}{source_idx + 1}, which "
         + ("couldn't be verified" if unverified else "is still broken"),
+        reason_code=CantVerifyCode.DEPENDS_ON_UNVERIFIED_STEP
+        if unverified or always_unverified
+        else None,
     )
 
 
