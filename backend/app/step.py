@@ -7,6 +7,7 @@ from app.models import (
     Block,
     ExecResult,
     Extraction,
+    Label,
     LabelDecision,
     OutputCheck,
     OutputMatch,
@@ -158,6 +159,11 @@ class Step:
             final_code=self.display_code,
             label=self.decision.label if self.decision else None,
             reason=self.decision.reason if self.decision else "",
+            reason_code=(
+                self.decision.reason_code
+                if self.decision and self.decision.label == Label.CANT_VERIFY
+                else None
+            ),
             verdict=verdict,
             repair_attempts=list(self.attempts),
             explanation=self.accepted.explanation if self.accepted else "",

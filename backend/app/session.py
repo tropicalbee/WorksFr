@@ -23,6 +23,7 @@ from app.labels import (
     replaced_error_name,
 )
 from app.models import (
+    CantVerifyCode,
     Environment,
     ErrorInfo,
     ExecResult,
@@ -130,7 +131,11 @@ class CheckSession:
         return culprit if culprit is not None and culprit.idx != current.idx else None
 
     def _blame_background_thread(self, culprit: Step) -> None:
-        decision = LabelDecision(label=Label.CANT_VERIFY, reason=REASON_BACKGROUND_THREAD)
+        decision = LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason=REASON_BACKGROUND_THREAD,
+            reason_code=CantVerifyCode.OTHER,
+        )
         culprit.record_run(culprit.result, decision)
         # Its code must not run again: replaying it would start the same thread.
         self._ledger[:] = [entry for entry in self._ledger if entry[0] != culprit.idx]
@@ -206,6 +211,7 @@ class CheckSession:
                 return LabelDecision(
                     label=Label.CANT_VERIFY,
                     reason=f"{CASCADE_PREFIX}{replacement.idx + 1}, whose fix replaced {name}",
+                    reason_code=CantVerifyCode.DEPENDS_ON_UNVERIFIED_STEP,
                 )
             source = cascade_source(result.error, self._unbound)
         else:
@@ -249,7 +255,11 @@ class CheckSession:
         except (StepTimeoutError, SandboxTampering) as exc:
             self._restart(self._ledger)
             decision = (
-                LabelDecision(label=Label.CANT_VERIFY, reason=REASON_TAMPERING)
+                LabelDecision(
+                    label=Label.CANT_VERIFY,
+                    reason=REASON_TAMPERING,
+                    reason_code=CantVerifyCode.OTHER,
+                )
                 if isinstance(exc, SandboxTampering)
                 else label_step(None, timed_out=True)
             )
@@ -267,8 +277,8 @@ class CheckSession:
             failed_npm_packages=self.environment.failed_npm_packages,
         )
         if gpu_enabled and decision.reason == REASON_GPU and result.error:
-            decision = LabelDecision(
-                label=decision.label, reason=f"{REASON_GPU}: {result.error.message}"
+            decision = decision.model_copy(
+                update={"reason": f"{REASON_GPU}: {result.error.message}"}
             )
         # Python can leave bindings behind on error. The other runners keep successful code.
         if step.is_python or result.status == "ok":
@@ -302,7 +312,11 @@ class CheckSession:
             if isinstance(exc, SandboxTampering):
                 return (
                     None,
-                    LabelDecision(label=Label.CANT_VERIFY, reason=REASON_TAMPERING),
+                    LabelDecision(
+                        label=Label.CANT_VERIFY,
+                        reason=REASON_TAMPERING,
+                        reason_code=CantVerifyCode.OTHER,
+                    ),
                     PatchVerdict.FAILED,
                 )
             decision, verdict = judge_patch(None, timed_out=True)

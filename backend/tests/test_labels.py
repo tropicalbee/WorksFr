@@ -1,4 +1,5 @@
 from collections.abc import Collection
+from typing import Any
 
 import pytest
 
@@ -236,6 +237,7 @@ def test_precheck_positive(code, reason_part):
     assert decision is not None
     assert decision.label == CANT
     assert reason_part.lower() in decision.reason.lower()
+    assert decision.reason_code == ("needs_gpu" if reason_part == "GPU" else "needs_input")
 
 
 @pytest.mark.parametrize(
@@ -293,6 +295,7 @@ def test_non_python_input_prechecks(kind: StepKind, code: str) -> None:
     assert decision is not None
     assert decision.label == CANT
     assert decision.reason == "needs keyboard input"
+    assert decision.reason_code == "needs_input"
 
 
 @pytest.mark.parametrize(
@@ -323,6 +326,7 @@ def test_c_system_header_precheck(kind: StepKind) -> None:
     assert decision is not None
     assert decision.label == CANT
     assert decision.reason == "needs the system library curl/curl.h"
+    assert decision.reason_code == "other"
     assert precheck("#include <stdio.h>", kind=kind, c_system_headers=headers) is None
     assert precheck("/*\n#include <curl/curl.h>\n*/", kind=kind, c_system_headers=headers) is None
 
@@ -400,6 +404,9 @@ def test_cascade_keeps_source_label(label: Label, reason: str) -> None:
     decision = cascade_decision(2, label)
     assert decision.label == label
     assert decision.reason == reason
+    assert decision.reason_code == (
+        "depends_on_unverified_step" if label == Label.CANT_VERIFY else None
+    )
     assert is_cascade(decision)
 
 
@@ -409,6 +416,7 @@ def test_quoted_local_include_is_cant_verify(kind: StepKind) -> None:
     assert decision is not None
     assert decision.label == CANT
     assert decision.reason == "includes a local file, foo.h, that the tutorial doesn't show"
+    assert decision.reason_code == "other"
 
 
 @pytest.mark.parametrize(
@@ -432,6 +440,7 @@ def test_compile_only_result_is_cant_verify(kind: StepKind) -> None:
     decision = label_step(ExecResult(id="s1", status="ok", result="compiled"), kind=kind)
     assert decision.label == CANT
     assert decision.reason == "Compiled without errors, but it has no main(), so nothing ran."
+    assert decision.reason_code == "other"
     assert label_step(ExecResult(id="s1", status="ok"), kind=kind).label == Label.WORKS
     python = label_step(ExecResult(id="s1", status="ok", result="compiled"))
     assert python.label == Label.WORKS
@@ -490,3 +499,85 @@ def test_missing_name(kind: StepKind, etype: str, message: str, expected: str | 
 
     assert missing_name(err(etype, message).error, kind) == expected
     assert missing_name(None, kind) is None
+
+
+@pytest.mark.parametrize(
+    "result,kwargs,reason_code",
+    [
+        (None, {}, "other"),
+        (ok(), {"timed_out": True}, "other"),
+        (err("StdinUnavailableError", "no input"), {}, "needs_input"),
+        (err("AuthenticationError", "bad key"), {}, "needs_api_key"),
+        (err("ConnectionError", "offline"), {}, "needs_network"),
+        (err("RuntimeError", "CUDA is unavailable"), {}, "needs_gpu"),
+        (err("FileNotFoundError", "'data.csv'"), {}, "other"),
+        (
+            err("ModuleNotFoundError", "No module named 'missing'"),
+            {"failed_packages": ["missing"]},
+            "install_failed",
+        ),
+        (
+            err("ModuleNotFoundError", "No module named 'large'"),
+            {"failed_packages": ["large"], "skipped_packages": {"large": 401}},
+            "package_too_large",
+        ),
+        (
+            err("ImportError", "cannot import name 'key' from 'local'"),
+            {"guessed_packages": ["local"]},
+            "other",
+        ),
+        (
+            err("ReferenceError", "document is not defined"),
+            {"kind": StepKind.JAVASCRIPT},
+            "needs_display",
+        ),
+        (
+            err("TypeError", "fetch failed"),
+            {"kind": StepKind.TYPESCRIPT},
+            "needs_network",
+        ),
+        (
+            ExecResult(
+                id="s1",
+                status="error",
+                error=ErrorInfo(
+                    type="Error", message="request failed", traceback="  code: 'EAI_AGAIN'"
+                ),
+            ),
+            {"kind": StepKind.JAVASCRIPT},
+            "needs_network",
+        ),
+        (
+            err("Error", "Cannot find module 'missing'"),
+            {"kind": StepKind.JAVASCRIPT, "failed_npm_packages": ["missing"]},
+            "install_failed",
+        ),
+    ],
+)
+def test_cant_verify_error_reason_codes(
+    result: ExecResult | None, kwargs: dict[str, Any], reason_code: str
+) -> None:
+    decision = label_step(result, **kwargs)
+    assert decision.label == Label.CANT_VERIFY
+    assert decision.reason_code == reason_code
+
+
+@pytest.mark.parametrize("result", [ok(), ok("DeprecationWarning"), err("ValueError", "bad")])
+def test_other_labels_do_not_have_reason_codes(result: ExecResult) -> None:
+    assert label_step(result).reason_code is None
+
+
+@pytest.mark.parametrize("kind", [StepKind.JAVASCRIPT, StepKind.TYPESCRIPT])
+@pytest.mark.parametrize("code", ["", "const App = () => <h1>Hello</h1>;"])
+def test_jsx_precheck_reason_code(kind: StepKind, code: str) -> None:
+    decision = precheck(code, kind=kind)
+    assert decision is not None and decision.label == Label.CANT_VERIFY
+    assert decision.reason_code == "other"
+
+
+def test_non_python_cascade_reason_code() -> None:
+    from app.labels import cascade_decision
+
+    decision = cascade_decision(0, Label.BROKEN, always_unverified=True)
+    assert decision.label == Label.CANT_VERIFY
+    assert decision.reason_code == "depends_on_unverified_step"

@@ -1,3 +1,4 @@
+import json
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date, datetime
@@ -127,6 +128,36 @@ def test_init_twice_and_full_round_trip(database: str) -> None:
     assert datetime.fromisoformat(finished).utcoffset().total_seconds() == 0
 
 
+def test_legacy_repair_attempt_without_evidence_urls_loads(database: str) -> None:
+    original = report()
+    create_check(database, original)
+    old_attempt = original.steps[0].repair_attempts[0].model_dump(mode="json")
+    old_attempt.pop("evidence_urls", None)
+    with sqlite3.connect(database) as connection:
+        connection.execute(
+            "UPDATE steps SET repair_attempts_json=? WHERE check_id=? AND idx=?",
+            (json.dumps([old_attempt]), original.id, 1),
+        )
+    loaded = get_report(database, original.id)
+    assert loaded is not None
+    attempt = loaded.steps[1].repair_attempts[0]
+    assert attempt.evidence_urls == []
+    assert attempt.patched_code == "patched"
+    assert attempt.verdict == PatchVerdict.FIXED
+
+
+def test_repair_attempt_evidence_urls_round_trip(database: str) -> None:
+    original = report()
+    urls = ["https://docs.example.test/migration", "https://docs.example.test/releases"]
+    original.steps[0].repair_attempts[0] = RepairAttempt.model_validate(
+        {**original.steps[0].repair_attempts[0].model_dump(), "evidence_urls": urls}
+    )
+    create_check(database, original)
+    loaded = get_report(database, original.id)
+    assert loaded is not None
+    assert loaded.steps[1].repair_attempts[0].evidence_urls == urls
+
+
 def test_step_upsert_and_foreign_key(database: str) -> None:
     create_check(database, report())
     step = StepReport(idx=1, kind=StepKind.PYTHON, original_code="old", final_code="new")
@@ -137,6 +168,48 @@ def test_step_upsert_and_foreign_key(database: str) -> None:
     assert loaded.steps[1] == step
     with pytest.raises(sqlite3.IntegrityError):
         save_step(database, "unknown", step)
+
+
+def test_reason_code_round_trip_and_upsert_clears_nullable_code(database: str) -> None:
+    original = report()
+    original.steps[0] = StepReport.model_validate(
+        {
+            **original.steps[0].model_dump(),
+            "label": "cant_verify",
+            "reason": "needs an API key",
+            "reason_code": "needs_api_key",
+        }
+    )
+    create_check(database, original)
+    loaded = get_report(database, original.id)
+    assert loaded is not None
+    step = loaded.steps[1]
+    assert step.reason_code == "needs_api_key"
+    with sqlite3.connect(database) as connection:
+        column = next(
+            row for row in connection.execute("PRAGMA table_info(steps)") if row[1] == "reason_code"
+        )
+        assert column[2] == "TEXT" and column[3] == 0
+        assert connection.execute(
+            "SELECT reason_code FROM steps WHERE check_id=? AND idx=?", (original.id, 1)
+        ).fetchone() == ("needs_api_key",)
+
+    changed = StepReport.model_validate(
+        {**step.model_dump(), "reason": "needs network access", "reason_code": "needs_network"}
+    )
+    save_step(database, original.id, changed)
+    assert get_report(database, original.id).steps[1].reason_code == "needs_network"
+
+    changed = StepReport.model_validate(
+        {**step.model_dump(), "label": "works", "reason": "", "reason_code": None}
+    )
+    save_step(database, original.id, changed)
+    loaded = get_report(database, original.id)
+    assert loaded is not None and loaded.steps[1].reason_code is None
+    with sqlite3.connect(database) as connection:
+        assert connection.execute(
+            "SELECT reason_code FROM steps WHERE check_id=? AND idx=?", (original.id, 1)
+        ).fetchone() == (None,)
 
 
 def test_video_metadata_round_trip_and_upsert(database: str) -> None:
@@ -208,13 +281,15 @@ def test_existing_database_gains_video_fields_without_losing_rows(
     assert loaded.published_before is None
     assert loaded.steps[0].low_confidence is False
     assert loaded.steps[0].read_agreement is None
+    assert loaded.steps[0].reason_code is None
     with sqlite3.connect(path) as conn:
         assert conn.execute("SELECT * FROM steps").fetchone()[: len(before)] == before
         assert conn.execute("SELECT rootpage FROM sqlite_master WHERE name='steps'").fetchone() == (
             rootpage
         )
         columns = {row[1] for row in conn.execute("PRAGMA table_info(steps)")}
-        assert {"video_timestamp", "low_confidence", "read_agreement"} <= columns
+        assert {"video_timestamp", "low_confidence", "read_agreement", "reason_code"} <= columns
+        assert conn.execute("SELECT reason_code FROM steps").fetchone() == (None,)
 
     loaded.steps[0].video_timestamp = 12
     loaded.steps[0].low_confidence = True

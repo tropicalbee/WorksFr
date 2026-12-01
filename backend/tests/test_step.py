@@ -89,3 +89,16 @@ def test_bound_names_ignore_other_languages() -> None:
         code = "value = 1"
         step = Step(Block(idx=0, kind=kind, code=code, runnable_code=code))
         assert step.bound_names() == set()
+
+
+def test_reason_codes_propagate_to_step_report() -> None:
+    from app.models import CantVerifyCode
+
+    step = Step(Block(idx=0, kind=StepKind.PYTHON, code="input()", runnable_code="input()"))
+    assert step.to_report().reason_code is None
+    for code in CantVerifyCode:
+        step.record_run(None, LabelDecision(label=Label.CANT_VERIFY, reason_code=code))
+        assert step.to_report().reason_code == code
+    for label in (Label.WORKS, Label.DEPRECATED, Label.BROKEN):
+        step.record_run(None, LabelDecision(label=label))
+        assert step.to_report().reason_code is None

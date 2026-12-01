@@ -150,6 +150,11 @@ export interface components {
             /** File */
             file: string;
         };
+        /**
+         * CantVerifyCode
+         * @enum {string}
+         */
+        CantVerifyCode: "needs_api_key" | "needs_gpu" | "needs_network" | "needs_large_download" | "needs_input" | "needs_display" | "install_failed" | "package_too_large" | "depends_on_unverified_step" | "other";
         /** CheckCreated */
         CheckCreated: {
             /** Check Id */
@@ -402,6 +407,7 @@ export interface components {
              * @default
              */
             reason: string;
+            reason_code?: components["schemas"]["CantVerifyCode"] | null;
         };
         /** OutputCheck */
         OutputCheck: {
@@ -461,6 +467,8 @@ export interface components {
             explanation: string;
             /** Apis Changed */
             apis_changed?: string[];
+            /** Evidence Urls */
+            evidence_urls?: string[];
             /** Provider */
             provider?: string | null;
             result?: components["schemas"]["ExecResult"] | null;
@@ -564,6 +572,7 @@ export interface components {
              * @default
              */
             reason: string;
+            reason_code?: components["schemas"]["CantVerifyCode"] | null;
             verdict?: components["schemas"]["PatchVerdict"] | null;
             /** Repair Attempts */
             repair_attempts?: components["schemas"]["RepairAttempt"][];

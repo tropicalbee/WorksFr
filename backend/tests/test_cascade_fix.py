@@ -74,9 +74,13 @@ def test_boston_replaced_names_cascade(patch_works: bool) -> None:
             ),
         )
         dependent = step(1, "print(X)")
-        assert session.run(dependent) == LabelDecision(
-            label=Label.CANT_VERIFY, reason="depends on step 1, whose fix replaced X"
+        dependent_decision = session.run(dependent)
+        assert dependent_decision == LabelDecision(
+            label=Label.CANT_VERIFY,
+            reason="depends on step 1, whose fix replaced X",
+            reason_code="depends_on_unverified_step",
         )
+        assert dependent_decision.reason_code == "depends_on_unverified_step"
         proposer = Proposer()
         context = RepairContext(None, PATCH, {}, [], settings, client, Cache())
         outcome = repair_step(session, dependent, context, proposer)
@@ -153,6 +157,7 @@ def test_attribute_error_identifies_the_base_name(code: str, attribute: str, lab
         assert dependent.label == label
         if label == Label.CANT_VERIFY:
             assert dependent.reason == "depends on step 1, whose fix replaced boston"
+            assert dependent.reason_code == "depends_on_unverified_step"
 
 
 def _boston_load_step() -> Step:

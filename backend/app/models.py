@@ -47,6 +47,19 @@ class Label(StrEnum):
     CANT_VERIFY = "cant_verify"
 
 
+class CantVerifyCode(StrEnum):
+    NEEDS_API_KEY = "needs_api_key"
+    NEEDS_GPU = "needs_gpu"
+    NEEDS_NETWORK = "needs_network"
+    NEEDS_LARGE_DOWNLOAD = "needs_large_download"
+    NEEDS_INPUT = "needs_input"
+    NEEDS_DISPLAY = "needs_display"
+    INSTALL_FAILED = "install_failed"
+    PACKAGE_TOO_LARGE = "package_too_large"
+    DEPENDS_ON_UNVERIFIED_STEP = "depends_on_unverified_step"
+    OTHER = "other"
+
+
 class PatchVerdict(StrEnum):
     """What a sandbox run of a patch proves (ADR-008). Decided by `labels.judge_patch`."""
 
@@ -196,6 +209,7 @@ class LabelDecision(BaseModel):
     reason: str = ""
     """Why the step got this label. Required for CANT_VERIFY, for example
     "needs an API key" or "needs keyboard input"."""
+    reason_code: CantVerifyCode | None = None
 
 
 # Repair
@@ -215,6 +229,7 @@ class RepairAttempt(BaseModel):
     patched_code: str
     explanation: str
     apis_changed: list[str] = Field(default_factory=list)
+    evidence_urls: list[str] = Field(default_factory=list)
     provider: str | None = None
     """The LLM provider that proposed the patch."""
     result: ExecResult | None = None
@@ -283,6 +298,7 @@ class StepReport(BaseModel):
     """The label of the original run. None for blocks that never run. A fixed step keeps
     its BROKEN label; `verdict` says it was fixed."""
     reason: str = ""
+    reason_code: CantVerifyCode | None = None
     verdict: PatchVerdict | None = None
     """None when no repair was attempted."""
     repair_attempts: list[RepairAttempt] = Field(default_factory=list)

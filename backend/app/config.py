@@ -91,6 +91,9 @@ class Settings(BaseSettings):
 
     worksfr_api_url: str = "http://127.0.0.1:8000"
     api_token: SecretStr = SecretStr("")
+    mcp_http_host: str = "127.0.0.1"
+    mcp_http_port: int = Field(default=8765, ge=1, le=65535)
+    mcp_http_token: SecretStr = SecretStr("")
 
     cors_origins: Annotated[list[str], NoDecode] = [
         "http://localhost:5173",

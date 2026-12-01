@@ -57,6 +57,28 @@ class MemCache:
 # plan_probes
 
 
+def test_rendered_urls_exclude_evidence_omitted_by_render_budget() -> None:
+    evidence = Evidence(
+        items=[
+            EvidenceItem(source="error", title="Error", content="x" * ITEM_CAP) for _ in range(6)
+        ]
+        + [
+            EvidenceItem(
+                source="changelog",
+                title="Late source",
+                content="Use the new API",
+                url="https://docs.test/not-shown",
+            )
+        ]
+    )
+    assert "https://docs.test/not-shown" not in evidence.render()
+    assert evidence.rendered_urls() == []
+
+
+def test_rendered_urls_empty_without_sources() -> None:
+    assert Evidence(items=[]).rendered_urls() == []
+
+
 def test_probe_attribute_on_variable() -> None:
     code = "import pandas as pd\ndf = pd.DataFrame()\ndf = df.append({'a': 1})\n"
     e = err("AttributeError", "'DataFrame' object has no attribute 'append'", 3)
