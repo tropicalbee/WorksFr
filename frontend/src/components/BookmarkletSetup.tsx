@@ -148,6 +148,7 @@ function SetupCard({ origin }: { origin: string }) {
 export function BookmarkletSetup({ origin }: { origin: string }) {
   return (
     <section className="sec tail" id="bm" aria-labelledby="bm-h">
+      <span id="bookmarklet" />
       <div className="sec-head">
         <h2 id="bm-h">Use a bookmarklet</h2>
         <p className="lede">Do this after WorksFr is running (step 6). A bookmarklet is a bookmark that runs a small program on the page you’re reading. This one sends the page’s code blocks to WorksFr.</p>

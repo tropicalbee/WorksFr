@@ -8,6 +8,7 @@ export function CaseStudyStats({ data }: { data: CaseStudyData }) {
 
   return (
     <div className="lp-case-stats">
+      <p className="lp-muted">Case study highlights</p>
       <ul aria-label="Case study highlights">
         <li>
           <strong>{tutorialsBroken}</strong>

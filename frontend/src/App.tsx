@@ -1,5 +1,9 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
+import { SiteHeader } from '@/components/SiteHeader'
+import { LandingFooter } from '@/components/landing/LandingFooter'
+import '@/components/landing/landing.css'
+import '@/components/legal.css'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { RouteTitle } from '@/components/RouteTitle'
 import { isShowcase } from '@/api/checkSource'
@@ -74,10 +78,17 @@ export default function App() {
           <Route
             path="*"
             element={
-              <main className="loading">
-                <h1>Page unavailable</h1>
-                <p>This page is not available in this build.</p>
-              </main>
+              <>
+                <SiteHeader />
+                <div className="lp-page">
+                  <main className="legal">
+                    <h1>Page unavailable</h1>
+                    <p>This page is not available in this build.</p>
+                    <Link to="/" className="underline underline-offset-2">Go home</Link>
+                  </main>
+                  <LandingFooter />
+                </div>
+              </>
             }
           />
         </Routes>

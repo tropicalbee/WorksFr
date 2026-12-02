@@ -65,6 +65,8 @@ export function RecentChecks() {
   const [expanded, setExpanded] = useState(false)
   const showSkeleton = useDelayedFlag(state.status === 'loading')
 
+  const [reload, setReload] = useState(0)
+
   useEffect(() => {
     const controller = new AbortController()
     loadRecentChecks(controller.signal)
@@ -80,7 +82,7 @@ export function RecentChecks() {
         }
       })
     return () => controller.abort()
-  }, [])
+  }, [reload])
 
   return (
     <section
@@ -89,7 +91,7 @@ export function RecentChecks() {
     >
       <h2 id="recent-heading">Recent checks</h2>
       {showSkeleton && <span className="sr-only">Loading</span>}
-      {state.status === 'error' && <p className="lp-muted">Recent checks could not be loaded.</p>}
+      {state.status === 'error' && <p className="lp-muted">Recent checks could not be loaded. <button type="button" className="lp-case-link" onClick={() => setReload(value => value + 1)}>Retry</button></p>}
       {state.status === 'ready' && state.checks.length === 0 && <p className="lp-muted">No checks yet.</p>}
       {(showSkeleton || (state.status === 'ready' && state.checks.length > 0)) && (
         <>

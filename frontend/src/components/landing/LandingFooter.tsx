@@ -26,7 +26,7 @@ export function LandingFooter() {
           <p>Checks coding tutorials against today's libraries in a sandbox.</p>
         </div>
         <section aria-labelledby="foot-product">
-          <h2 id="foot-product">Product</h2>
+          <h3 id="foot-product">Product</h3>
           <ul>
             <li><Link to="/#how">How it works</Link></li>
             <li><Link to="/#recent">Recent checks</Link></li>
@@ -35,15 +35,15 @@ export function LandingFooter() {
           </ul>
         </section>
         <section aria-labelledby="foot-reads">
-          <h2 id="foot-reads">Reads</h2>
+          <h3 id="foot-reads">Reads</h3>
           <ul>{READS.map(item => <li key={item}>{item}</li>)}</ul>
         </section>
         <section aria-labelledby="foot-safety">
-          <h2 id="foot-safety">Safety</h2>
+          <h3 id="foot-safety">Safety</h3>
           <ul>{SAFETY.map(item => <li key={item}>{item}</li>)}</ul>
         </section>
         <section aria-labelledby="foot-legal">
-          <h2 id="foot-legal">Legal</h2>
+          <h3 id="foot-legal">Legal</h3>
           <ul>
             <li><Link to="/terms">Terms</Link></li>
             <li><Link to="/privacy">Privacy</Link></li>

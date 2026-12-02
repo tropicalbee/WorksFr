@@ -133,8 +133,9 @@
 .try-a3 .cmd { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding-inline: 12px 4px; white-space: nowrap; }
 .try-a3 .cmd.os { display: none; }
 .try-a3 .cmd.os.on { display: grid; }
-.try-a3 .cmd code { min-width: 0; overflow-x: auto; padding-inline-end: 20px; color: var(--text-2); scrollbar-width: none; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 20px), transparent); }
-.try-a3 .cmd code::-webkit-scrollbar { display: none; }
+.try-a3 .cmd code { min-width: 0; overflow-x: auto; padding-inline-end: 20px; color: var(--text-2); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.try-a3 .cmd { position: relative; }
+.try-a3 .cmd::after { content: ""; position: absolute; right: 48px; top: 0; bottom: 0; width: 20px; pointer-events: none; background: linear-gradient(to right, transparent, var(--surface-code)); }
 .try-a3 .cmd code:focus-visible { outline: 2px solid var(--text-3); outline-offset: -2px; border-radius: 4px; }
 .try-a3 .terminal-prompt { min-width: 3ch; color: var(--text-4); }
 .try-a3 .terminal-output { display: flex; align-items: flex-start; gap: 8px; min-width: 0; padding: 8px 12px 4px; color: var(--text-3); white-space: normal; overflow-wrap: anywhere; }

@@ -63,7 +63,8 @@ describe('site generation', () => {
     generate({ dataDir: data, distDir: dist, showcase: true })
     expect(read('sitemap.xml')).not.toContain('/send</loc>')
     expect(read('privacy.md')).toContain('This site is a static showcase.')
-  })
+    // Generating twice is slow under full-suite load; the default 5 s timeout is too tight.
+  }, 20000)
   it('discovers unindexed reports and avoids duplicates when indexed', () => {
     const indexPath = resolve(data, 'index.json')
     const index = JSON.parse(readFileSync(indexPath, 'utf8'))

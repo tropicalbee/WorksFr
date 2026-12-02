@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { createCheck } from '@/api/checkSource'
 import type { components } from '@/api/schema'
 import { SiteHeader } from '@/components/SiteHeader'
@@ -191,7 +191,7 @@ export default function SendPage() {
               busy={busy}
               error={error}
             />
-          ) : <h1>No code received</h1> : (
+          ) : <><h1>No code received</h1><p><Link to="/try#bookmarklet" className="underline underline-offset-2">Set up the bookmarklet</Link></p></> : (
             <>
               <h1>{result.error === 'oversized' ? 'Transfer too large' : 'No code received'}</h1>
               <p className="metadata">
@@ -201,6 +201,7 @@ export default function SendPage() {
                     ? 'The transfer could not be read. Open the tutorial and run the bookmarklet again.'
                     : 'Open a tutorial and run the bookmarklet again.'}
               </p>
+              {result.error !== 'oversized' && <p><Link to="/try#bookmarklet" className="underline underline-offset-2">Set up the bookmarklet</Link></p>}
             </>
           )}
         </main>

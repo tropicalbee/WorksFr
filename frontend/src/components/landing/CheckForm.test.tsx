@@ -42,3 +42,18 @@ it.each([
   expect(createCheck).toHaveBeenLastCalledWith(kind, expect.anything())
   expect(host.querySelector('[role=alert]')?.textContent).toBe(detail)
 })
+
+it('keeps the empty Check button active but does not submit', async () => {
+  vi.mocked(createCheck).mockClear()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+  await act(async () => root?.render(<MemoryRouter><CheckForm /></MemoryRouter>))
+  const button = host.querySelector<HTMLButtonElement>('button[type=submit]')!
+  expect(button.disabled).toBe(false)
+  await act(async () => button.click())
+  expect(createCheck).not.toHaveBeenCalled()
+  expect(host.querySelector('[role=alert]')?.textContent).toBe('Paste a tutorial link first.')
+  expect(document.activeElement).toBe(host.querySelector('input[type=text]'))
+})
