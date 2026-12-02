@@ -36,8 +36,53 @@ services:
         source: /terms
         destination: /terms/index.html
       - type: rewrite
-        source: /checks/:id
-        destination: /checks/:id/index.html
+        source: /checks/10debc221f9e471c9e88085bbadb70da
+        destination: /checks/10debc221f9e471c9e88085bbadb70da/index.html
+      - type: rewrite
+        source: /checks/d69d0eccb0da48fd962cd979c195b152
+        destination: /checks/d69d0eccb0da48fd962cd979c195b152/index.html
+      - type: rewrite
+        source: /checks/ad27c7c8bb3246609a95083be0c4f398
+        destination: /checks/ad27c7c8bb3246609a95083be0c4f398/index.html
+      - type: rewrite
+        source: /checks/1605f1bcb2204dffac81eb67083101c8
+        destination: /checks/1605f1bcb2204dffac81eb67083101c8/index.html
+      - type: rewrite
+        source: /checks/7b9ee2ab20b8449a8575d7d8686e0ca9
+        destination: /checks/7b9ee2ab20b8449a8575d7d8686e0ca9/index.html
+      - type: rewrite
+        source: /checks/1caef9fe0efe4e5e8d6f69dabdf5e408
+        destination: /checks/1caef9fe0efe4e5e8d6f69dabdf5e408/index.html
+      - type: rewrite
+        source: /checks/5e83b305e8014feea5a1d8992f1e70bd
+        destination: /checks/5e83b305e8014feea5a1d8992f1e70bd/index.html
+      - type: rewrite
+        source: /checks/97907024b9fd4181b0579e7cbe9ec4ca
+        destination: /checks/97907024b9fd4181b0579e7cbe9ec4ca/index.html
+      - type: rewrite
+        source: /checks/624546eeeda94487b11c589ef8a0f03e
+        destination: /checks/624546eeeda94487b11c589ef8a0f03e/index.html
+      - type: rewrite
+        source: /checks/c8ab6aec8cfe4f34812f1ea9dc6f2428
+        destination: /checks/c8ab6aec8cfe4f34812f1ea9dc6f2428/index.html
+      - type: rewrite
+        source: /checks/d1bf5ddd918c42139d9d5abbe0ebf88b
+        destination: /checks/d1bf5ddd918c42139d9d5abbe0ebf88b/index.html
+      - type: rewrite
+        source: /checks/fbbe4ac885314585bec5c3d984487a03
+        destination: /checks/fbbe4ac885314585bec5c3d984487a03/index.html
+      - type: rewrite
+        source: /checks/83b633af0f77436aab1adc6477a9cde7
+        destination: /checks/83b633af0f77436aab1adc6477a9cde7/index.html
+      - type: rewrite
+        source: /checks/31850927692f4f21b317bee8a572e094
+        destination: /checks/31850927692f4f21b317bee8a572e094/index.html
+      - type: rewrite
+        source: /checks/36857b3f28a746de8b64493e2a715ea3
+        destination: /checks/36857b3f28a746de8b64493e2a715ea3/index.html
+      - type: rewrite
+        source: /checks/154f8713010747368a674e004bb69d88
+        destination: /checks/154f8713010747368a674e004bb69d88/index.html
       - type: rewrite
         source: /*
         destination: /index.html

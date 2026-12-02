@@ -154,7 +154,12 @@ function htmlHead(route, host) {
 <meta property="og:description" content="${esc(route.description)}">
 <meta property="og:url" content="${esc(canonical)}">
 <meta property="og:type" content="website">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="${esc(host + '/og.png')}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="WorksFr logo">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${esc(host + '/og.png')}">
 <meta name="twitter:title" content="${esc(route.title)}">
 <meta name="twitter:description" content="${esc(route.description)}">
 <link rel="alternate" type="text/markdown" href="${esc(md)}">
