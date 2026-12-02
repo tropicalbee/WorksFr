@@ -2,6 +2,7 @@
 
 import re
 from datetime import date
+from itertools import islice
 
 import trafilatura
 from bs4 import BeautifulSoup, NavigableString, Tag
@@ -29,23 +30,20 @@ def _tokens(tag: Tag) -> list[str]:
     return [*classes, *([ident] if isinstance(ident, str) else [])]
 
 
-def _in_chrome(tag: Tag) -> bool:
-    for parent in tag.parents:
-        if parent.name in _CHROME_TAGS:
-            return True
-        if any(token.lower() in _CHROME_TOKENS for token in _tokens(parent)):
-            return True
-    return False
-
-
-def _hint(pre: Tag) -> str | None:
+def _hint(pre: Tag, cache: dict[int, str | None]) -> str | None:
     """Language named by the classes on the block, its code child or its wrapper."""
-    candidates = [pre, *pre.find_all("code", limit=1), *list(pre.parents)[:2]]
+    candidates = [pre, *pre.find_all("code", limit=1), *islice(pre.parents, 2)]
     for tag in candidates:
-        for token in _tokens(tag):
-            match = _HINT_CLASS.fullmatch(token)
-            if match:
-                return match.group(1).lower()
+        key = id(tag)
+        if key not in cache:
+            cache[key] = None
+            for token in _tokens(tag):
+                match = _HINT_CLASS.fullmatch(token)
+                if match:
+                    cache[key] = match.group(1).lower()
+                    break
+        if cache[key] is not None:
+            return cache[key]
     return None
 
 
@@ -74,22 +72,20 @@ def _text_of(node: Tag, *, line_mode: bool) -> tuple[str, str]:
     return "".join(full), "".join(bare)
 
 
-def _pre_block(pre: Tag) -> RawBlock:
+def _pre_block(pre: Tag, hint_cache: dict[int, str | None]) -> RawBlock:
     lines = [t for t in pre.find_all(True) if "line" in _tokens(t)]
     line_mode = len(lines) >= 2 and "\n" not in pre.get_text()
     full, bare = _text_of(pre, line_mode=line_mode)
     has_output = bool(pre.find("em"))
-    return RawBlock(text=full, hint=_hint(pre), without_output=bare if has_output else None)
+    return RawBlock(
+        text=full, hint=_hint(pre, hint_cache), without_output=bare if has_output else None
+    )
 
 
 def _blob_table_block(table: Tag) -> RawBlock:
     """GitHub's file view: one `td.blob-code-inner` per source line."""
     lines = [cell.get_text() for cell in table.select("td.blob-code-inner")]
     return RawBlock(text="\n".join(lines))
-
-
-def _prose_text(tag: Tag) -> str:
-    return re.sub(r"\s+", " ", tag.get_text(" ", strip=True)).strip()
 
 
 def parse_html_blocks(content: bytes | str) -> list[RawBlock]:
@@ -100,27 +96,77 @@ def parse_html_blocks(content: bytes | str) -> list[RawBlock]:
     """
     soup = BeautifulSoup(content, "lxml")
     blocks: list[RawBlock] = []
-    recent: list[str] = []
-    wanted = [*_PROSE_TAGS, "pre", "table"]
-    for tag in soup.find_all(wanted):
-        if _in_chrome(tag):
+    hint_cache: dict[int, str | None] = {}
+    # Record subtree text ranges and ancestor flags once. Text is normalized in
+    # one shared buffer, so nested prose never copies the same text repeatedly.
+    pieces: list[str] = []
+    length = 0
+    info: dict[int, tuple[int, int, bool, bool, bool, bool]] = {}
+    stack: list[tuple[Tag | NavigableString, bool, bool, bool, bool]] = [
+        (soup, False, False, False, False)
+    ]
+    starts: dict[int, int] = {}
+    has_p: dict[int, bool] = {}
+    while stack:
+        node, leaving, chrome, in_pre, in_table = stack.pop()
+        if isinstance(node, NavigableString):
+            if type(node) in Tag.MAIN_CONTENT_STRING_TYPES:
+                text = re.sub(r"\s+", " ", str(node).strip())
+                if text:
+                    pieces.append(" " + text)
+                    length += len(text) + 1
+            continue
+        key = id(node)
+        if leaving:
+            info[key] = (starts[key], length, chrome, in_pre, in_table, has_p[key])
+            if node.name == "p" or has_p[key]:
+                if isinstance(node.parent, Tag):
+                    has_p[id(node.parent)] = True
+            continue
+        starts[key] = length
+        has_p[key] = False
+        stack.append((node, True, chrome, in_pre, in_table))
+        child_chrome = (
+            chrome
+            or node.name in _CHROME_TAGS
+            or any(token.lower() in _CHROME_TOKENS for token in _tokens(node))
+        )
+        child_pre = in_pre or node.name == "pre"
+        child_table = in_table or node.name == "table"
+        for child in reversed(node.contents):
+            if isinstance(child, (Tag, NavigableString)):
+                stack.append((child, False, child_chrome, child_pre, child_table))
+    prose = "".join(pieces)
+    recent: list[tuple[int, int]] = []
+    for tag in soup.find_all([*_PROSE_TAGS, "pre", "table"]):
+        start, end, chrome, in_pre, in_table, contains_p = info[id(tag)]
+        if chrome:
             continue
         if tag.name == "pre":
-            if tag.find_parent("pre") is not None:
+            if in_pre:
                 continue
-            block = _pre_block(tag)
+            block = _pre_block(tag, hint_cache)
         elif tag.name == "table":
-            if not tag.select_one("td.blob-code-inner") or tag.find_parent("table"):
+            if in_table or not tag.select_one("td.blob-code-inner"):
                 continue
             block = _blob_table_block(tag)
         else:
-            if tag.find_parent("pre") is not None or (tag.name == "li" and tag.find("p")):
+            if in_pre or (tag.name == "li" and contains_p):
                 continue
-            text = _prose_text(tag)
-            if text and (not recent or recent[-1] != text):
-                recent.append(text)
+            if start < end:
+                start += 1  # Skip the separator before the first string.
+                current = (start, end)
+                if not recent or (
+                    current != recent[-1]
+                    and (
+                        end - start != recent[-1][1] - recent[-1][0]
+                        or prose[start:end] != prose[recent[-1][0] : recent[-1][1]]
+                    )
+                ):
+                    recent.append(current)
+                    recent = recent[-2:]
             continue
-        context = "\n\n".join(recent[-2:])
+        context = "\n\n".join(prose[max(a, b - _MAX_CONTEXT_CHARS) : b] for a, b in recent)
         block.context = context[-_MAX_CONTEXT_CHARS:]
         blocks.append(block)
         recent = []
