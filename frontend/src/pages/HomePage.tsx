@@ -32,13 +32,14 @@ const HEADLINE_TAILS = [
 export default function HomePage() {
   const { hash, state, key } = useLocation()
   const [caseStudies, setCaseStudies] = useState<CaseStudyData | null>(null)
+  const [caseError, setCaseError] = useState(false)
   const scrollTarget = hash === '#case-studies' && !caseStudies ? '' : hash
 
   useEffect(() => {
     const controller = new AbortController()
     void loadCaseStudies(controller.signal).then(data => {
       if (!controller.signal.aborted) setCaseStudies(data)
-    }).catch(() => { /* The case studies are optional on the landing page. */ })
+    }).catch(() => { if (!controller.signal.aborted) setCaseError(true) })
     return () => controller.abort()
   }, [])
 
@@ -56,15 +57,18 @@ export default function HomePage() {
       <div className="lp-page">
       <main>
         <div className="lp-hero">
-          <p className="lp-eyebrow">Tutorial check</p>
-          <HeroHeadline lead={HEADLINE_LEAD} tails={HEADLINE_TAILS} />
-          <p className="lp-sub">
-            Paste a link or upload a notebook. WorksFr runs each step in a sandbox with today's library versions.
-            Python, JavaScript, TypeScript, C and C++ steps are run and labelled, and a broken Python line gets a
-            replacement once it has run without an error.
-          </p>
-          <CheckForm featured={caseStudies?.featured_examples} />
-          {caseStudies && <CaseStudyStats data={caseStudies} />}
+          <div className="lp-hero-intro">
+            <p className="lp-eyebrow">Tutorial check</p>
+            <HeroHeadline lead={HEADLINE_LEAD} tails={HEADLINE_TAILS} />
+            <p className="lp-sub">Paste a link or upload a notebook. WorksFr runs each step in a sandbox with today's libraries.</p>
+            <p className="lp-pitch">ChatGPT tells you what it thinks will work. WorksFr shows you what actually ran today.</p>
+          </div>
+          <div className="lp-hero-visual lp-card lp-stage" data-in="true"><FixDiffVisual /></div>
+          <div className="lp-hero-action">
+            <CheckForm featured={caseStudies?.featured_examples} />
+            {caseStudies && <CaseStudyStats data={caseStudies} />}
+            {caseError && <p className="lp-muted" role="status">Case studies could not be loaded.</p>}
+          </div>
         </div>
         <div className="lp-bento" id="how">
           <BentoCard

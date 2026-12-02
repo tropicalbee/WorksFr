@@ -136,3 +136,10 @@ it('renders an opt-in table and keeps source and code as literal text', () => {
   expect(markup).toContain('Check selected code')
   expect(onCheck).not.toHaveBeenCalled()
 })
+
+
+it('links to bookmarklet setup when no code is received', async () => {
+  const host = await mount({ ...legacy, blocks: [] })
+  expect(host.textContent).toContain('No code received')
+  expect(host.querySelector('a[href="/try#bookmarklet"]')).not.toBeNull()
+})

@@ -15,6 +15,8 @@ type CheckCreated = components['schemas']['CheckCreated']
 export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
   const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
+  const urlInput = useRef<HTMLInputElement>(null)
+  const pasteInput = useRef<HTMLTextAreaElement>(null)
   const [url, setUrl] = useState('')
   const [pasting, setPasting] = useState(false)
   const [code, setCode] = useState('')
@@ -58,7 +60,12 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
       setShowNotice(true)
       return
     }
-    if (!canCheck || busy) return
+    if (busy) return
+    if (!canCheck) {
+      setError(pasting ? 'Paste some code first.' : 'Paste a tutorial link first.')
+      ;(pasting ? pasteInput : urlInput).current?.focus()
+      return
+    }
     if (pasting) {
       void send(createCheck('code', {
         headers: { 'Content-Type': 'application/json' },
@@ -84,11 +91,12 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
       <label className="lp-url">
         <Link2 aria-hidden="true" />
         <input
+          ref={urlInput}
           type="text"
           inputMode="url"
           value={url}
           onChange={event => setUrl(event.target.value)}
-          placeholder="Paste a tutorial, notebook, Stack Overflow or YouTube link"
+          placeholder="Paste a tutorial link"
           id={CHECK_INPUT_ID}
           aria-label="Tutorial link"
           disabled={busy || pasting}
@@ -96,6 +104,7 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
       </label>
       {pasting && (
         <textarea
+          ref={pasteInput}
           className="lp-paste"
           rows={10}
           value={code}
@@ -131,7 +140,7 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
         >
           <ClipboardPaste aria-hidden="true" />Paste code
         </button>
-        <button type="submit" className="lp-btn lp-btn-primary" disabled={busy || (!isShowcase && !canCheck)}>
+        <button type="submit" className="lp-btn lp-btn-primary" disabled={busy}>
           {busy ? 'Starting check…' : <>Check<ArrowRight aria-hidden="true" /></>}
         </button>
       </div>
@@ -151,7 +160,7 @@ export function CheckForm({ featured }: { featured?: FeaturedExample[] }) {
       )}
     </form>
     {isShowcase ? <ExampleChips featured={featured} checks={checks} /> : (
-      <Link to="/try" className="metadata underline underline-offset-2">Use the bookmarklet</Link>
+      <p className="metadata"><Link to="/try#bookmarklet" className="underline underline-offset-2">Use the bookmarklet</Link> to send code from a tutorial page.</p>
     )}
   </>)
 }

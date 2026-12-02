@@ -12,7 +12,7 @@ export function ReplacementDiff({ step }: { step: StepReport }) {
     <section className="replacement" aria-label="Replacement">
       <h3>{unverified ? 'Replacement checked' : 'Replacement that ran'}</h3>
       {groups.length ? (
-        <div className="code-panel diff" tabIndex={0} role="region" aria-label="Replacement diff">
+        <div className="code-scroll-hint"><div className="code-panel diff" tabIndex={0} role="region" aria-label="Replacement diff">
           {groups.map((group, index) => (
             <div className="diff-group" key={index}>
               {group.map((line, i) => (
@@ -37,7 +37,7 @@ export function ReplacementDiff({ step }: { step: StepReport }) {
               ))}
             </div>
           ))}
-        </div>
+        </div></div>
       ) : <p className="metadata">No lines changed.</p>}
       <p className={unverified ? 'verdict unverified' : 'verdict'}>
         <CornerDownRight aria-hidden="true" />

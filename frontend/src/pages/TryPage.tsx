@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { useLocation } from 'react-router'
 import { Box, KeyRound, ListOrdered } from 'lucide-react'
 import { isShowcase } from '@/api/checkSource'
 import { BookmarkletSetup } from '@/components/BookmarkletSetup'
@@ -13,6 +15,10 @@ const LOCAL_ORIGIN = 'http://localhost:5173'
 
 export default function TryPage() {
   const { open, toggle } = useSidebarOpen()
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#bookmarklet') document.getElementById('bookmarklet')?.scrollIntoView()
+  }, [hash])
   return (
     <>
       <SiteHeader />

@@ -81,3 +81,14 @@ it('shows cached rows immediately, refreshes them, and keeps them if a later ref
   expect(offline.textContent).not.toContain('could not be loaded')
   expect(load).toHaveBeenCalledTimes(3)
 })
+
+it('retries a failed load using the same loader', async () => {
+  load.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([check])
+  const host = mount()
+  await act(async () => {})
+  const retry = Array.from(host.querySelectorAll('button')).find(button => button.textContent === 'Retry')
+  expect(retry).toBeDefined()
+  await act(async () => retry?.click())
+  expect(load).toHaveBeenCalledTimes(2)
+  expect(host.textContent).toContain('Saved tutorial')
+})

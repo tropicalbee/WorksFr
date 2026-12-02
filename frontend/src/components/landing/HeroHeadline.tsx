@@ -10,16 +10,18 @@ const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 type HeroHeadlineProps = { lead: string; tails: string[] }
 
 /**
- * Types `lead` plus the first tail, holds it, erases only the tail, then types the next one, forever.
- * Every full sentence is stacked invisibly in one grid cell, so the box always takes the tallest wrap
- * and the height never changes. Screen readers get the first full sentence once. The loop pauses
+ * Shows `lead` plus the first tail in full on first render, holds it, then erases the tail and types
+ * each following tail once, and stops with no caret. Reduced motion shows the first sentence only.
+ * Above 760px every full sentence is stacked invisibly in one grid cell, so the box keeps the tallest
+ * wrap and the form below never jumps. Screen readers get the first sentence once. The cycle pauses
  * while the tab is hidden or the headline is off screen, and resumes where it stopped.
  */
 export function HeroHeadline({ lead, tails }: HeroHeadlineProps) {
   const sentences = tails.map(tail => `${lead} ${tail}`)
   const [reduced] = useState(prefersReducedMotion)
-  const [count, setCount] = useState(reduced ? sentences[0].length : 0)
+  const [count, setCount] = useState(sentences[0].length)
   const [tailIndex, setTailIndex] = useState(0)
+  const [finished, setFinished] = useState(false)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
@@ -27,9 +29,9 @@ export function HeroHeadline({ lead, tails }: HeroHeadlineProps) {
     if (reduced || !el) return
     const full = tails.map(tail => `${lead} ${tail}`)
     let index = 0
-    let length = 0
-    let phase: 'type' | 'erase' = 'type'
-    let nextDelay = TYPE_MS
+    let length = full[0].length
+    let phase: 'type' | 'erase' = 'erase'
+    let nextDelay = HOLD_MS
     let timer: number | undefined
     let onScreen = true
 
@@ -43,6 +45,11 @@ export function HeroHeadline({ lead, tails }: HeroHeadlineProps) {
         length += 1
         nextDelay = TYPE_MS
         if (length >= full[index].length) {
+          if (index === full.length - 1) {
+            setCount(length)
+            setFinished(true)
+            return
+          }
           phase = 'erase'
           nextDelay = HOLD_MS
         }
@@ -70,7 +77,7 @@ export function HeroHeadline({ lead, tails }: HeroHeadlineProps) {
     })
     observer.observe(el)
     document.addEventListener('visibilitychange', sync)
-    schedule()
+    if (full.length > 1) schedule()
     return () => {
       observer.disconnect()
       document.removeEventListener('visibilitychange', sync)
@@ -87,7 +94,7 @@ export function HeroHeadline({ lead, tails }: HeroHeadlineProps) {
         {sentences.map(sentence => <span key={sentence} className="lp-hl-size">{sentence}</span>)}
         <span className="lp-hl-typed">
           {current.slice(0, count)}
-          {!reduced && <span className="lp-caret" />}
+          {!reduced && !finished && <span className="lp-caret" />}
           <span className="invisible">{current.slice(count)}</span>
         </span>
       </span>

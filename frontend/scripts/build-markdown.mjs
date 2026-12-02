@@ -31,11 +31,11 @@ function indexMarkdown(cases) {
   const agent = cases.agent_test
   return `# WorksFr
 
-${site.home.description}
+Check whether a coding tutorial still runs with today's libraries.
 
 ChatGPT tells you what it thinks will work. WorksFr shows you what actually ran today.
 
-Paste a link or upload a notebook. WorksFr runs Python, JavaScript, TypeScript, C and C++ steps in order, with today's libraries. Broken Python code can receive a replacement; the result says whether it was verified.
+Paste a link or upload a notebook. WorksFr runs each step in a sandbox with today's libraries.
 
 ## How it works
 
