@@ -6,8 +6,23 @@ from support.local_sandbox import LocalRunnerSandbox
 
 from app.config import Settings
 from app.labels import REASON_BACKGROUND_THREAD, REASON_TAMPERING
-from app.models import Block, Environment, ErrorInfo, ExecResult, Label, RepairAttempt, StepKind
-from app.sandbox.interface import Sandbox, SandboxError, SandboxTampering, StepTimeoutError
+from app.models import (
+    Block,
+    Environment,
+    ErrorInfo,
+    ExecResult,
+    Label,
+    PatchVerdict,
+    RepairAttempt,
+    StepKind,
+)
+from app.sandbox.interface import (
+    Sandbox,
+    SandboxDiskLimit,
+    SandboxError,
+    SandboxTampering,
+    StepTimeoutError,
+)
 from app.session import CheckSession, CheckTimeoutError
 from app.step import Step
 
@@ -531,3 +546,36 @@ def test_other_language_step_runs_normally_after_a_blamed_python_step() -> None:
         assert sandbox.exec.call_args_list[-1].kwargs == {"lang": "javascript"}
         assert sandbox.exec.call_args_list[-1].args[0] == "s2"
         assert [idx for idx, _, _ in current.ledger] == [1, 2]
+
+
+def test_disk_limit_stop_is_cant_verify_with_the_disk_reason_not_too_slow() -> None:
+    class DiskFull:
+        restarts = 0
+
+        def start(self, packages: list[str], npm_packages: list[str] | None = None) -> Environment:
+            return Environment()
+
+        def exec(self, step_id: str, code: str, *, lang: str = "python") -> ExecResult:
+            if step_id == "s1":
+                return ExecResult(id=step_id, status="ok")
+            raise SandboxDiskLimit("The sandbox used more than 8192 MB of disk and was stopped.")
+
+        def restart(self, replay: list[tuple[StepKind, str]]) -> None:
+            self.restarts += 1
+
+        def close(self) -> None:
+            pass
+
+    sandbox = DiskFull()
+    with CheckSession(sandbox, Settings(_env_file=None)) as session:
+        session.start([])
+        decision = session.run(step(0, "open('big', 'wb').write(b'x')"))
+        assert decision.label == Label.CANT_VERIFY
+        assert decision.reason == "The sandbox used more than 8192 MB of disk and was stopped."
+        patched = step(1, "x = 1")
+        session.run(patched)
+        _, decision, verdict = session.try_patch(patched, "y = 2", 1)
+        assert decision.label == Label.CANT_VERIFY
+        assert "of disk" in decision.reason
+        assert verdict == PatchVerdict.FAILED
+    assert sandbox.restarts >= 2
