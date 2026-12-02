@@ -343,3 +343,46 @@ def test_logs_only_decision_host_and_port(caplog: pytest.LogCaptureFixture) -> N
     assert "deny www.youtube.com:80" in messages
     assert "deny malformed" in messages
     assert not any("secret" in message or "Cookie" in message for message in messages)
+
+
+def load_proxy() -> Any:
+    fresh_spec = importlib.util.spec_from_file_location("egress_proxy_fresh", PROXY_FILE)
+    assert fresh_spec is not None and fresh_spec.loader is not None
+    module = importlib.util.module_from_spec(fresh_spec)
+    fresh_spec.loader.exec_module(module)
+    return module
+
+
+def test_allowlist_defaults_to_the_youtube_list_when_the_variable_is_unset(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("EGRESS_ALLOWED_SUFFIXES", raising=False)
+    module = load_proxy()
+    assert module.ALLOWED_SUFFIXES == ("youtube.com", "googlevideo.com", "youtubei.googleapis.com")
+    assert module.host_allowed("www.youtube.com")
+    assert not module.host_allowed("pypi.org")
+
+
+def test_allowlist_comes_from_the_variable_with_the_same_matching_rules(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv(
+        "EGRESS_ALLOWED_SUFFIXES", "pypi.org, Files.PythonHosted.org ,registry.npmjs.org"
+    )
+    module = load_proxy()
+    assert module.ALLOWED_SUFFIXES == ("pypi.org", "files.pythonhosted.org", "registry.npmjs.org")
+    assert module.host_allowed("pypi.org")
+    assert module.host_allowed("files.pythonhosted.org")
+    assert module.host_allowed("a.pypi.org")
+    assert not module.host_allowed("evilpypi.org")
+    assert not module.host_allowed("pypi.org.evil.test")
+    assert not module.host_allowed("www.youtube.com")
+
+
+def test_bad_variable_entries_are_dropped_and_an_empty_value_allows_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("EGRESS_ALLOWED_SUFFIXES", "pypi.org,*.com,localhost,1.2.3.4,,a b.org")
+    assert load_proxy().ALLOWED_SUFFIXES == ("pypi.org", "1.2.3.4")
+    monkeypatch.setenv("EGRESS_ALLOWED_SUFFIXES", "")
+    assert load_proxy().ALLOWED_SUFFIXES == ()
