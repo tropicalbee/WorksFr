@@ -13,6 +13,13 @@ class StepTimeoutError(Exception):
     """A step ran past the step timeout. The container has been killed; call `restart`."""
 
 
+class SandboxDiskLimit(StepTimeoutError):
+    """The container wrote more than the disk limit and was stopped; call `restart`.
+
+    `str(exc)` is the user-facing reason.
+    """
+
+
 class SandboxError(Exception):
     """The container could not be started, prepared or reached."""
 

@@ -34,7 +34,13 @@ from app.models import (
     RepairAttempt,
     StepKind,
 )
-from app.sandbox.interface import Sandbox, SandboxError, SandboxTampering, StepTimeoutError
+from app.sandbox.interface import (
+    Sandbox,
+    SandboxDiskLimit,
+    SandboxError,
+    SandboxTampering,
+    StepTimeoutError,
+)
 from app.step import Step
 
 # Exec ids the sandbox reports for a step that left threads running: a normal run, a repair
@@ -254,15 +260,18 @@ class CheckSession:
             result = self._exec(step, code, lang)
         except (StepTimeoutError, SandboxTampering) as exc:
             self._restart(self._ledger)
-            decision = (
-                LabelDecision(
+            if isinstance(exc, SandboxDiskLimit):
+                decision = LabelDecision(
+                    label=Label.CANT_VERIFY, reason=str(exc), reason_code=CantVerifyCode.OTHER
+                )
+            elif isinstance(exc, SandboxTampering):
+                decision = LabelDecision(
                     label=Label.CANT_VERIFY,
                     reason=REASON_TAMPERING,
                     reason_code=CantVerifyCode.OTHER,
                 )
-                if isinstance(exc, SandboxTampering)
-                else label_step(None, timed_out=True)
-            )
+            else:
+                decision = label_step(None, timed_out=True)
             step.record_run(None, decision)
             self._record_unbound(step, decision)
             return decision
@@ -319,6 +328,11 @@ class CheckSession:
                     ),
                     PatchVerdict.FAILED,
                 )
+            if isinstance(exc, SandboxDiskLimit):
+                decision = LabelDecision(
+                    label=Label.CANT_VERIFY, reason=str(exc), reason_code=CantVerifyCode.OTHER
+                )
+                return None, decision, PatchVerdict.FAILED
             decision, verdict = judge_patch(None, timed_out=True)
             return None, decision, verdict
         self._check_deadline()

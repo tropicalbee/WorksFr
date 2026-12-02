@@ -13,6 +13,7 @@ import asyncio
 import contextlib
 import ipaddress
 import logging
+import os
 import re
 import socket
 from collections.abc import Awaitable, Callable
@@ -26,7 +27,7 @@ logger = logging.getLogger("egress_proxy")
 #   youtubei.googleapis.com     the InnerTube host some player clients use.
 # Thumbnails, avatars and embeds (ytimg.com, ggpht.com, youtube-nocookie.com)
 # are not fetched by a plain video download, so they stay blocked.
-ALLOWED_SUFFIXES = ("youtube.com", "googlevideo.com", "youtubei.googleapis.com")
+DEFAULT_SUFFIXES = ("youtube.com", "googlevideo.com", "youtubei.googleapis.com")
 ALLOWED_PORT = 443
 LISTEN_HOST = "0.0.0.0"
 LISTEN_PORT = 3128
@@ -52,6 +53,21 @@ _FORBIDDEN = b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\
 _BAD_GATEWAY = b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
 _BUSY = b"HTTP/1.1 503 Service Unavailable\r\nContent-Length: 0\r\nConnection: close\r\n\r\n"
 _ESTABLISHED = b"HTTP/1.1 200 Connection established\r\n\r\n"
+
+
+def parse_suffixes(raw: str | None) -> tuple[str, ...]:
+    """The allowed host list from a comma separated string. Unset gives the YouTube list.
+
+    A set value is used as given: entries that are not plain host names are dropped, so a
+    bad value allows less, never more.
+    """
+    if raw is None:
+        return DEFAULT_SUFFIXES
+    names = (name.strip().lower() for name in raw.split(","))
+    return tuple(name for name in names if re.fullmatch(rf"{_LABEL}(?:\.{_LABEL})+", name))
+
+
+ALLOWED_SUFFIXES = parse_suffixes(os.environ.get("EGRESS_ALLOWED_SUFFIXES"))
 
 
 def host_allowed(host: str) -> bool:

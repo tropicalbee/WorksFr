@@ -2,14 +2,47 @@ import json
 import queue
 import re
 import subprocess
+import threading
 from typing import Any
 
 import pytest
 
 from app.config import Settings
 from app.models import ExecResult, StepKind
-from app.sandbox.docker_sandbox import MAX_REPLY_BYTES, DockerSandbox
-from app.sandbox.interface import SandboxError, SandboxTampering, StepTimeoutError
+from app.sandbox.docker_sandbox import (
+    MAX_REPLY_BYTES,
+    DiskWatcher,
+    DockerSandbox,
+    allowed_install_hosts,
+)
+from app.sandbox.interface import (
+    SandboxDiskLimit,
+    SandboxError,
+    SandboxTampering,
+    StepTimeoutError,
+)
+
+PROXY_URL = "http://proxy:3128"
+PROXY_ENV = ["-e", f"HTTPS_PROXY={PROXY_URL}", "-e", f"HTTP_PROXY={PROXY_URL}"]
+PROXY_ENV_NPM = [
+    *PROXY_ENV,
+    "-e",
+    f"npm_config_https_proxy={PROXY_URL}",
+    "-e",
+    f"npm_config_proxy={PROXY_URL}",
+]
+
+
+def is_npm_install(args: list[str]) -> bool:
+    return args[1] == "exec" and "npm" in args and "install" in args
+
+
+def is_node_inspect(args: list[str]) -> bool:
+    return args[1] == "exec" and "node" in args and "-e" in args
+
+
+def sandbox_run(commands: "Commands") -> list[str]:
+    return next(args for args in commands.calls if args[1] == "run" and "sleep" in args)
 
 
 class Output:
@@ -95,12 +128,16 @@ class Commands:
             status = int(packages in self.install_failures)
         if "-c" in args:
             output = '{"pandas":"2.2.3"}'
-        if args[5:7] == ["npm", "install"]:
+        if is_npm_install(args):
             packages = tuple(args[args.index("--no-fund") + 1 :])
             status = int(packages in self.npm_install_failures)
-        if args[5:7] == ["node", "-e"]:
+        if is_node_inspect(args):
             output = json.dumps(
-                {name: self.npm_versions[name] for name in args[9:] if name in self.npm_versions}
+                {
+                    name: self.npm_versions[name]
+                    for name in args[args.index("--") + 1 :]
+                    if name in self.npm_versions
+                }
             )
         return subprocess.CompletedProcess(args, status, output, "")
 
@@ -127,7 +164,7 @@ def sandbox(commands: Commands, monkeypatch: pytest.MonkeyPatch) -> DockerSandbo
 def test_limits_and_preparation_order(sandbox: DockerSandbox, commands: Commands) -> None:
     env = sandbox.start(["pandas"])
     assert env.versions == {"pandas": "2.2.3"}
-    run = commands.calls[0]
+    run = sandbox_run(commands)
     for flag, value in {
         "--memory": "2g",
         "--memory-swap": "2g",
@@ -155,7 +192,7 @@ def test_storage_limits_use_settings(sandbox: DockerSandbox, commands: Commands)
     sandbox.settings.sandbox_file_size_mb = 128
     sandbox.settings.sandbox_install_file_size_mb = 512
     sandbox.start([])
-    run = commands.calls[0]
+    run = sandbox_run(commands)
     assert run[run.index("--memory") + 1] == run[run.index("--memory-swap") + 1] == "1g"
     assert run[run.index("--ulimit") + 1] == "fsize=536870912:536870912"
     launch = commands.calls[-1]
@@ -171,7 +208,8 @@ def test_container_limit_is_never_below_the_tutorial_limit(
     sandbox.settings.sandbox_install_file_size_mb = 512
     sandbox.start([])
     assert (
-        commands.calls[0][commands.calls[0].index("--ulimit") + 1] == "fsize=2147483648:2147483648"
+        sandbox_run(commands)[sandbox_run(commands).index("--ulimit") + 1]
+        == "fsize=2147483648:2147483648"
     )
     assert commands.calls[-1][commands.calls[-1].index("-e") + 1] == (
         "WORKSFR_FILE_SIZE_BYTES=2147483648"
@@ -195,7 +233,7 @@ def test_gpu_container_arguments(
     sandbox = DockerSandbox(settings, "gpu-test", run=commands)
     try:
         sandbox.start([])
-        run = commands.calls[0]
+        run = sandbox_run(commands)
         assert run[-3:] == [image, "sleep", "infinity"]
         if argument is None:
             assert "--gpus" not in run
@@ -233,12 +271,13 @@ def test_npm_install_and_version_inspection_precede_disconnect(
     assert env.versions == {"pandas": "2.2.3"}
     assert env.npm_versions == {"lodash": "4.17.21", "@scope/name": "1.0.0-rc.1"}
     assert env.failed_npm_packages == []
-    install = next(i for i, args in enumerate(commands.calls) if args[5:7] == ["npm", "install"])
-    inspect = next(i for i, args in enumerate(commands.calls) if args[5:7] == ["node", "-e"])
+    install = next(i for i, args in enumerate(commands.calls) if is_npm_install(args))
+    inspect = next(i for i, args in enumerate(commands.calls) if is_node_inspect(args))
     disconnect = next(i for i, args in enumerate(commands.calls) if "disconnect" in args)
     assert install < inspect < disconnect < len(commands.calls) - 1
     assert commands.calls[install][1:] == [
         "exec",
+        *PROXY_ENV_NPM,
         "-w",
         "/home/sandbox/work",
         "worksfr-check123-1",
@@ -277,7 +316,7 @@ def test_invalid_npm_names_and_install_fallback(sandbox: DockerSandbox, commands
     env = sandbox.start([], npm_packages=["lodash", "missing", *invalid, "lodash"])
     assert env.npm_versions == {"lodash": "4.17.21"}
     assert env.failed_npm_packages == [*invalid, "missing"]
-    installs = [args for args in commands.calls if args[5:7] == ["npm", "install"]]
+    installs = [args for args in commands.calls if is_npm_install(args)]
     assert all("--ignore-scripts" in args for args in installs)
     assert [args[args.index("--no-fund") + 1 :] for args in installs] == [
         ["lodash", "missing"],
@@ -292,7 +331,7 @@ def test_exec_and_probe_round_trip(sandbox: DockerSandbox, commands: Commands) -
     env = sandbox.start([])
     assert env.npm_versions == {}
     assert env.failed_npm_packages == []
-    assert not any(args[5:7] in (["npm", "install"], ["node", "-e"]) for args in commands.calls)
+    assert not any(is_npm_install(args) or is_node_inspect(args) for args in commands.calls)
     result = sandbox.exec("s1", "print('hello')")
     assert isinstance(result, ExecResult)
     assert result.stdout == "hello"
@@ -437,7 +476,11 @@ def test_restart_replays_and_close_is_idempotent(
         ("python", "x = 1"),
         ("javascript", "let x = 2;"),
     ]
-    names = [args[args.index("--name") + 1] for args in commands.calls if "--name" in args]
+    names = [
+        args[args.index("--name") + 1]
+        for args in commands.calls
+        if "--name" in args and "sleep" in args
+    ]
     assert len(set(names)) == 2
     sandbox.close()
     count = len(commands.calls)
@@ -470,7 +513,7 @@ def test_failed_pin_cleans_up(sandbox: DockerSandbox, commands: Commands) -> Non
     commands.install_failures.add(("pandas==2.2.3",))
     with pytest.raises(SandboxError, match="environment could not be reproduced"):
         sandbox.restart([])
-    assert commands.calls[-1][1:3] == ["rm", "-f"]
+    assert commands.calls[-1][1:3] == ["network", "rm"]
 
 
 def test_restart_installs_npm_pins_and_skips_failed(
@@ -481,7 +524,7 @@ def test_restart_installs_npm_pins_and_skips_failed(
     first = sandbox.start([], npm_packages=["@scope/name", "missing"])
     commands.calls.clear()
     sandbox.restart([])
-    [install] = [args for args in commands.calls if args[5:7] == ["npm", "install"]]
+    [install] = [args for args in commands.calls if is_npm_install(args)]
     assert "--ignore-scripts" in install
     assert install[install.index("--no-fund") + 1 :] == ["@scope/name@1.0.0-rc.1+build.2"]
     assert not any("missing" in args for args in commands.calls)
@@ -498,7 +541,7 @@ def test_restart_checks_npm_versions(
     commands.npm_versions = installed
     with pytest.raises(SandboxError, match="environment could not be reproduced"):
         sandbox.restart([])
-    assert commands.calls[-1][1:3] == ["rm", "-f"]
+    assert commands.calls[-1][1:3] == ["network", "rm"]
 
 
 def test_invalid_npm_version_cannot_form_install_spec(
@@ -507,7 +550,7 @@ def test_invalid_npm_version_cannot_form_install_spec(
     commands.npm_versions = {"lodash": "file:../other"}
     with pytest.raises(SandboxError, match="Invalid npm version metadata"):
         sandbox.start([], npm_packages=["lodash"])
-    assert commands.calls[-1][1:3] == ["rm", "-f"]
+    assert commands.calls[-1][1:3] == ["network", "rm"]
 
 
 def test_versions_only_include_requested_normalized_names(
@@ -584,7 +627,7 @@ def test_start_failure_cleans_up(
     monkeypatch.setattr(commands, "run", fail)
     with pytest.raises(SandboxError, match="Docker command failed"):
         sandbox.start([])
-    assert commands.calls[-1][1:3] == ["rm", "-f"]
+    assert commands.calls[-1][1:3] == ["network", "rm"]
     sandbox.close()
 
 
@@ -666,3 +709,318 @@ def test_expired_deadline_raises_time_limit_not_install_failure() -> None:
     sandbox._deadline = time.monotonic() - 1
     with pytest.raises(SandboxTimeLimit):
         sandbox.start(["pandas"])
+
+
+def clean_settings(monkeypatch: pytest.MonkeyPatch, **values: Any) -> Settings:
+    for name in Settings.model_fields:
+        monkeypatch.delenv(name.upper(), raising=False)
+    return Settings(_env_file=None, **values)
+
+
+def test_sandbox_starts_on_an_internal_network_not_bridge(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.start([])
+    create = next(args for args in commands.calls if args[1:3] == ["network", "create"])
+    assert create[3:] == ["--internal", "--label", "worksfr=1", "worksfr-check123-1-net"]
+    run = sandbox_run(commands)
+    assert run[run.index("--network") + 1] == "worksfr-check123-1-net"
+    assert "bridge" not in run
+    sandbox.close()
+
+
+def test_proxy_is_hardened_joined_and_allows_the_package_hosts(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(
+        monkeypatch,
+        sandbox_package_indexes={
+            "torch": "https://download.pytorch.org/whl/cpu",
+            "other": "https://download.pytorch.org/whl/cu121",
+            "plain": "http://insecure.example/simple",
+            "port": "https://example.org:8443/simple",
+        },
+    )
+    sandbox = DockerSandbox(settings, "check123", run=commands)
+    sandbox.start([])
+    proxy = next(args for args in commands.calls if args[1] == "run" and "--rm" in args)
+    assert proxy[proxy.index("--network") + 1] == "bridge"
+    assert proxy[proxy.index("--name") + 1] == "worksfr-check123-1-proxy"
+    for flag, value in {
+        "--user": "10001:10001",
+        "--cap-drop": "ALL",
+        "--security-opt": "no-new-privileges",
+        "--label": "worksfr=1",
+        "-e": (
+            "EGRESS_ALLOWED_SUFFIXES=pypi.org,files.pythonhosted.org,"
+            "registry.npmjs.org,download.pytorch.org"
+        ),
+    }.items():
+        assert proxy[proxy.index(flag) + 1] == value
+    assert "--read-only" in proxy
+    mount = proxy[proxy.index("--mount") + 1]
+    assert mount.endswith("target=/opt/egress_proxy.py,readonly")
+    assert "video-tools" in mount and "source=" in mount
+    assert proxy[proxy.index("--") + 1] == "worksfr-sandbox"
+    join = next(args for args in commands.calls if args[1:3] == ["network", "connect"])
+    assert join[3:] == ["--alias", "proxy", "worksfr-check123-1-net", "worksfr-check123-1-proxy"]
+    ready = next(
+        i
+        for i, args in enumerate(commands.calls)
+        if args[:3] == ["docker", "exec", "worksfr-check123-1-proxy"]
+    )
+    assert commands.calls.index(join) < ready < commands.calls.index(sandbox_run(commands))
+    sandbox.close()
+
+
+def test_allowed_install_hosts_skip_indexes_the_proxy_cannot_reach(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    settings = clean_settings(
+        monkeypatch,
+        sandbox_package_indexes={"a": "http://plain.test/simple", "b": "https://x.test:444/s"},
+    )
+    assert allowed_install_hosts(settings) == [
+        "pypi.org",
+        "files.pythonhosted.org",
+        "registry.npmjs.org",
+    ]
+
+
+def test_pip_and_npm_installs_carry_the_proxy_env_on_start_and_pinned_restart(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    commands.npm_versions = {"lodash": "4.17.21"}
+    sandbox.start(["pandas"], npm_packages=["lodash"])
+    sandbox.restart([])
+    pips = [args for args in commands.calls if "pip" in args]
+    npms = [args for args in commands.calls if is_npm_install(args)]
+    assert len(pips) == 2 and len(npms) == 2
+    for args in pips:
+        assert args[2 : 2 + len(PROXY_ENV)] == PROXY_ENV
+    for args in npms:
+        assert args[2 : 2 + len(PROXY_ENV_NPM)] == PROXY_ENV_NPM
+    sandbox.close()
+
+
+def test_run_phase_has_no_network_and_egress_is_gone_before_the_runner_starts(
+    sandbox: DockerSandbox, commands: Commands
+) -> None:
+    sandbox.start([])
+    calls = commands.calls
+    disconnect = calls.index(
+        ["docker", "network", "disconnect", "worksfr-check123-1-net", "worksfr-check123-1"]
+    )
+    assert not any(args[1:3] == ["network", "disconnect"] and "bridge" in args for args in calls)
+    proxy_rm = calls.index(["docker", "rm", "-f", "worksfr-check123-1-proxy"])
+    net_rm = calls.index(["docker", "network", "rm", "worksfr-check123-1-net"])
+    assert disconnect < proxy_rm < net_rm < len(calls) - 1
+    assert calls[-1][1:3] == ["exec", "-i"]
+    before = len(calls)
+    sandbox.close()
+    assert [args[1:3] for args in calls[before:]] == [["rm", "-f"]]
+    sandbox.close()
+
+
+def test_teardown_order_is_sandbox_proxy_network_when_startup_fails_halfway(
+    sandbox: DockerSandbox, commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = commands.run
+
+    def fail(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1:3] == ["network", "connect"]:
+            commands.calls.append(args)
+            return subprocess.CompletedProcess(args, 1, "", "no")
+        return original(args, timeout)
+
+    monkeypatch.setattr(commands, "run", fail)
+    with pytest.raises(SandboxError):
+        sandbox.start([])
+    teardown = [
+        args for args in commands.calls if args[1] == "rm" or args[1:3] == ["network", "rm"]
+    ]
+    assert teardown == [
+        ["docker", "rm", "-f", "worksfr-check123-1"],
+        ["docker", "rm", "-f", "worksfr-check123-1-proxy"],
+        ["docker", "network", "rm", "worksfr-check123-1-net"],
+    ]
+    assert not commands.processes
+
+
+def test_failed_network_creation_still_removes_the_network(
+    sandbox: DockerSandbox, commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    original = commands.run
+
+    def fail(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1:3] == ["network", "create"]:
+            commands.calls.append(args)
+            return subprocess.CompletedProcess(args, 1, "", "no")
+        return original(args, timeout)
+
+    monkeypatch.setattr(commands, "run", fail)
+    with pytest.raises(SandboxError):
+        sandbox.start([])
+    assert not any(args[1] == "run" for args in commands.calls)
+    assert commands.calls[-1] == ["docker", "network", "rm", "worksfr-check123-1-net"]
+
+
+def test_network_removal_is_retried(
+    sandbox: DockerSandbox, commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.sandbox.docker_sandbox._sleep", lambda seconds: None)
+    original = commands.run
+    attempts: list[list[str]] = []
+
+    def flaky(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1:3] == ["network", "rm"]:
+            attempts.append(args)
+            commands.calls.append(args)
+            return subprocess.CompletedProcess(args, int(len(attempts) < 3), "", "")
+        return original(args, timeout)
+
+    monkeypatch.setattr(commands, "run", flaky)
+    sandbox.start([])
+    assert len(attempts) == 3
+    sandbox.close()
+
+
+def test_proxy_that_never_answers_fails_the_start_and_cleans_up(
+    sandbox: DockerSandbox, commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr("app.sandbox.docker_sandbox._sleep", lambda seconds: None)
+    original = commands.run
+
+    def silent(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[:3] == ["docker", "exec", "worksfr-check123-1-proxy"]:
+            commands.calls.append(args)
+            return subprocess.CompletedProcess(args, 1, "", "")
+        return original(args, timeout)
+
+    monkeypatch.setattr(commands, "run", silent)
+    with pytest.raises(SandboxError, match="did not become ready"):
+        sandbox.start([])
+    assert not any(args[1] == "run" and "sleep" in args for args in commands.calls)
+    assert commands.calls[-1][1:3] == ["network", "rm"]
+
+
+def test_package_on_a_plain_http_index_fails_without_opening_a_hole(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(
+        monkeypatch, sandbox_package_indexes={"torch": "http://insecure.example/simple"}
+    )
+    sandbox = DockerSandbox(settings, "check123", run=commands)
+    env = sandbox.start(["pandas", "torch"])
+    assert env.failed_packages == ["torch"]
+    assert not any("insecure.example" in " ".join(args) for args in commands.calls)
+    assert [args[-1] for args in commands.calls if "pip" in args] == ["pandas"]
+    sandbox.close()
+
+
+class FakeDisk:
+    def __init__(self, size: str = "0") -> None:
+        self.size = size
+        self.status = 0
+        self.raises = False
+        self.calls: list[list[str]] = []
+
+    def run(self, args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        self.calls.append(args)
+        if self.raises:
+            raise OSError("gone")
+        return subprocess.CompletedProcess(args, self.status, f"{self.size}\n", "")
+
+    def popen(self, args: list[str]) -> Process:
+        raise AssertionError("not used")
+
+
+def test_disk_watcher_over_the_limit_stops_the_container() -> None:
+    disk = FakeDisk(str(2 * 1024 * 1024 + 1))
+    stopped: list[bool] = []
+    assert DiskWatcher(disk, "c", 2, lambda: stopped.append(True)).check()
+    assert stopped == [True]
+    assert disk.calls[0] == ["docker", "inspect", "--size", "--format", "{{.SizeRw}}", "c"]
+
+
+def test_disk_watcher_under_the_limit_does_nothing() -> None:
+    stopped: list[bool] = []
+    watcher = DiskWatcher(FakeDisk(str(2 * 1024 * 1024)), "c", 2, lambda: stopped.append(True))
+    assert not watcher.check()
+    assert stopped == []
+
+
+@pytest.mark.parametrize("failure", ["raises", "status", "garbage"])
+def test_disk_watcher_ignores_inspect_failures(failure: str) -> None:
+    disk = FakeDisk("<nil>" if failure == "garbage" else "999999999999")
+    disk.raises = failure == "raises"
+    disk.status = 1 if failure == "status" else 0
+    stopped: list[bool] = []
+    assert not DiskWatcher(disk, "c", 1, lambda: stopped.append(True)).check()
+    assert stopped == []
+
+
+def test_disk_stop_between_steps_gives_the_disk_reason_on_the_next_step(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(monkeypatch, sandbox_disk_limit_mb=1)
+    sandbox = DockerSandbox(settings, "check123", run=commands, disk_poll_seconds=3600)
+    sandbox.start([])
+    sandbox._disk_stop()
+    assert any(args[1] == "kill" for args in commands.calls)
+    with pytest.raises(
+        SandboxDiskLimit, match="The sandbox used more than 1 MB of disk and was stopped."
+    ):
+        sandbox.exec("s1", "x = 1")
+    sandbox.close()
+
+
+def test_disk_stop_during_a_running_step_gives_the_disk_reason(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(monkeypatch, sandbox_disk_limit_mb=1)
+    sandbox = DockerSandbox(settings, "check123", run=commands, disk_poll_seconds=3600)
+    sandbox.start([])
+    process = commands.processes[0]
+    process.silent = True
+    threading.Timer(0.05, lambda: (sandbox._disk_stop(), process.stdout.close())).start()
+    with pytest.raises(SandboxDiskLimit):
+        sandbox.exec("s1", "x = 1")
+    sandbox.close()
+
+
+def test_watcher_thread_stops_the_container_over_the_limit_and_ends_on_close(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(monkeypatch, sandbox_disk_limit_mb=1)
+    sandbox = DockerSandbox(settings, "check123", run=commands, disk_poll_seconds=0.001)
+    original = commands.run
+    killed = threading.Event()
+
+    def inspect(args: list[str], timeout: float) -> subprocess.CompletedProcess[str]:
+        if args[1] == "inspect":
+            return subprocess.CompletedProcess(args, 0, str(5 * 1024 * 1024), "")
+        if args[1] == "kill":
+            killed.set()
+        return original(args, timeout)
+
+    monkeypatch.setattr(commands, "run", inspect)
+    sandbox.start([])
+    assert killed.wait(5)
+    watcher = sandbox._watcher
+    assert watcher is not None
+    sandbox.close()
+    assert not watcher._thread.is_alive()
+
+
+def test_close_ends_an_idle_watcher_thread(
+    commands: Commands, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = clean_settings(monkeypatch)
+    sandbox = DockerSandbox(settings, "check123", run=commands, disk_poll_seconds=0.001)
+    sandbox.start([])
+    watcher = sandbox._watcher
+    assert watcher is not None and watcher._thread.is_alive()
+    sandbox.close()
+    assert not watcher._thread.is_alive()
+    assert sandbox._watcher is None

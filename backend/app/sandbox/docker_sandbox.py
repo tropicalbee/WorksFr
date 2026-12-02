@@ -1,6 +1,7 @@
 """Docker CLI adapter; tutorial code is sent only to the container runner."""
 
 import json
+import logging
 import math
 import queue
 import re
@@ -8,9 +9,11 @@ import subprocess
 import threading
 import time
 from collections.abc import Callable
+from pathlib import Path
 from secrets import token_hex
 from types import TracebackType
 from typing import BinaryIO, Protocol, Self, TypeVar
+from urllib.parse import urlsplit
 
 from pydantic import ValidationError
 
@@ -18,7 +21,15 @@ from app.config import Settings
 from app.models import Environment, ExecResult, ProbeResult, StepKind
 from app.packages import NPM_PACKAGE_NAME, normalize
 from app.repair.evidence import PYPI_ORIGIN
-from app.sandbox.interface import SandboxError, SandboxTampering, SandboxTimeLimit, StepTimeoutError
+from app.sandbox.interface import (
+    SandboxDiskLimit,
+    SandboxError,
+    SandboxTampering,
+    SandboxTimeLimit,
+    StepTimeoutError,
+)
+
+logger = logging.getLogger(__name__)
 
 MAX_REPLY_BYTES = 1024 * 1024
 EXTRA_REPLY_WAIT_SECONDS = 0.01
@@ -50,9 +61,45 @@ console.log(JSON.stringify(Object.fromEntries(versions)));
 """
 Result = TypeVar("Result", ExecResult, ProbeResult)
 
+# The install phase has no route out except this proxy, which only tunnels HTTPS to
+# the package hosts. It runs the video proxy's script from the sandbox image.
+EGRESS_SCRIPT = Path(__file__).resolve().parents[3] / "video-tools" / "egress_proxy.py"
+PROXY_SCRIPT = "/opt/egress_proxy.py"
+PROXY_ALIAS = "proxy"
+PROXY_PORT = 3128
+PROXY_TIMEOUT_MARGIN_SECONDS = 60  # outlives the check so it never ends first
+BASE_INDEX_HOSTS = ("pypi.org", "files.pythonhosted.org", "registry.npmjs.org")
+READY_ATTEMPTS = 10
+NETWORK_RM_ATTEMPTS = 3
+RETRY_SECONDS = 0.5
+DISK_POLL_SECONDS = 3.0
+_sleep = time.sleep
+
 DOCKER_UNAVAILABLE = "WorksFr needs Docker to run the code. Start Docker Desktop and try again."
 _MISSING_IMAGE = "The sandbox image isn't built yet. Run: docker build -t worksfr-sandbox sandbox/"
 _STARTUP_FAILURE = "The sandbox couldn't start. The details are in the backend log."
+
+
+def _index_host(url: str) -> str | None:
+    """The host of a package index the CONNECT-only proxy can reach, else None."""
+    try:
+        parts = urlsplit(url)
+        port = parts.port
+    except ValueError:
+        return None
+    if parts.scheme != "https" or port not in (None, 443):
+        return None
+    return parts.hostname
+
+
+def allowed_install_hosts(settings: Settings) -> list[str]:
+    """Every host the install-phase proxy may tunnel to. The one place the list is built."""
+    hosts = list(BASE_INDEX_HOSTS)
+    for url in settings.sandbox_package_indexes.values():
+        host = _index_host(url)
+        if host is not None and host not in hosts:
+            hosts.append(host)
+    return hosts
 
 
 def _docker_failure_message(
@@ -115,6 +162,58 @@ class SubprocessCommands:
         )
 
 
+class DiskWatcher:
+    """Polls a container's writable-layer size and stops the container above the limit.
+
+    `docker inspect --size` takes about half a second, so it runs here and not after steps.
+    """
+
+    def __init__(
+        self,
+        commands: CommandRunner,
+        container: str,
+        limit_mb: int,
+        on_exceeded: Callable[[], None],
+        poll_seconds: float = DISK_POLL_SECONDS,
+    ) -> None:
+        self._commands = commands
+        self._container = container
+        self._limit_bytes = limit_mb * 1024 * 1024
+        self._on_exceeded = on_exceeded
+        self._poll_seconds = poll_seconds
+        self._stop = threading.Event()
+        self._thread = threading.Thread(target=self._loop, daemon=True)
+
+    def start(self) -> None:
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        if self._thread.is_alive() and self._thread is not threading.current_thread():
+            self._thread.join(timeout=5)
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self._poll_seconds):
+            if self.check():
+                return
+
+    def check(self) -> bool:
+        """One poll. True when the limit was passed and the container was stopped."""
+        try:
+            result = self._commands.run(
+                ["docker", "inspect", "--size", "--format", "{{.SizeRw}}", self._container],
+                timeout=10,
+            )
+            size = int(result.stdout.strip()) if result.returncode == 0 else None
+        except Exception:
+            # The container may already be gone, or Docker busy. The next poll tries again.
+            return False
+        if size is None or size <= self._limit_bytes:
+            return False
+        self._on_exceeded()
+        return True
+
+
 class DockerSandbox:
     def __init__(
         self,
@@ -123,6 +222,7 @@ class DockerSandbox:
         run: CommandRunner | None = None,
         *,
         measure_package: Callable[[str, str | None], int | None] | None = None,
+        disk_poll_seconds: float = DISK_POLL_SECONDS,
     ) -> None:
         if not PACKAGE_NAME.fullmatch(check_id):
             raise SandboxError("Invalid check identifier")
@@ -130,6 +230,11 @@ class DockerSandbox:
         self._check_id = check_id
         self._commands = run if run is not None else SubprocessCommands()
         self._measure_package = measure_package
+        self._disk_poll_seconds = disk_poll_seconds
+        self._watcher: DiskWatcher | None = None
+        self._disk_stopped = False
+        self._network: str | None = None
+        self._proxy: str | None = None
         self._generation = 0
         self._container: str | None = None
         self._process: RunnerProcess | None = None
@@ -175,6 +280,29 @@ class DockerSandbox:
                 stderr=(result.stderr or "") if image is not None else "",
             )
 
+    def _disk_error(self) -> SandboxDiskLimit:
+        return SandboxDiskLimit(
+            f"The sandbox used more than {self.settings.sandbox_disk_limit_mb} MB of disk "
+            "and was stopped."
+        )
+
+    def _disk_stop(self) -> None:
+        """Runs on the watcher thread. The flag is set before the kill, so a step that sees
+        the container die also sees the reason."""
+        self._disk_stopped = True
+        self._kill_container()
+
+    def _raise_if_disk_stopped(self) -> None:
+        if self._disk_stopped:
+            raise self._disk_error()
+
+    def _proxy_env(self, *, npm: bool = False) -> list[str]:
+        url = f"http://{PROXY_ALIAS}:{PROXY_PORT}"
+        names = ["HTTPS_PROXY", "HTTP_PROXY"]
+        if npm:
+            names += ["npm_config_https_proxy", "npm_config_proxy"]
+        return [arg for name in names for arg in ("-e", f"{name}={url}")]
+
     def _install(self, args: list[str]) -> bool:
         try:
             result = self._commands.run(args, timeout=self._time_left(300))
@@ -182,7 +310,94 @@ class DockerSandbox:
             if self._deadline_passed():
                 raise SandboxTimeLimit("Whole-check timeout exceeded") from None
             return False
+        # A disk stop kills the container, which would look like a failed install.
+        self._raise_if_disk_stopped()
         return result.returncode == 0
+
+    def _proxy_run_args(self, proxy: str) -> list[str]:
+        # Starts on the default bridge, the only container with a route out. It joins the
+        # internal network afterwards, so the sandbox never gets a bridge of its own.
+        hosts = ",".join(allowed_install_hosts(self.settings))
+        return [
+            "docker",
+            "run",
+            "-d",
+            "--rm",
+            "--name",
+            proxy,
+            "--network",
+            "bridge",
+            "--user",
+            "10001:10001",
+            "--read-only",
+            "--cap-drop",
+            "ALL",
+            "--security-opt",
+            "no-new-privileges",
+            "--memory",
+            "256m",
+            "--memory-swap",
+            "256m",
+            "--cpus",
+            "1",
+            "--pids-limit",
+            "128",
+            "--pull",
+            "never",
+            "--label",
+            "worksfr=1",
+            "-e",
+            f"EGRESS_ALLOWED_SUFFIXES={hosts}",
+            "--mount",
+            f"type=bind,source={EGRESS_SCRIPT},target={PROXY_SCRIPT},readonly",
+            "--",
+            self.settings.sandbox_image,
+            "timeout",
+            str(self.settings.check_timeout_seconds + PROXY_TIMEOUT_MARGIN_SECONDS),
+            "python",
+            PROXY_SCRIPT,
+        ]
+
+    def _start_egress(self, name: str) -> str:
+        """Create the internal network and the proxy, and wait until the proxy answers."""
+        image = self.settings.sandbox_image
+        # Names are recorded first so a half-made stack is still torn down.
+        network = self._network = f"{name}-net"
+        create = ["docker", "network", "create", "--internal", "--label", "worksfr=1", network]
+        self._require_success(self._run(create, timeout=15), "Network creation", image=image)
+        proxy = self._proxy = f"{name}-proxy"
+        self._require_success(
+            self._run(self._proxy_run_args(proxy), timeout=30), "Egress proxy startup", image=image
+        )
+        join = ["docker", "network", "connect", "--alias", PROXY_ALIAS, network, proxy]
+        self._require_success(self._run(join, timeout=15), "Egress proxy network join")
+        probe = f"import socket; socket.create_connection(('127.0.0.1', {PROXY_PORT}), 2).close()"
+        for attempt in range(READY_ATTEMPTS):
+            if not self._run(["docker", "exec", proxy, "python", "-c", probe], 5).returncode:
+                return network
+            if attempt + 1 < READY_ATTEMPTS:
+                _sleep(RETRY_SECONDS)
+        raise SandboxError("The egress proxy did not become ready")
+
+    def _teardown_egress(self) -> None:
+        """Proxy first, then the network. The sandbox must already be gone or disconnected."""
+        proxy, self._proxy = self._proxy, None
+        network, self._network = self._network, None
+        if proxy is not None:
+            try:
+                self._commands.run(["docker", "rm", "-f", proxy], timeout=10)
+            except Exception:
+                pass
+        if network is not None:
+            # A removed container can take a moment to detach, so retry a few times.
+            for attempt in range(NETWORK_RM_ATTEMPTS):
+                try:
+                    if not self._commands.run(["docker", "network", "rm", network], 10).returncode:
+                        return
+                except Exception:
+                    pass
+                if attempt + 1 < NETWORK_RM_ATTEMPTS:
+                    _sleep(RETRY_SECONDS)
 
     def _failed_installs(self, command: list[str], packages: list[str]) -> list[str]:
         if not packages or self._install([*command, *packages]):
@@ -199,6 +414,13 @@ class DockerSandbox:
             by_index.setdefault(index, []).append(spec)
         failed = []
         for index, specs in by_index.items():
+            if index is not None and _index_host(index) is None:
+                # The proxy only tunnels HTTPS on 443, and no hole is opened for this index.
+                logger.warning("A package index is not https on port 443, so its packages fail.")
+                if baseline is not None:
+                    raise SandboxError("environment could not be reproduced: index unreachable")
+                failed.extend(specs)
+                continue
             pip = [*command]
             if index is not None:
                 pip.extend(["--index-url", index, "--extra-index-url", f"{PYPI_ORIGIN}/simple"])
@@ -224,7 +446,20 @@ class DockerSandbox:
         self, name: str, packages: list[str], baseline: Environment | None
     ) -> tuple[dict[str, str], list[str]]:
         command = ["docker", "exec", "-w", WORK_DIR, name]
-        install = [*command, "npm", "install", "--ignore-scripts", "--no-audit", "--no-fund"]
+        env = self._proxy_env(npm=True)
+        install = [
+            "docker",
+            "exec",
+            *env,
+            "-w",
+            WORK_DIR,
+            name,
+            "npm",
+            "install",
+            "--ignore-scripts",
+            "--no-audit",
+            "--no-fund",
+        ]
         if baseline is None:
             valid, failed = [], []
             for package in dict.fromkeys(packages):
@@ -279,6 +514,7 @@ class DockerSandbox:
             gpu_args = ["--gpus", f'"{gpus}"' if "," in gpus else gpus]
             image = self.settings.sandbox_gpu_image or image
         try:
+            network = self._start_egress(name)
             self._require_success(
                 self._run(
                     [
@@ -308,7 +544,7 @@ class DockerSandbox:
                         "--user",
                         "sandbox",
                         "--network",
-                        "bridge",
+                        network,
                         *gpu_args,
                         image,
                         "sleep",
@@ -318,8 +554,17 @@ class DockerSandbox:
                 "Container startup",
                 image=image,
             )
+            self._disk_stopped = False
+            self._watcher = DiskWatcher(
+                self._commands,
+                name,
+                self.settings.sandbox_disk_limit_mb,
+                self._disk_stop,
+                self._disk_poll_seconds,
+            )
+            self._watcher.start()
             baseline = self._initial_environment if self._pinned_restart else None
-            pip = ["docker", "exec", name, "pip", "install"]
+            pip = ["docker", "exec", *self._proxy_env(), name, "pip", "install"]
             if baseline is not None:
                 requested = [p for p in baseline.versions if p not in baseline.failed_packages]
                 self._python_installs(pip, requested, baseline)
@@ -338,8 +583,9 @@ class DockerSandbox:
             ):
                 raise SandboxError("Invalid installed-version metadata")
             npm_versions, failed_npm = self._prepare_npm(name, self._npm_packages, baseline)
-            disconnected = self._run(["docker", "network", "disconnect", "bridge", name])
+            disconnected = self._run(["docker", "network", "disconnect", network, name])
             self._require_success(disconnected, "Network disconnect")
+            self._teardown_egress()
             self._process = self._commands.popen(
                 [
                     "docker",
@@ -389,6 +635,10 @@ class DockerSandbox:
             return environment
         except Exception as exc:
             self.close()
+            if isinstance(exc, SandboxDiskLimit):
+                raise SandboxError(
+                    "Disk limit passed during install", user_message=str(exc)
+                ) from None
             if isinstance(exc, SandboxError):
                 if exc.user_message is None:
                     exc.user_message = _STARTUP_FAILURE
@@ -443,8 +693,11 @@ class DockerSandbox:
         try:
             line = replies.get(timeout=timeout)
         except queue.Empty:
+            self._raise_if_disk_stopped()
             self._kill_container()
             raise StepTimeoutError("Sandbox runner exceeded the step timeout") from None
+        if isinstance(line, Exception) or not line:
+            self._raise_if_disk_stopped()
         if isinstance(line, Exception):
             raise SandboxError(f"Runner communication failed: {type(line).__name__}") from None
         if not line:
@@ -463,6 +716,7 @@ class DockerSandbox:
 
     def _request(self, request: dict[str, str], schema: type[Result]) -> Result:
         if not self._usable:
+            self._raise_if_disk_stopped()
             raise SandboxError("Runner is not ready; start or restart the sandbox")
         try:
             request = {**request, "nonce": token_hex(16)}
@@ -536,6 +790,9 @@ class DockerSandbox:
         self._usable = False
         self._replies = None
         self._thread_leavers = []
+        watcher, self._watcher = self._watcher, None
+        if watcher is not None:
+            watcher.stop()
         process, self._process = self._process, None
         name, self._container = self._container, None
         if process is not None:
@@ -555,6 +812,7 @@ class DockerSandbox:
                 self._commands.run(["docker", "rm", "-f", name], timeout=10)
             except Exception:
                 pass
+        self._teardown_egress()
 
     def __enter__(self) -> Self:
         return self
