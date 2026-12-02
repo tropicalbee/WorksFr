@@ -72,13 +72,13 @@ _CPP_MARKERS = re.compile(
 _JS_MARKERS = re.compile(
     r"\brequire\s*\(|^[ \t]*import\b[^\n]*?\bfrom\s*['\"]|^[ \t]*import\s*['\"]"
     r"|\bconsole\.\w+\s*\(|\bmodule\.exports\b"
-    r"|^[ \t]*export\s+(?:default|const|function|async)\b|\bfunction\s*\w*\s*\("
+    r"|^[ \t]*export\s+(?:default|const|function|async)\b|\bfunction\b[ \t]*+\w*[ \t]*\("
     r"|^(?:const|let|var)[ \t]+[\w$]+[ \t]*=",
     re.M,
 )
 _JS_BINDING = re.compile(r"\b(?:const|let)\b")
 C_LIKE_COMMENTS_AND_STRINGS = re.compile(
-    r"//[^\n]*|/\*[\s\S]*?\*/"
+    r"//[^\n]*|/\*[\s\S]*?(?:\*/|\Z)"
     r"""|"(?:\\[\s\S]|[^"\\\n])*"|'(?:\\[\s\S]|[^'\\\n])*'|`(?:\\[\s\S]|[^`\\])*`"""
 )
 _JSX_TAG_NAME = r"[A-Za-z_$][\w$.:-]*"
@@ -269,6 +269,8 @@ def _classify_python_text(text: str, without_output: str | None) -> tuple[StepKi
 
 def classify(text: str, hint: str | None, without_output: str | None = None) -> Block:
     """Classify normalized text. Returns a Block with idx 0; callers renumber."""
+    if len(text) > 65536:
+        return Block(idx=0, kind=StepKind.OTHER, code=text)
     kind, runnable = _classify(text, hint, without_output)
     shown = None
     if kind in (StepKind.PYTHON, StepKind.REPL, StepKind.OUTPUT) and hint not in OUTPUT_HINTS:

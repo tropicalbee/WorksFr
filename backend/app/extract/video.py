@@ -38,7 +38,7 @@ _SECRET_ASSIGNMENT = re.compile(
     r"(?P<prefix>\b[A-Za-z_]\w*(?:\.\w+)*"
     r"""(?:\[[ \t]*['"][^'"\r\n]+['"][ \t]*\])?"""
     r"(?:[ \t]*:[^=\r\n]+)?[ \t]*=[ \t]*)"
-    r"""(?P<quote>"{3}|'{3}|"|')(?P<value>(?:\\.|(?!(?P=quote)).)*)(?P=quote)""",
+    r"""(?P<quote>"{3}|'{3}|"|')(?P<value>(?:\\.|(?!(?P=quote))[^\\])*)(?P=quote)""",
     re.S,
 )
 _UNQUOTED_SECRET_ASSIGNMENT = re.compile(

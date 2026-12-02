@@ -91,7 +91,6 @@ GPU_MESSAGE_PATTERNS: tuple[str, ...] = (
     r"not compiled with cuda",
 )
 
-_QUOTED_PATH = re.compile(r": '(.*)'\s*$", re.DOTALL)
 _MODULE_NAME = re.compile(r"No module named ['\"]([^'\"]+)['\"]")
 _IMPORT_FROM = re.compile(r"cannot import name ['\"][^'\"]+['\"] from ['\"]([^'\"]+)['\"]")
 _NODE_MISSING_MODULE = re.compile(r"Cannot find (?:module|package) ['\"]([^'\"]+)['\"]")
@@ -122,10 +121,13 @@ def _matches(message: str, patterns: tuple[str, ...]) -> bool:
 
 def _is_relative_missing_file(message: str) -> bool:
     """True unless the message names an absolute path. No path in the message counts as relative."""
-    found = _QUOTED_PATH.search(message)
-    if found is None:
+    if len(message) > 4096:
         return True
-    path = found.group(1)
+    _, separator, path = message.partition(": '")
+    path = path.rstrip()
+    if not separator or not path.endswith("'"):
+        return True
+    path = path[:-1]
     return not (path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:[\\/]", path))
 
 
@@ -421,7 +423,7 @@ _IDENTIFIER = r"[A-Za-z_$][\w$]*"
 _JS_DECLARATION = re.compile(
     rf"(?<![\w$.])(?:const|let|var|function\s*\*?|class|enum|namespace)\s+({_IDENTIFIER})"
 )
-_JS_PATTERN_DECLARATION = re.compile(r"(?<![\w$.])(?:const|let|var)\s*([{\[][^;]*?[}\]])\s*=")
+_JS_PATTERN_DECLARATION = re.compile(r"(?<![\w$.])(?:const|let|var)\s*([{\[][^;]{0,200}?[}\]])\s*=")
 _JS_IMPORT = re.compile(r"(?<![\w$.])import\s+(?:type\s+)?([^;()]*?)\s+from\b")
 _JS_MISSING_NAME = re.compile(rf"({_IDENTIFIER}) is not defined")
 _C_KEYWORDS = frozenset(

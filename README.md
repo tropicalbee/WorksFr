@@ -205,7 +205,21 @@ For Claude Desktop and Cursor, add this to the client's MCP config:
 }
 ```
 
-Tools: `check_tutorial`, `check_code`, `get_report` and `recent_checks`. Try asking: "Check whether https://www.geeksforgeeks.org/python-pandas-dataframe-append/ still works." A check takes minutes.
+Tools: `start_check`, `check_tutorial`, `check_code`, `get_report` and `recent_checks`. Try asking: "Check whether https://www.geeksforgeeks.org/python-pandas-dataframe-append/ still works." A check takes minutes.
+
+- `check_tutorial` and `check_code` wait until the check ends. `check_code` takes a `language`: `auto`, `python`, `javascript`, `typescript`, `c` or `cpp`.
+- `start_check` returns the check id at once, for clients with short tool timeouts. Call `get_report` with that id. While the check runs, the report holds the steps finished so far and `poll_after_seconds`, which says when to ask again.
+- A step in the summary has its `label`, `reason`, `verdict` and `output`. It also carries `kind`, `output_check`, `video_time` and `video_seconds` for video steps, `low_confidence`, `read_agreement` and, for a Can't verify step, a `reason_code` such as `needs_api_key` or `needs_gpu`.
+- A fixed step carries the replacement, a unified `diff` against the tutorial's code, and `evidence`: the URLs that went into the repair prompt, at most 5.
+- A report carries `published`, `published_before` and `date_source` when the check has them.
+
+The MCP server can also run over HTTP instead of stdio:
+
+```powershell
+python -m app.mcp_server --http
+```
+
+It listens on `MCP_HTTP_HOST` (default `127.0.0.1`) and `MCP_HTTP_PORT` (default `8765`). `MCP_HTTP_TOKEN` sets a bearer token. The server refuses to start on any other host without one. Requests also get an Origin check, and on a loopback address a Host check too. Off loopback the server speaks plain HTTP, so put it behind HTTPS and use a long random token.
 
 ## Architecture
 

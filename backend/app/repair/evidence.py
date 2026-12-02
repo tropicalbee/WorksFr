@@ -44,13 +44,14 @@ NPM_ORIGIN = "https://registry.npmjs.org"
 EvidenceSource = Literal["error", "warning", "probe", "known_change", "changelog", "search"]
 
 _DIAGNOSTIC_PATH = re.compile(
-    r"""(?<![\w:/.'-])(?:[A-Za-z]:[\\/]|\\\\|/)(?:[^\s:'"<>()\[\]]*[\\/])*"""
+    r"""(?<![\w:/.'-])(?:[A-Za-z]:[\\/]|\\\\|/)(?:[^\s:'"<>()\[\]\\/]*[\\/])*"""
     r"""[^\s:'"<>()\[\]\\/]+"""
 )
 
 
 def clean_diagnostic(text: str) -> str:
     """Keep diagnostic locations readable while removing absolute directory prefixes."""
+    text = text[:4096]
     text = _DIAGNOSTIC_PATH.sub(lambda match: re.split(r"[\\/]", match.group())[-1], text)
     return redact_code(text)
 

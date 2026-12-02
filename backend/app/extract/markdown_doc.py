@@ -4,7 +4,7 @@ import re
 
 from app.extract.blocks import RawBlock
 
-_FENCE_OPEN = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})[ \t]*(?P<info>[^`]*?)[ \t]*$")
+_FENCE_OPEN = re.compile(r"^(?P<indent>[ \t]*)(?P<fence>`{3,}|~{3,})(?P<info>[^`]*)$")
 _ATX_HEADING = re.compile(r"^ {0,3}#{1,6}[ \t]+(.+?)(?:[ \t]+#+)?[ \t]*$")
 _LINK = re.compile(r"!?\[([^\]]*)\]\([^)]*\)")
 _MAX_CONTEXT_CHARS = 600
@@ -27,6 +27,9 @@ def parse_markdown(text: str) -> tuple[str | None, list[RawBlock]]:
     i = 0
     while i < len(lines):
         line = lines[i]
+        if len(line) > 2000:
+            i += 1
+            continue
         opening = _FENCE_OPEN.match(line)
         if opening:
             fence = opening.group("fence")

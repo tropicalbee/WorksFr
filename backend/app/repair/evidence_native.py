@@ -60,20 +60,22 @@ def diagnostic_items(result: ExecResult) -> list[EvidenceItem]:
     if result.error is None:
         return []
     error = result.error
-    first_line = clean_diagnostic(error.message)
-    trace = clean_diagnostic(error.traceback)[-1500:]
+    first_line = clean_diagnostic(error.message[:4096])
+    trace = clean_diagnostic(error.traceback[-4096:])[-1500:]
     content = f"{error.type}: {first_line}"
     if trace and trace != first_line:
         content += f"\n{trace}"
     return [
         EvidenceItem(
-            source="error", title=clean_diagnostic(f"{error.type} in the step"), content=content
+            source="error",
+            title=clean_diagnostic(f"{error.type[:4096]} in the step"[:4096]),
+            content=content,
         ),
         *(
             EvidenceItem(
                 source="warning",
-                title=clean_diagnostic(warning.category),
-                content=clean_diagnostic(warning.message),
+                title=clean_diagnostic(warning.category[:4096]),
+                content=clean_diagnostic(warning.message[:4096]),
             )
             for warning in result.warnings[:MAX_WARNINGS]
         ),
@@ -81,6 +83,7 @@ def diagnostic_items(result: ExecResult) -> list[EvidenceItem]:
 
 
 def _known_changes(text: str, lang: str) -> list[str]:
+    text = text[:4096]
     notes = []
     if (
         "implicit declaration of function 'gets'" in text
