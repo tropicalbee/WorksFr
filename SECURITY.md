@@ -8,7 +8,8 @@ Use GitHub's private vulnerability reporting on github.com/tropicalbee/WorksFr (
 
 - Tutorial code is untrusted. It runs only inside a Docker container, never in the backend process or on your host.
 - The container runs as a non-root user with dropped capabilities and no network while steps run.
-- Each container has limits on memory, CPU, processes and file size, and steps and whole checks have timeouts.
+- While libraries install, the container sits on an internal Docker network and reaches only the package hosts (PyPI and the npm registry, plus any hosts in `SANDBOX_PACKAGE_INDEXES`) through a small HTTPS-only proxy. The proxy and that network are removed before any tutorial code runs.
+- Each container has limits on memory, CPU, processes, file size and total disk (approximate: checked every few seconds), and steps and whole checks have timeouts.
 - URL fetches refuse private, loopback, link-local and other non-public addresses.
 - The backend is meant for local use.
 - The optional MCP HTTP transport (`python -m app.mcp_server --http`) listens on loopback by default. It refuses to start on another host without `MCP_HTTP_TOKEN`. It checks the bearer token, the Origin header and, on loopback, the Host header. Off loopback it is plain HTTP, so put it behind HTTPS and use a long random token.
