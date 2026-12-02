@@ -17,7 +17,7 @@ from app.packages import is_stdlib
 from app.packages import normalize as canonical_name
 
 _IMPORT_LINE = re.compile(
-    r"^\s*(?:from\s+([A-Za-z_][\w.]*)\s+import\s|import\s+([A-Za-z_][\w., ]*))", re.M
+    r"^[ \t]*(?:from\s+([A-Za-z_][\w.]*)\s+import\s|import\s+([A-Za-z_][\w., ]*))", re.M
 )
 
 _PIP_FLAGS_WITH_VALUE = {

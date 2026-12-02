@@ -50,7 +50,7 @@ _BOUND_CALL = re.compile(
 _STATIC_IMPORT = re.compile(rf"\bimport\s+([A-Za-z_$*{{][\w\s$*{{}},]*)\s+from\s*{_LITERAL}")
 _SPECIFIER = re.compile(rf"\b(?:from\s*|import\s*|(?:require|import)\s*\(\s*){_LITERAL}")
 _NON_CODE = re.compile(
-    r"""//[^\r\n]*|/\*[\s\S]*?\*/|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'"""
+    r"""//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|"(?:\\[\s\S]|[^"\\])*"|'(?:\\[\s\S]|[^'\\])*'"""
     r"""|\x60(?:\\[\s\S]|[^\x60\\])*\x60"""
 )
 _GITHUB = re.compile(

@@ -10,10 +10,6 @@ from app.models import InstallPin
 from app.packages import normalize
 
 _PACKAGE_NAME = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._-]*[A-Za-z0-9])?")
-_SATISFIED = re.compile(
-    r"Requirement already satisfied: (?P<name>[A-Za-z0-9][A-Za-z0-9._-]*)"
-    r" in \S.*[ \t]+\((?P<version>[^()\s]+)\)"
-)
 
 
 def _valid_version(version: str) -> bool:
@@ -25,13 +21,26 @@ def _valid_version(version: str) -> bool:
 
 
 def _output_versions(line: str) -> list[tuple[str, str]]:
-    satisfied = _SATISFIED.fullmatch(line)
-    if (
-        satisfied
-        and _PACKAGE_NAME.fullmatch(satisfied["name"])
-        and _valid_version(satisfied["version"])
-    ):
-        return [(normalize(satisfied["name"]), satisfied["version"])]
+    if len(line) > 4096:
+        return []
+    prefix = "Requirement already satisfied: "
+    if line.startswith(prefix):
+        name, separator, rest = line[len(prefix) :].partition(" in ")
+        location, opening, version = rest.rpartition("(")
+        version = version[:-1] if version.endswith(")") else ""
+        if (
+            separator
+            and opening
+            and location
+            and not location[0].isspace()
+            and location[-1] in " \t"
+            and _PACKAGE_NAME.fullmatch(name)
+            and version
+            and not any(c.isspace() or c in "()" for c in version)
+            and _valid_version(version)
+        ):
+            return [(normalize(name), version)]
+        return []
     if not line.startswith("Successfully installed "):
         return []
     items = line.removeprefix("Successfully installed ").split()
