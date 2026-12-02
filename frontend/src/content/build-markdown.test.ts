@@ -13,6 +13,22 @@ for (const name of readdirSync('public/showcase/checks')) copyFileSync(resolve('
 writeFileSync(resolve(dist, 'index.html'), '<html><head><title>Template</title></head><body><div id="root"></div></body></html>')
 const read = (name: string) => readFileSync(resolve(dist, name), 'utf8')
 
+describe('Render report rewrites', () => {
+  it('rewrites exactly the saved showcase IDs before the app fallback', () => {
+    const config = readFileSync(resolve('..', 'render.yaml'), 'utf8')
+    const index = JSON.parse(readFileSync(resolve('public/showcase/index.json'), 'utf8')) as { id: string }[]
+    const routes = [...config.matchAll(/- type: rewrite\s+source: ([^\r\n]+)\s+destination: ([^\r\n]+)/g)]
+    const checks = routes.filter(route => route[1].startsWith('/checks/'))
+    expect(checks.map(route => route[1]).sort()).toEqual(index.map(item => `/checks/${item.id}`).sort())
+    const fallback = routes.find(route => route[1] === '/*')
+    expect(fallback?.[2]).toBe('/index.html')
+    for (const route of checks) {
+      expect(route[2]).toBe(`${route[1]}/index.html`)
+      expect(route.index).toBeLessThan(fallback!.index!)
+    }
+  })
+})
+
 describe('site generation', () => {
   it('generates linked files, counts, metadata and responds to changed inputs', () => {
     generate({ dataDir: data, distDir: dist })
@@ -33,6 +49,12 @@ describe('site generation', () => {
     const titles = new Set<string>()
     for (const path of ['', 'try', 'privacy', 'security', 'terms', 'send', ...index.map((x: { id: string }) => `checks/${x.id}`)]) {
       const html = read(path ? `${path}/index.html` : 'index.html')
+      expect(html).toContain('<meta property="og:image" content="https://worksfr-showcase.onrender.com/og.png">')
+      expect(html).toContain('<meta property="og:image:width" content="1200">')
+      expect(html).toContain('<meta property="og:image:height" content="630">')
+      expect(html).toContain('<meta property="og:image:alt" content="WorksFr logo">')
+      expect(html).toContain('<meta name="twitter:image" content="https://worksfr-showcase.onrender.com/og.png">')
+      expect(html).toContain('<meta name="twitter:card" content="summary_large_image">')
       const title = html.match(/<title>(.*?)<\/title>/)?.[1]
       expect(title).toBeTruthy()
       expect(titles.has(title!)).toBe(false)
@@ -57,6 +79,9 @@ describe('site generation', () => {
     expect(read(`checks/${first}/index.html`)).not.toContain('<script>alert(1)</script>')
     expect(read(`checks/${first}/index.html`)).toContain('&lt;script&gt;')
     expect(read('llms.txt')).toContain('https://example.org/index.md')
+    expect(read('index.html')).toContain('<meta property="og:image" content="https://example.org/og.png">')
+    expect(read('index.html')).toContain('<meta name="twitter:image" content="https://example.org/og.png">')
+    for (const name of ['sitemap.xml', 'llms.txt']) expect(read(name)).not.toContain('google209bcbb2945dfe5e.html')
     expect(read('index.html').match(/<title>/g)).toHaveLength(1)
     expect(read('index.html').match(/name="description"/g)).toHaveLength(1)
     expect(read('index.html').match(/<noscript/g)).toHaveLength(1)
