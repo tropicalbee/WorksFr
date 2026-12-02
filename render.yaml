@@ -14,6 +14,12 @@ services:
       - path: /*
         name: Referrer-Policy
         value: strict-origin-when-cross-origin
+      - path: /*.md
+        name: Content-Type
+        value: text/markdown; charset=utf-8
+      - path: /llms*.txt
+        name: Content-Type
+        value: text/plain; charset=utf-8
     routes:
       - type: rewrite
         source: /*
