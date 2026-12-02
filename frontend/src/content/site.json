@@ -1,0 +1,9 @@
+{
+  "home": {"path":"/","title":"WorksFr — Tutorial check","description":"Check whether a coding tutorial still runs with today's libraries in a real sandbox."},
+  "try": {"path":"/try","title":"Run WorksFr yourself — WorksFr","description":"Set up WorksFr locally and check a tutorial or use the bookmarklet."},
+  "privacy": {"path":"/privacy","title":"Privacy — WorksFr","description":"Learn what stays on your machine and what WorksFr sends to other services."},
+  "security": {"path":"/security","title":"Security — WorksFr","description":"Learn how WorksFr sandboxes tutorial code and protects configured keys."},
+  "terms": {"path":"/terms","title":"Terms — WorksFr","description":"Read the terms for using WorksFr and interpreting its results."},
+  "send": {"path":"/send","title":"Send code — WorksFr","description":"Review code sent from a tutorial page to your local WorksFr instance."},
+  "check": {"path":"/checks","title":"Check report — WorksFr","description":"View a saved tutorial check and its step-by-step sandbox results."}
+}

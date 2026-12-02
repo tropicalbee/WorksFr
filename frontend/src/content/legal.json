@@ -1,0 +1,28 @@
+{
+  "privacy": [
+    {"tag":"showcase","text":"This site is a static showcase. It serves saved reports from real checks, runs no code and has no analytics or tracking."},
+    {"tag":"p","text":"When you run WorksFr yourself, it runs on your machine. Its authors receive nothing from it, and it has no analytics or tracking."},
+    {"tag":"h2","text":"What stays on your machine"},
+    {"tag":"p-code","text":"Checks, steps and events are stored in a local SQLite database. Secrets live only in ","code":"backend/.env","after":"."},
+    {"tag":"h2","text":"What leaves your machine"},
+    {"tag":"ul","items":["The tutorial URL is fetched directly from the site.","The failing code, the error and the evidence gathered for it go to the LLM providers you configure (NVIDIA, Groq or Gemini, whichever you set).","Package names go to PyPI and GitHub (release and changelog pages) to gather evidence for repairs.","Stack Overflow links are read through the Stack Exchange API.","The sandbox installs packages from PyPI before a run. The run itself has no network.","When a page has no code because JavaScript renders it, its URL goes to the page reader you configure (Firecrawl or Jina Reader).","From repair attempt 2, search queries go to Tavily, if you set a key.","YouTube links go to Gemini, which reads the public video, and to the YouTube Data API for the description, if you set a key."]}
+  ],
+  "security": [
+    {"tag":"h2","text":"The sandbox"},
+    {"tag":"p","text":"Tutorial code is untrusted. It runs only in a Docker container, never in the backend or on your machine."},
+    {"tag":"ul","items":["The container runs as a non-root user with all capabilities dropped.","The network is cut before any tutorial code runs.","Memory, CPU and process limits apply, and every step and every check has a timeout.","The container is removed when the check ends."]},
+    {"tag":"h2","text":"Keys"},
+    {"tag":"p","text":"Configured keys are redacted from error messages and from extracted code before they are stored or sent on."},
+    {"tag":"h2","text":"Reporting a problem"},
+    {"tag":"link","text":"Open an issue at ","href":"https://github.com/tropicalbee/WorksFr","label":"github.com/tropicalbee/WorksFr","after":"."}
+  ],
+  "terms": [
+    {"tag":"p","text":"WorksFr is a tool you run on your own machine. It is provided as is, with no warranty."},
+    {"tag":"h2","text":"What the results mean"},
+    {"tag":"p","text":"A result comes from a sandbox run against the library versions installed at the time of the check. It can change as libraries change."},
+    {"tag":"h2","text":"Your responsibilities"},
+    {"tag":"ul","items":["You are responsible for the API keys you configure and for following each provider's terms.","Do not use WorksFr on code or pages you have no right to access."]},
+    {"tag":"h2","text":"Tutorials"},
+    {"tag":"p","text":"Tutorials belong to their authors. WorksFr shows their code only to check it and does not republish it. WorksFr never logs in and never gets past paywalls."}
+  ]
+}

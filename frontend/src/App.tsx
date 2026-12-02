@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { BrowserRouter, Link, Route, Routes } from 'react-router'
 import { ScrollToTop } from '@/components/ScrollToTop'
+import { RouteTitle } from '@/components/RouteTitle'
 import { isShowcase } from '@/api/checkSource'
 import { Skeleton } from '@/components/ui/skeleton'
 import { createPagePreloader, sharePageImport } from '@/lib/preloadPages'
@@ -53,6 +54,7 @@ export default function App() {
   return (
     <BrowserRouter>
       <ScrollToTop />
+      <RouteTitle />
       {isShowcase && (
         <aside className="border-b border-border bg-card px-4 py-2 text-center text-sm">
           Showcase: saved reports from real checks.{' '}
