@@ -21,6 +21,23 @@ services:
         name: Content-Type
         value: text/plain; charset=utf-8
     routes:
+      # Render serves a folder's index.html only with a trailing slash, so each prerendered
+      # route is rewritten to its file before the app fallback below.
+      - type: rewrite
+        source: /try
+        destination: /try/index.html
+      - type: rewrite
+        source: /privacy
+        destination: /privacy/index.html
+      - type: rewrite
+        source: /security
+        destination: /security/index.html
+      - type: rewrite
+        source: /terms
+        destination: /terms/index.html
+      - type: rewrite
+        source: /checks/:id
+        destination: /checks/:id/index.html
       - type: rewrite
         source: /*
         destination: /index.html
