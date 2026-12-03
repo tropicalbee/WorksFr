@@ -1,4 +1,6 @@
+import asyncio
 import logging
+from unittest.mock import AsyncMock, Mock
 
 import pytest
 from starlette.testclient import TestClient
@@ -153,3 +155,53 @@ def test_mcp_main_http_uses_configured_binding(monkeypatch: pytest.MonkeyPatch) 
     monkeypatch.setattr("uvicorn.run", lambda app, **kwargs: calls.append(kwargs))
     assert mcp_server.main(["--http"]) == 0
     assert calls == [{"host": "192.0.2.5", "port": 8765}]
+
+
+@pytest.mark.parametrize("token", ["", TOKEN])
+@pytest.mark.parametrize("authorized", [False, True])
+def test_mcp_http_rejects_websockets_even_with_a_valid_token(token: str, authorized: bool) -> None:
+    app, receive, send = AsyncMock(), AsyncMock(), AsyncMock()
+    middleware = mcp_server.RequireMcpHttpAccess(
+        app, token=token, allowed_origins=[], allowed_hosts=None
+    )
+    headers = [(b"authorization", f"Bearer {TOKEN}".encode())] if authorized else []
+    asyncio.run(middleware({"type": "websocket", "headers": headers}, receive, send))
+    app.assert_not_awaited()
+    receive.assert_not_awaited()
+    send.assert_awaited_once_with({"type": "websocket.close", "code": 1008})
+
+
+def test_mcp_http_passes_lifespan_through() -> None:
+    app, receive, send = AsyncMock(), AsyncMock(), AsyncMock()
+    middleware = mcp_server.RequireMcpHttpAccess(
+        app, token=TOKEN, allowed_origins=[], allowed_hosts=None
+    )
+    scope = {"type": "lifespan"}
+    asyncio.run(middleware(scope, receive, send))
+    app.assert_awaited_once_with(scope, receive, send)
+
+
+def test_mcp_http_drops_unknown_scope_types() -> None:
+    app, receive, send = AsyncMock(), AsyncMock(), AsyncMock()
+    middleware = mcp_server.RequireMcpHttpAccess(
+        app, token=TOKEN, allowed_origins=[], allowed_hosts=None
+    )
+    asyncio.run(middleware({"type": "unknown"}, receive, send))
+    app.assert_not_awaited()
+    receive.assert_not_awaited()
+    send.assert_not_awaited()
+
+
+def test_mcp_main_preserves_unrelated_value_errors(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    error = ValueError("Invalid transport configuration")
+    monkeypatch.setattr(mcp_server, "get_settings", lambda: settings())
+    monkeypatch.setattr(mcp_server, "create_http_app", Mock(side_effect=error))
+    server = Mock()
+    monkeypatch.setattr("uvicorn.run", server)
+    with pytest.raises(ValueError) as raised:
+        mcp_server.main(["--http"])
+    assert raised.value is error
+    server.assert_not_called()
+    assert capsys.readouterr().err == ""
