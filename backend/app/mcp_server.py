@@ -323,6 +323,10 @@ class RequireMcpHttpAccess:
         )
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] not in ("http", "lifespan"):
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1008})
+            return
         if scope["type"] == "http":
             headers = scope.get("headers", [])
             if self._token:
@@ -356,12 +360,16 @@ class RequireMcpHttpAccess:
         await self.app(scope, receive, send)
 
 
+class MissingMcpHttpToken(ValueError):
+    """HTTP was bound off loopback without its required bearer token."""
+
+
 def create_http_app(settings: Settings) -> ASGIApp:
     host, port = settings.mcp_http_host, settings.mcp_http_port
     token = settings.mcp_http_token.get_secret_value()
     loopback = _http_loopback(host)
     if not loopback and not token:
-        raise ValueError("Set MCP_HTTP_TOKEN before starting HTTP on a non-loopback host.")
+        raise MissingMcpHttpToken("Set MCP_HTTP_TOKEN before starting HTTP on a non-loopback host.")
     allowed_origins = [f"http://127.0.0.1:{port}", f"http://localhost:{port}"]
     allowed_hosts = None
     security = None
@@ -396,7 +404,7 @@ def main(argv: list[str] | None = None) -> int:
     settings = get_settings()
     try:
         app = create_http_app(settings)
-    except ValueError:
+    except MissingMcpHttpToken:
         print("Set MCP_HTTP_TOKEN before starting HTTP on a non-loopback host.", file=sys.stderr)
         return 2
     uvicorn.run(app, host=settings.mcp_http_host, port=settings.mcp_http_port)
