@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from app.models import CheckReport, CheckStatus
+from scripts.build_case_studies import rebuild_case_studies
 
 OUTPUT_DIR = Path(__file__).resolve().parents[2] / "frontend" / "public" / "showcase"
 DEFAULT_API = "http://127.0.0.1:8000"
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     with httpx.Client(base_url=args.api, timeout=20) as client:
         export_reports(args.check_ids, client, OUTPUT_DIR)
+    rebuild_case_studies(OUTPUT_DIR / "case-studies.json")
     return 0
 
 
