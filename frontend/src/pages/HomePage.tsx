@@ -63,7 +63,6 @@ export default function HomePage() {
             <p className="lp-sub">Paste a link or upload a notebook. WorksFr runs each step in a sandbox with today's libraries.</p>
             <p className="lp-pitch">ChatGPT tells you what it thinks will work. WorksFr shows you what actually ran today.</p>
           </div>
-          <div className="lp-hero-visual lp-card lp-stage" data-in="true"><FixDiffVisual /></div>
           <div className="lp-hero-action">
             <CheckForm featured={caseStudies?.featured_examples} />
             {caseStudies && <CaseStudyStats data={caseStudies} />}
