@@ -5,6 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
+  --page-gutter: clamp(20px, 5vw, 32px);
   --bg: #08090a;
   --surface: #0f1011;
   --surface-code: #0b0c0d;

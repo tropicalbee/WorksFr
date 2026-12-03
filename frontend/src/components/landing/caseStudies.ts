@@ -26,7 +26,7 @@ export type CaseStudyData = {
   featured_examples?: FeaturedExample[]
   versions: { pandas: string }
   tutorials: TutorialCaseStudy[]
-  tutorial_totals: { count: number; sites: number; languages: number; library_breaks: number; fixed_steps: number }
+  tutorial_totals: { count: number; sites: number; languages: number; library_breaks: number; fixed_steps: number; cant_verify_steps: number }
   agent_test: {
     model: string
     snippets: number

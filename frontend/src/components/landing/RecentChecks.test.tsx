@@ -92,3 +92,23 @@ it('retries a failed load using the same loader', async () => {
   expect(load).toHaveBeenCalledTimes(2)
   expect(host.textContent).toContain('Saved tutorial')
 })
+
+it.each([1, 2])('explains %i partial fixes separately from unchecked steps', async count => {
+  load.mockResolvedValueOnce([{ ...check, score: {
+    works: 0, deprecated: 0, broken: count, fixed: 0, fixed_unverified: count,
+    cant_verify: 0, still_run: 0, checked: count, ratio: 0, output_compared: 0, output_differs: 0,
+  } }])
+  const host = mount()
+  await act(async () => {})
+  const note = host.querySelector('.lp-result-note')
+  expect(note?.textContent).toBe(`+${count} partial ${count === 1 ? 'fix' : 'fixes'}`)
+  expect(note?.getAttribute('title')).toBe('Ran past the broken line, then stopped at the API call: the sandbox has no key or network.')
+  const mobileTime = host.querySelector('.lp-result-meta .lp-recent-mobile-when time')
+  const desktopTime = host.querySelector('td.lp-recent-when time')
+  expect(mobileTime?.getAttribute('datetime')).toBe(check.created_at)
+  expect(mobileTime?.textContent).toBe(desktopTime?.textContent)
+  const mobileCounts = host.querySelector('.lp-recent-mobile-counts')!
+  expect(Array.from(mobileCounts.children).map(child => child.textContent)).toEqual([
+    `Broken ${count}`, `${count} partial ${count === 1 ? 'fix' : 'fixes'}`,
+  ])
+})

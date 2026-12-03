@@ -8,19 +8,19 @@ export function CaseStudyStats({ data }: { data: CaseStudyData }) {
 
   return (
     <div className="lp-case-stats">
-      <p className="lp-muted">Case study highlights</p>
-      <ul aria-label="Case study highlights">
+      <p className="lp-muted">What actually ran</p>
+      <ul aria-label="What actually ran">
         <li>
           <strong>{tutorialsBroken}</strong>
-          <span>hand-picked tutorials broke on today's libraries</span>
+          <span>tutorials broke on current libraries</span>
         </li>
         <li>
           <strong>{stepsFixed}</strong>
-          <span>broken steps got a fix that ran clean</span>
+          <span>fixes shown only after they ran clean</span>
         </li>
         <li>
           <strong>{snippetsUsingRemovedApis}</strong>
-          <span>AI-written snippets used code that no longer works</span>
+          <span>AI-written snippets were outdated</span>
         </li>
       </ul>
       {data.selection && <p className="lp-case-selection">{data.selection}</p>}

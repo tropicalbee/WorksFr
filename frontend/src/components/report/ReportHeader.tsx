@@ -18,8 +18,21 @@ export function ReportHeader({ report, blocks, sample = false }: ReportHeaderPro
   const counts = report.score ?? steps.reduce((counts, step) => {
     if (step.label) counts[step.label]++
     if (step.label === 'broken' && step.verdict === 'fixed') counts.fixed++
+    if (step.label === 'broken' && step.verdict === 'fixed_unverified') counts.fixed_unverified++
     return counts
-  }, { works: 0, deprecated: 0, broken: 0, cant_verify: 0, fixed: 0 })
+  }, { works: 0, deprecated: 0, broken: 0, cant_verify: 0, fixed: 0, fixed_unverified: 0 })
+  const repairs = [
+    (counts.fixed ?? 0) > 0 ? `${counts.fixed} ${counts.fixed === 1 ? 'replacement ran' : 'replacements ran'}` : '',
+    (counts.fixed_unverified ?? 0) > 0
+      ? `${counts.fixed_unverified} partial ${counts.fixed_unverified === 1 ? 'fix' : 'fixes'}: ran past the broken line, stopped at the API call`
+      : '',
+  ].filter(Boolean).join(' · ')
+  const mobileRepairs = [
+    (counts.fixed ?? 0) > 0 ? `${counts.fixed} ${counts.fixed === 1 ? 'replacement ran' : 'replacements ran'}` : '',
+    (counts.fixed_unverified ?? 0) > 0
+      ? `${counts.fixed_unverified} partial ${counts.fixed_unverified === 1 ? 'fix' : 'fixes'}: stopped at the API call`
+      : '',
+  ].filter(Boolean).join(' · ')
   const title = report.title || (report.status === 'failed' ? report.source : '') || 'Untitled tutorial'
   const sourceUrl = report.source_kind !== 'paste' && /^https?:\/\//i.test(report.source)
     ? report.source : null
@@ -66,16 +79,15 @@ export function ReportHeader({ report, blocks, sample = false }: ReportHeaderPro
           {outputCompared > 0 && <p className="metadata mt-2">{outputSummary}</p>}
           <ul className="count-row" aria-label="Step counts">
             {(['works', 'deprecated', 'broken', 'cant_verify'] as Label[]).map(label => (
-              <li key={label}>
+              <li key={label} data-zero={(counts[label] ?? 0) === 0}>
                 <StatusLabel status={label} count={counts[label] ?? 0} />
-                {label === 'broken' && (counts.fixed ?? 0) > 0 && (
-                  <span className="metadata">
-                    {counts.fixed} {counts.fixed === 1 ? 'replacement ran' : 'replacements ran'}
-                  </span>
-                )}
               </li>
             ))}
           </ul>
+          {repairs && <>
+            <p className="metadata report-repairs report-repairs-desktop">{repairs}</p>
+            <p className="metadata report-repairs report-repairs-mobile">{mobileRepairs}</p>
+          </>}
         </>
       )}
     </header>

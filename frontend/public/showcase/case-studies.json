@@ -285,7 +285,7 @@
       "c8ab6aec8cfe4f34812f1ea9dc6f2428"
     ]
   },
-  "selection": "Hand-picked: about half chosen because they use APIs known to have changed, half because they looked current. 8 of 12 are pandas. This shows what WorksFr finds, not how often tutorials break.",
+  "selection": "We picked these by hand: about half for APIs known to have changed, half because they looked current. 8 of 12 are pandas, so this shows what WorksFr finds, not how often tutorials break.",
   "featured_examples": [
     {
       "check_id": "154f8713010747368a674e004bb69d88",

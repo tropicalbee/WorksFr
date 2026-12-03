@@ -19,6 +19,7 @@ import type { CaseStudyData } from '@/components/landing/caseStudies'
 import { DotPattern } from '@/components/ui/dot-pattern'
 import { GridPattern } from '@/components/ui/grid-pattern'
 import { ShineBorder } from '@/components/ui/shine-border'
+import { checkCache } from '@/lib/checkCache'
 import '@/components/landing/landing.css'
 
 const HEADLINE_LEAD = 'Check whether a coding tutorial'
@@ -31,7 +32,7 @@ const HEADLINE_TAILS = [
 
 export default function HomePage() {
   const { hash, state, key } = useLocation()
-  const [caseStudies, setCaseStudies] = useState<CaseStudyData | null>(null)
+  const [caseStudies, setCaseStudies] = useState<CaseStudyData | null>(() => checkCache.caseStudies)
   const [caseError, setCaseError] = useState(false)
   const scrollTarget = hash === '#case-studies' && !caseStudies ? '' : hash
 

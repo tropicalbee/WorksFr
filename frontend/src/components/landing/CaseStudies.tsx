@@ -8,17 +8,18 @@ const REACH_LABEL = 'Reach (as the page shows it)'
 
 function TutorialRow({ tutorial }: { tutorial: TutorialCaseStudy }) {
   return (
-    <tr className="lp-result-row" role="row">
+    <tr className="lp-result-row" role="row" aria-label={`${tutorial.title}: ${tutorial.site}, ${tutorial.language}`}>
       <th className="lp-result-title" scope="row" role="rowheader">
         <div className="lp-case-tutorial">
           {tutorial.broken > 0
             ? <X className="lp-mark-broken lp-title-mark" aria-hidden="true" />
             : <span className="lp-mark-dot lp-mark-works lp-title-mark" aria-hidden="true" />}
-          <Link className="lp-case-link" to={`/checks/${encodeURIComponent(tutorial.check_id)}`}>{tutorial.title}</Link>{' '}
-          <a className="lp-case-source" href={tutorial.url} target="_blank" rel="noopener noreferrer"
-            aria-label={`Open original tutorial: ${tutorial.title} (opens in a new tab)`}>
-            <ExternalLink size={12} aria-hidden="true" />
-          </a>
+          <Link className="lp-case-link" to={`/checks/${encodeURIComponent(tutorial.check_id)}`}>{tutorial.title}</Link><span className="lp-case-source-wrap">{'\u00a0'}
+            <a className="lp-case-source" href={tutorial.url} target="_blank" rel="noopener noreferrer"
+              aria-label={`Open original tutorial: ${tutorial.title} (opens in a new tab)`}>
+              <ExternalLink size={12} aria-hidden="true" />
+            </a>
+          </span>
         </div>
         <span className="lp-result-meta">
           {tutorial.site} · {tutorial.language}{tutorial.hit_time_limit && ' · hit the 15-minute limit'}
@@ -36,10 +37,24 @@ function TutorialRow({ tutorial }: { tutorial: TutorialCaseStudy }) {
         <span className="lp-result-mobile-label" aria-hidden="true">Fixed</span>
         <span data-zero={tutorial.fixed === 0}>{formatCheckCount(tutorial.fixed)}</span>
         {tutorial.fixed_unverified > 0 && (
-          <span className="lp-result-note" title={`${tutorial.unverified_reason || 'Replacement'} unverified`}>
-            +{tutorial.fixed_unverified} unverified
+          <span className="lp-result-note" title={tutorial.unverified_reason
+            ? `Ran past the broken line, then stopped: ${tutorial.unverified_reason}.`
+            : 'Ran past the broken line, then stopped at the API call: the sandbox has no key or network.'}>
+            +{tutorial.fixed_unverified} partial {tutorial.fixed_unverified === 1 ? 'fix' : 'fixes'}
           </span>
         )}
+      </td>
+      <td className="hidden lp-case-mobile-counts" role="cell">
+        {([
+          ['broken', tutorial.broken, 'broken'],
+          ['fixed', tutorial.fixed, 'fixed'],
+          ['partial', tutorial.fixed_unverified, 'partial'],
+        ] as const).filter(([, count]) => count > 0).map(([status, count, label]) => (
+          <span className="lp-case-mobile-count" key={status} aria-label={status === 'partial' ? `${count} partial ${count === 1 ? 'fix' : 'fixes'}` : undefined}>
+            <i className="lp-case-mobile-dot" data-status={status} aria-hidden="true" />
+            <span><b>{count}</b> {label}</span>
+          </span>
+        ))}
       </td>
       <td className="lp-result-count" role="cell">
         <span className="lp-result-mobile-label" aria-hidden="true">Can't verify</span>
@@ -77,7 +92,7 @@ function SetupLine({ line }: { line: string }) {
 }
 
 export function CaseStudies({ data }: { data: CaseStudyData }) {
-  const { count, sites, languages } = data.tutorial_totals
+  const { count, cant_verify_steps } = data.tutorial_totals
   const { agent_test: snippets, mcp_agent: agent } = data
   const minutes = Math.round(agent.seconds / 60)
   const [firstReplacement, secondReplacement] = agent.replacement_check_ids ?? []
@@ -85,11 +100,10 @@ export function CaseStudies({ data }: { data: CaseStudyData }) {
   return (
     <section className="lp-evidence-section" id="case-studies" aria-labelledby="case-studies-heading">
       <h2 id="case-studies-heading">Case studies</h2>
-      <p className="lp-case-lede">
-        We ran {count} tutorials from {sites} sources in {languages} languages, as written. A fix counts only when
-        its replacement ran in the sandbox without an error; its output was not compared with the tutorial's. Steps
-        that need a file, the network or a real API key are Can't verify, not guessed.
-      </p>
+      <div className="lp-case-lede">
+        <p>An AI answers from memory. We ran {count} real tutorials step by step on today's libraries and show what happened.</p>
+        <p className="lp-case-reach-note">{cant_verify_steps} steps could not be checked, so they are marked Can't verify with the reason, never guessed.</p>
+      </div>
       <table className="lp-results-table lp-case-table" role="table" aria-label="Tutorial check results">
         <colgroup>
           <col className="lp-case-title-column" />

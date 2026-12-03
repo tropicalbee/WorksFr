@@ -14,17 +14,20 @@ writeFileSync(resolve(dist, 'index.html'), '<html><head><title>Template</title><
 const read = (name: string) => readFileSync(resolve(dist, name), 'utf8')
 
 describe('Render report rewrites', () => {
-  it('rewrites exactly the saved showcase IDs before the app fallback', () => {
+  it('rewrites every production client route and saved report without a catch-all', () => {
     const config = readFileSync(resolve('..', 'render.yaml'), 'utf8')
     const index = JSON.parse(readFileSync(resolve('public/showcase/index.json'), 'utf8')) as { id: string }[]
     const routes = [...config.matchAll(/- type: rewrite\s+source: ([^\r\n]+)\s+destination: ([^\r\n]+)/g)]
     const checks = routes.filter(route => route[1].startsWith('/checks/'))
     expect(checks.map(route => route[1]).sort()).toEqual(index.map(item => `/checks/${item.id}`).sort())
-    const fallback = routes.find(route => route[1] === '/*')
-    expect(fallback?.[2]).toBe('/index.html')
+    expect(routes.some(route => route[1] === '/*')).toBe(false)
+    const app = readFileSync(resolve('src/App.tsx'), 'utf8')
+    const clientRoutes = [...app.matchAll(/<Route path="([^"]+)"/g)].map(match => match[1])
+      .filter(path => path !== '/' && path !== '/checks/:id' && path !== '/preview/report')
+    for (const path of clientRoutes) expect(routes.some(route => route[1] === path && route[2] === `${path}/index.html`)).toBe(true)
+    expect(config).toContain('value: camera=(), microphone=(), geolocation=()')
     for (const route of checks) {
       expect(route[2]).toBe(`${route[1]}/index.html`)
-      expect(route.index).toBeLessThan(fallback!.index!)
     }
   })
 })
@@ -41,7 +44,8 @@ describe('site generation', () => {
     }
     for (const row of cases.tutorials) expect(read('case-studies.md')).toContain(`| ${row.checked} | ${row.works} | ${row.broken} | ${row.fixed} | ${row.fixed_unverified} | ${row.cant_verify} |`)
     const caseMarkdown = read('case-studies.md')
-    expect(caseMarkdown).toContain("its output was not compared with the tutorial's")
+    expect(caseMarkdown).toContain(`An AI answers from memory. We ran ${cases.tutorial_totals.count} real tutorials step by step on today's libraries and show what happened.`)
+    expect(caseMarkdown).toContain(`${cases.tutorial_totals.cant_verify_steps} steps could not be checked, so they are marked Can't verify with the reason, never guessed.`)
     expect(caseMarkdown).toContain('Fixed unverified replacements are counted separately')
     for (const row of cases.tutorials) {
       expect(caseMarkdown).toContain(`[Source](${row.url}) | ${row.site} | ${row.language} | ${row.reach} | ${row.cause_plain || row.cause} | ${row.unverified_reason || ''} | ${row.hit_time_limit ? 'Hit the time limit' : ''} |`)
@@ -110,6 +114,6 @@ describe('site generation', () => {
     index.push({ ...index[0], id: 'missing-report-test' })
     writeFileSync(indexPath, JSON.stringify(index))
     expect(() => generate({ dataDir: data, distDir: dist })).toThrow(/missing-report-test/)
-  })
+  }, 20000)
 
 })

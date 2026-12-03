@@ -5,8 +5,9 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/build-markdown.mjs",
-    "build:showcase": "tsc -b && node --input-type=module -e \"process.env.VITE_SHOWCASE = '1'; const { build } = await import('vite'); await build({ configLoader: 'runner' })\" && node scripts/build-markdown.mjs --showcase",
+    "build": "tsc -b && vite build && node scripts/build-markdown.mjs && node scripts/prerender-home.mjs",
+    "build:showcase": "tsc -b && node --input-type=module -e \"process.env.VITE_SHOWCASE = '1'; const { build } = await import('vite'); await build({ configLoader: 'runner' })\" && node scripts/build-markdown.mjs --showcase && node scripts/prerender-home.mjs --showcase",
+    "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
     "gen:api": "openapi-typescript http://127.0.0.1:8000/openapi.json -o src/api/schema.d.ts"

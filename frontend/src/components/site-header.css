@@ -1,10 +1,8 @@
 /* Sticky site header. The header spans the full width; its inner row is centred to match the page below. */
 .site-header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid transparent; background: transparent; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
 .site-header[data-scrolled='true'] { background: var(--bg); border-bottom-color: var(--border); }
-.site-header-inner { display: flex; align-items: center; gap: 28px; height: 64px; margin: 0 auto; width: min(1240px, calc(100% - 64px)); }
-.site-header[data-width='report'] .site-header-inner { width: min(1080px, calc(100% - 96px)); }
-@media (max-width: 900px) { .site-header-inner { width: calc(100% - 32px); } }
-@media (max-width: 1023px) { .site-header[data-width='report'] .site-header-inner { width: calc(100% - 48px); } }
+.site-header-inner { display: flex; align-items: center; gap: 28px; height: 64px; margin: 0 auto; width: min(1240px, calc(100% - 2 * var(--page-gutter))); }
+.site-header[data-width='report'] .site-header-inner { width: min(1080px, calc(100% - 2 * var(--page-gutter))); }
 .site-header .wordmark { margin-right: -8px; }
 .site-header-links { display: flex; align-items: center; gap: 16px; }
 .site-header-links::before { content: ''; flex-shrink: 0; width: 1px; height: 16px; margin-right: 4px; background: var(--border); }

@@ -12,7 +12,7 @@ h4 { color: var(--text-2); font-size: 13px; font-weight: 500; }
 code, pre, .step-kind, .version-list, .api-chips { font-family: 'JetBrains Mono Variable', monospace; font-size: 13px; line-height: 1.65; }
 pre { margin: 0; }
 .metadata { color: var(--text-3); font-size: 13px; }
-.report-page { width: min(1080px, calc(100% - 96px)); margin: 0 auto; }
+.report-page { width: min(1080px, calc(100% - 2 * var(--page-gutter))); margin: 0 auto; }
 .masthead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; padding: 24px 0; border-bottom: 1px solid var(--border); }
 .wordmark { font-size: 19px; font-weight: 650; letter-spacing: -.04em; color: var(--text); }
 .wordmark-period { color: var(--text-3); }
@@ -24,6 +24,8 @@ pre { margin: 0; }
 .report-facts { margin-top: 32px; }
 .count-row { display: flex; flex-wrap: wrap; gap: 14px 24px; padding: 0; margin: 18px 0 0; list-style: none; font-size: 13px; }
 .count-row li { display: flex; flex-direction: column; gap: 4px; }
+.report-repairs { margin-top: 8px; }
+.report-repairs-mobile { display: none; }
 .status { display: inline-flex; align-items: center; gap: 7px; line-height: 1.5; font-size: 13px; }
 .status-works { color: var(--works); }
 .status-deprecated { color: var(--deprecated); }
@@ -138,7 +140,6 @@ footer { margin: 64px 0 0 208px; border-top: 1px solid var(--border); padding: 2
 @media (max-width: 1023px) {
   .desktop-navigation { display: none; }
   .mobile-menu-trigger { display: inline-flex; }
-  .report-page { width: calc(100% - 48px); }
   .report-header { margin-left: 0; padding-top: 48px; }
   .step-entry { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .step-meta { position: static; flex-direction: row; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 0; }
@@ -160,3 +161,13 @@ footer { margin: 64px 0 0 208px; border-top: 1px solid var(--border); padding: 2
 
 .code-scroll-hint { position: relative; min-width: 0; }
 .code-scroll-hint::after { content: ""; position: absolute; inset: 0 0 0 auto; width: 24px; pointer-events: none; background: linear-gradient(to right, transparent, var(--surface-code)); border-radius: 0 8px 8px 0; }
+
+@media (width <= 760px) {
+  .count-row li[data-zero='true'] { display: none; }
+  .count-row li { flex-basis: auto; }
+  .report-repairs-desktop { display: none; }
+  .report-repairs-mobile { display: block; }
+  .code-panel .line-number { width: 28px; padding-right: 8px; }
+  .diff-line .line-number { width: 22px; padding-right: 5px; }
+  .diff-line > .line-number:nth-child(2) { display: none; }
+}

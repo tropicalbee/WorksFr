@@ -47,11 +47,11 @@ Paste a link or upload a notebook. WorksFr runs each step in a sandbox with toda
 
 Labels: Works, Deprecated, Broken, Can't verify.
 
-## Case study highlights
+## What actually ran
 
-- ${totals.library_breaks} of ${totals.count} hand-picked tutorials broke on today's libraries.
-- ${totals.fixed_steps} broken steps got a fix that ran clean.
-- ${agent.broke + agent.hidden_removed_api} of ${agent.snippets} AI-written snippets used code that no longer works.
+- ${totals.library_breaks} of ${totals.count} tutorials broke on current libraries.
+- ${totals.fixed_steps} fixes shown only after they ran clean.
+- ${agent.broke + agent.hidden_removed_api} of ${agent.snippets} AI-written snippets were outdated.
 
 ${cases.selection}
 
@@ -212,7 +212,9 @@ ${cases.selection}
 
 ${cases.reach_note}
 
-A fix counts only when its replacement ran in the sandbox without an error; its output was not compared with the tutorial's. Fixed unverified replacements are counted separately. Steps needing a file, the network or a real API key are Can't verify.
+An AI answers from memory. We ran ${cases.tutorial_totals.count} real tutorials step by step on today's libraries and show what happened.
+
+${cases.tutorial_totals.cant_verify_steps} steps could not be checked, so they are marked Can't verify with the reason, never guessed. Fixed unverified replacements are counted separately.
 
 | Tutorial | Checked | Works | Broken | Fixed | Fixed unverified | Can't verify | Source | Site | Language | Reach | What broke | Unverified reason | Time limit |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- | --- | --- | --- | --- |
@@ -266,12 +268,15 @@ ${rows}`)
     .replace(/\s*<!-- site-meta-start -->[\s\S]*?<!-- site-meta-end -->/g, '')
     .replace(/\s*<title>[\s\S]*?<\/title>/, '')
     .replace(/<noscript data-site-summary>[\s\S]*?<\/noscript>/g, '')
-  for (const route of routes) {
+  // /send is a local-only client route, but its shell must still resolve on the showcase.
+  const htmlRoutes = [...routes, ...(showcase ? [site.send] : [])]
+  for (const route of htmlRoutes) {
     const tags = htmlHead(route, host)
     const summary = `<div id="root"></div><noscript data-site-summary><h1>${esc(route.title)}</h1><p>${esc(route.description)}</p></noscript>`
     const html = template.replace('</head>', `${tags}\n</head>`)
       .replace('<div id="root"></div>', summary)
     write(route.path === '/' ? 'index.html' : `${route.path.slice(1)}/index.html`, html)
   }
+  write('404.html', '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Page not found — WorksFr</title></head><body><main><h1>Page not found</h1><p>This address does not exist.</p><a href="/">Go home</a></main></body></html>\n')
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) generate({ showcase: process.argv.includes('--showcase') })

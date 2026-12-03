@@ -6,6 +6,9 @@ services:
     staticPublishPath: frontend/dist
     headers:
       - path: /*
+        name: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=()
+      - path: /*
         name: Content-Security-Policy
         value: default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self' data:; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
       - path: /*
@@ -22,7 +25,7 @@ services:
         value: text/plain; charset=utf-8
     routes:
       # Render serves a folder's index.html only with a trailing slash, so each prerendered
-      # route is rewritten to its file before the app fallback below.
+      # route is rewritten to its file. Unmatched paths retain Render's real 404.
       - type: rewrite
         source: /try
         destination: /try/index.html
@@ -84,5 +87,5 @@ services:
         source: /checks/154f8713010747368a674e004bb69d88
         destination: /checks/154f8713010747368a674e004bb69d88/index.html
       - type: rewrite
-        source: /*
-        destination: /index.html
+        source: /send
+        destination: /send/index.html

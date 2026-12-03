@@ -1,11 +1,13 @@
 import type { RecentCheck } from '@/api/checkSource'
 import type { LiveCheck } from '@/live/reducer'
+import type { CaseStudyData } from '@/components/landing/caseStudies'
 
 export type RecentChecksSnapshot = { status: 'ready'; checks: RecentCheck[]; loadedAt: number }
 
 const REPORT_LIMIT = 20
 
 export const checkCache = {
+  caseStudies: null as CaseStudyData | null,
   recent: null as RecentChecksSnapshot | null,
   finished: new Map<string, LiveCheck>(),
 }

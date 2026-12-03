@@ -25,17 +25,28 @@ function RecentRow({ check, loadedAt }: { check: RecentCheck; loadedAt: number }
     <tr className="lp-result-row lp-recent-row" role="row">
       <th className="lp-result-title" scope="row" role="rowheader">
         <Link className="lp-recent-link" to={`/checks/${encodeURIComponent(check.id)}`}>{row.title}</Link>
-        <span className="lp-result-meta">{row.host}{row.status && ` · ${row.status}`}</span>
+        <span className="lp-result-meta">
+          {row.host}{row.status && ` · ${row.status}`}
+          {row.when && <span className="lp-recent-mobile-when"> · <time dateTime={check.created_at}>{row.when}</time></span>}
+        </span>
       </th>
       {counts.map(({ label, value, unverified }) => (
-        <td key={label} className="lp-result-count" role="cell">
+        <td key={label} className="lp-result-count lp-recent-desktop-count" role="cell">
           <span className="lp-result-mobile-label" aria-hidden="true">{label}</span>
           <span data-zero={value === '–'}>{value}</span>
           {!!unverified && (
-            <span className="lp-result-note" title="Replacement verification incomplete">+{unverified} unverified</span>
+            <span className="lp-result-note" title="Ran past the broken line, then stopped at the API call: the sandbox has no key or network.">+{unverified} partial {unverified === 1 ? 'fix' : 'fixes'}</span>
           )}
         </td>
       ))}
+      <td className="lp-recent-mobile-counts" colSpan={4} role="cell">
+        {counts.filter(({ value }) => value !== '–').map(({ label, value }) => (
+          <span key={label}>{label} {value}</span>
+        ))}
+        {row.unverified > 0 && <span title="Ran past the broken line, then stopped at the API call: the sandbox has no key or network.">
+          {row.unverified} partial {row.unverified === 1 ? 'fix' : 'fixes'}
+        </span>}
+      </td>
       <td className="lp-recent-when" role="cell">
         {row.when ? <time dateTime={check.created_at}>{row.when}</time> : '–'}
       </td>
