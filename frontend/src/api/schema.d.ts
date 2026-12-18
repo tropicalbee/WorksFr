@@ -154,7 +154,7 @@ export interface components {
          * CantVerifyCode
          * @enum {string}
          */
-        CantVerifyCode: "needs_api_key" | "needs_gpu" | "needs_network" | "needs_large_download" | "needs_input" | "needs_display" | "install_failed" | "package_too_large" | "depends_on_unverified_step" | "other";
+        CantVerifyCode: "needs_api_key" | "needs_gpu" | "needs_network" | "needs_large_download" | "needs_input" | "needs_data_file" | "needs_display" | "install_failed" | "package_too_large" | "depends_on_unverified_step" | "other";
         /** CheckCreated */
         CheckCreated: {
             /** Check Id */

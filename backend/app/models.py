@@ -53,6 +53,7 @@ class CantVerifyCode(StrEnum):
     NEEDS_NETWORK = "needs_network"
     NEEDS_LARGE_DOWNLOAD = "needs_large_download"
     NEEDS_INPUT = "needs_input"
+    NEEDS_DATA_FILE = "needs_data_file"
     NEEDS_DISPLAY = "needs_display"
     INSTALL_FAILED = "install_failed"
     PACKAGE_TOO_LARGE = "package_too_large"
