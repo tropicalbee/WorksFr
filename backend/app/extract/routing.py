@@ -10,8 +10,8 @@ RouteKind = Literal["github_readme", "stackoverflow", "notebook", "html", "video
 _RAW_HOST = "https://raw.githubusercontent.com"
 _GITHUB_HOSTS = {"github.com", "www.github.com"}
 _STACKOVERFLOW_HOSTS = {"stackoverflow.com", "www.stackoverflow.com"}
-_README_NAMES = ("README.md", "readme.md", "Readme.md")
-_MARKDOWN_SUFFIXES = (".md", ".markdown")
+_README_NAMES = ("README.md", "readme.md", "Readme.md", "README.rst", "readme.rst")
+_DOC_SUFFIXES = (".md", ".markdown", ".rst")
 _GITHUB_NON_REPO_OWNERS = {
     "features", "topics", "orgs", "marketplace", "settings", "sponsors", "about", "pricing",
     "explore", "login", "collections", "trending", "events", "notifications", "enterprise",
@@ -45,7 +45,7 @@ def _github_route(segments: list[str]) -> Route | None:
         ref, path = rest[1], "/".join(rest[2:])
         if path.lower().endswith(".ipynb"):
             return Route("notebook", (_raw_url(owner, repo, ref, path),))
-        if path.lower().endswith(_MARKDOWN_SUFFIXES):
+        if path.lower().endswith(_DOC_SUFFIXES):
             return Route("github_readme", (_raw_url(owner, repo, ref, path),))
         return None
     if rest[0] == "tree" and len(rest) >= 2:
@@ -114,7 +114,7 @@ def route_url(url: str) -> Route:
         if route is not None:
             return route
     elif host == "raw.githubusercontent.com":
-        if path.lower().endswith(_MARKDOWN_SUFFIXES):
+        if path.lower().endswith(_DOC_SUFFIXES):
             return Route("github_readme", (url,))
     if path.lower().endswith(".ipynb"):
         return Route("notebook", (url,))

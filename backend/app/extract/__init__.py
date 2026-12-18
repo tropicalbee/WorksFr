@@ -16,6 +16,7 @@ from app.extract.notebook import parse_notebook
 from app.extract.paste import PastedCode, extract_paste
 from app.extract.reader import read_page
 from app.extract.routing import Route, route_url
+from app.extract.rst_doc import parse_rst
 from app.extract.stackexchange import extract_stackoverflow
 from app.models import DateSource, Extraction, SourceFormat, SourceKind
 
@@ -76,13 +77,14 @@ def extract_url(url: str, client: httpx.Client, settings: Settings | None = None
             url, client, question_id=route.question_id, answer_id=route.answer_id
         )
 
-    _, content = _fetch(client, route.fetch_urls)
+    fetched_url, content = _fetch(client, route.fetch_urls)
 
     if route.kind == "notebook":
         return parse_notebook(url, content, source_kind=SourceKind.URL)
 
     if route.kind == "github_readme":
-        title, raws = parse_markdown(content.decode("utf-8", errors="replace"))
+        parse = parse_rst if fetched_url.lower().endswith(".rst") else parse_markdown
+        title, raws = parse(content.decode("utf-8", errors="replace"))
         blocks = build_blocks(raws)
         return Extraction(
             source_kind=SourceKind.URL,
