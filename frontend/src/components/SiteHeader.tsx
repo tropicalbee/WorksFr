@@ -25,10 +25,13 @@ export function SiteHeader({ nav: navProp, navLabel, width = 'landing' }: SiteHe
   const { pathname, hash } = useLocation()
   const navigate = useNavigate()
   const onHome = pathname === '/'
+  const evidencePath = isShowcase ? '/proof' : '/'
+  const onEvidence = pathname === evidencePath
+  // The showcase home is the story itself, so it has no "How it works" link.
   const links: SiteNavLink[] = navProp ?? [
-    { label: 'How it works', to: '/#how', current: onHome && hash === '#how' },
-    { label: 'Case studies', to: '/#case-studies', current: onHome && hash === '#case-studies' },
-    { label: 'Recent checks', to: '/#recent', current: onHome && hash === '#recent' },
+    ...(isShowcase ? [] : [{ label: 'How it works', to: '/#how', current: onHome && hash === '#how' }]),
+    { label: 'Case studies', to: `${evidencePath}#case-studies`, current: onEvidence && hash === '#case-studies' },
+    { label: 'Recent checks', to: `${evidencePath}#recent`, current: onEvidence && hash === '#recent' },
   ]
   const nav: SiteNavLink[] = onHome ? links : [{ label: 'Home', to: '/', icon: House }, ...links]
   const [open, setOpen] = useState(false)

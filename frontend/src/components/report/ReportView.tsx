@@ -3,6 +3,8 @@ import type { CheckReport, EventBlock } from '@/api/types'
 import { LandingFooter } from '@/components/landing/LandingFooter'
 import { SiteHeader } from '@/components/SiteHeader'
 import type { SiteHeaderProps } from '@/components/SiteHeader'
+import { isShowcase } from '@/api/checkSource'
+import { BackLink } from './BackLink'
 import { ReportHeader } from './ReportHeader'
 import { ReportEnvironment } from './ReportEnvironment'
 import { StepEntry } from './StepEntry'
@@ -42,6 +44,7 @@ export function ReportView({
     <>
     <SiteHeader nav={nav} navLabel={navLabel} width="report" />
     <main className="report-page">
+      {isShowcase && <BackLink />}
       <ReportHeader report={report} blocks={ordered} sample={sample} />
       {notice}
       {report.status === 'failed' && (

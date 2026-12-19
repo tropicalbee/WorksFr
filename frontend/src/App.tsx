@@ -12,12 +12,13 @@ import { createPagePreloader, sharePageImport } from '@/lib/preloadPages'
 import { useDelayedFlag } from '@/lib/useDelayedFlag'
 
 const pageImports = {
-  home: sharePageImport(() => import('./pages/HomePage')),
+  home: sharePageImport(() => import.meta.env.VITE_SHOWCASE === '1' ? import('./pages/ShowcaseHome') : import('./pages/HomePage')),
   check: sharePageImport(() => import('./pages/CheckPage')),
   terms: sharePageImport(() => import('./pages/TermsPage')),
   privacy: sharePageImport(() => import('./pages/PrivacyPage')),
   security: sharePageImport(() => import('./pages/SecurityPage')),
   try: sharePageImport(() => import('./pages/TryPage')),
+  proof: import.meta.env.VITE_SHOWCASE === '1' ? sharePageImport(() => import('./pages/ProofPage')) : null,
   send: import.meta.env.VITE_SHOWCASE === '1' ? null : sharePageImport(() => import('./pages/SendPage')),
   preview: import.meta.env.DEV ? sharePageImport(() => import('./preview/ReportPreview')) : null,
 }
@@ -28,6 +29,7 @@ const TermsPage = lazy(pageImports.terms)
 const PrivacyPage = lazy(pageImports.privacy)
 const SecurityPage = lazy(pageImports.security)
 const TryPage = lazy(pageImports.try)
+const ProofPage = pageImports.proof && lazy(pageImports.proof)
 const SendPage = pageImports.send && lazy(pageImports.send)
 const ReportPreview = pageImports.preview && lazy(pageImports.preview)
 
@@ -73,6 +75,7 @@ export default function App() {
           <Route path="/privacy" element={<PrivacyPage />} />
           <Route path="/security" element={<SecurityPage />} />
           <Route path="/try" element={<TryPage />} />
+          {ProofPage && <Route path="/proof" element={<ProofPage />} />}
           {SendPage && <Route path="/send" element={<SendPage />} />}
           {ReportPreview && <Route path="/preview/report" element={<ReportPreview />} />}
           <Route

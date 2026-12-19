@@ -20,7 +20,7 @@ export function LandingFooter() {
 
   return (
     <footer className="lp-foot">
-      <div className="lp-foot-grid">
+      <div className={isShowcase ? 'lp-foot-grid lp-foot-grid-compact' : 'lp-foot-grid'}>
         <div className="lp-foot-brand">
           <Link to="/" className="wordmark">WorksFr<span className="wordmark-period">.</span></Link>
           <p>Checks coding tutorials against today's libraries in a sandbox.</p>
@@ -28,20 +28,25 @@ export function LandingFooter() {
         <section aria-labelledby="foot-product">
           <h3 id="foot-product">Product</h3>
           <ul>
-            <li><Link to="/#how">How it works</Link></li>
-            <li><Link to="/#recent">Recent checks</Link></li>
+            {!isShowcase && <li><Link to="/#how">How it works</Link></li>}
+            <li><Link to={isShowcase ? '/proof#recent' : '/#recent'}>Recent checks</Link></li>
             <li>{isShowcase ? <Link to="/try">Check a tutorial</Link> : <Link to="/" onClick={startCheck}>Check a tutorial</Link>}</li>
             <li><a href={REPO_URL} target="_blank" rel="noopener noreferrer">Source on GitHub</a></li>
           </ul>
         </section>
-        <section aria-labelledby="foot-reads">
-          <h3 id="foot-reads">Reads</h3>
-          <ul>{READS.map(item => <li key={item}>{item}</li>)}</ul>
-        </section>
-        <section aria-labelledby="foot-safety">
-          <h3 id="foot-safety">Safety</h3>
-          <ul>{SAFETY.map(item => <li key={item}>{item}</li>)}</ul>
-        </section>
+        {/* On the showcase the reads and safety notes live in the questions on the home page. */}
+        {!isShowcase && (
+          <>
+          <section aria-labelledby="foot-reads">
+            <h3 id="foot-reads">Reads</h3>
+            <ul>{READS.map(item => <li key={item}>{item}</li>)}</ul>
+          </section>
+          <section aria-labelledby="foot-safety">
+            <h3 id="foot-safety">Safety</h3>
+            <ul>{SAFETY.map(item => <li key={item}>{item}</li>)}</ul>
+          </section>
+          </>
+        )}
         <section aria-labelledby="foot-legal">
           <h3 id="foot-legal">Legal</h3>
           <ul>

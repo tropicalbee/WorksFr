@@ -1,0 +1,138 @@
+/* One scroll scene: the camera pushes into the hero monitor, the screen becomes the page (the fix, then
+   the comparison), then pulls back onto the night desk. CSS scroll-driven animations only; the base CSS
+   is the finished still composition (phones get the card stack instead; reduced motion and browsers without scroll timelines keep this). */
+/* tokens: the site's own faces, named once */
+:root { --font-text: 'Inter Variable', sans-serif; --font-code: 'JetBrains Mono Variable', monospace; }
+
+/* ---------- still composition ---------- */
+.lp-story { position: relative; }
+.lp-panel { position: relative; background: var(--bg); }
+.lp-scr { position: relative; width: min(100% - 32px, 1240px); margin: 0 auto; aspect-ratio: 940 / 518; overflow: hidden; border-radius: 14px; background: var(--surface-code); border: 1px solid var(--border); container-type: inline-size; } /* taste-skill-ignore: the site's chosen hairline look */
+.lp-scr + .lp-scr { margin-top: 48px; }
+.lp-panel { padding: 72px 0 88px; }
+.lp-scr > .lp-sc, .lp-scr > .lp-cv { position: absolute; left: 0; top: 0; width: 940px; height: 518px; transform-origin: 0 0; transform: scale(calc(100cqw / 940px)); }
+.lp-scr .lp-sc-canvas { position: absolute; inset: 0; transform: none; }
+.lp-scr .lp-sc [data-from] { opacity: 1; transform: none; }
+.lp-scr .lp-sc { --strike: 1; }
+
+/* the comparison screen, in the report's own language */
+.lp-cv { display: flex; flex-direction: column; padding: 0 48px; font-family: var(--font-text); background: var(--bg); }
+.lp-cbar { display: flex; align-items: center; gap: 28px; height: 64px; border-bottom: 1px solid var(--border); color: var(--text-3); font-size: 15px; } /* taste-skill-ignore: report UI chrome */
+.lp-cbar b { color: var(--text); font-size: 19px; font-weight: 700; letter-spacing: -.02em; }
+.lp-cbar span:last-child { margin-left: auto; color: var(--text-4); }
+.lp-cgrid { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.lp-ccol { padding: 32px 32px 24px 0; display: flex; flex-direction: column; min-width: 0; }
+.lp-ccol + .lp-ccol { padding: 32px 0 24px 32px; border-left: 1px solid var(--border); }
+.lp-cwho { color: var(--text); font-size: 18px; font-weight: 600; }
+.lp-cwho span { display: block; margin-top: 4px; color: var(--text-3); font-size: 14px; font-weight: 400; }
+.lp-ccode { margin-top: 24px; color: var(--text-2); font: 15px/1.6 var(--font-code); /* taste-skill-ignore: literal code */ font-variant-ligatures: none; white-space: pre-wrap; overflow-wrap: anywhere; }
+.lp-ccode b { font-weight: inherit; padding: 0 1px; }
+.lp-bad .lp-ccode b { color: var(--text); text-decoration: underline 2px var(--text-3); text-underline-offset: 4px; }
+.lp-good .lp-ccode b { color: var(--ink); text-decoration: underline 2px var(--ink); text-underline-offset: 4px; }
+.lp-cres { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 14px; }
+.lp-cres svg { width: 15px; height: 15px; flex: none; }
+.lp-bad .lp-cres { color: var(--text-3); font-family: var(--font-code); } /* taste-skill-ignore: a literal error message */
+.lp-bad .lp-cres svg { color: var(--broken); }
+.lp-good .lp-cres { color: var(--ink); }
+.lp-shares { display: grid; gap: 14px; padding: 20px 0; border-top: 1px solid var(--border); } /* taste-skill-ignore: report UI chrome */
+.lp-share { display: grid; grid-template-columns: 168px minmax(0, 1fr) 64px; align-items: center; gap: 20px; }
+.lp-share span { color: var(--text-2); font-size: 15px; }
+.lp-share i { position: relative; display: block; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.lp-share i::after { content: ''; position: absolute; inset: 0; width: var(--v); border-radius: 3px; background: var(--text-3); }
+.lp-share.is-us i::after { background: var(--ink); }
+.lp-share b { color: var(--text-2); font-size: 26px; font-weight: 600; letter-spacing: -.03em; text-align: right; font-variant-numeric: tabular-nums; }
+.lp-share.is-us b { color: var(--text); }
+.lp-cfoot { display: flex; gap: 24px; align-items: center; height: 48px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 13px; }
+.lp-cfoot a { color: var(--text-2); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border-strong); }
+.lp-cfoot a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* ---------- the live scene: wide screens, motion allowed, browser supports scroll timelines ---------- */
+.lp-story.lp-story-live { height: 500svh; margin-top: calc(var(--hdr) * -1); view-timeline: --lp-story block; }
+.lp-story.lp-story-live > .lp-story-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
+.lp-story.lp-story-live .lp-hs, .lp-story.lp-story-live .lp-panel, .lp-story.lp-story-live .lp-night { position: absolute; inset: 0; }
+.lp-story.lp-story-live .lp-hs-frame, .lp-story.lp-story-live .lp-night .lp-he-frame {
+  position: absolute; left: 50%; margin: 0;
+  width: var(--fw); max-width: none; height: var(--fh); aspect-ratio: auto;
+  top: calc(var(--hdr) + (100svh - var(--hdr) - var(--fh)) / 2);
+}
+.lp-story.lp-story-live .lp-hs-frame { transform-origin: 50% 46.546%; animation: lp-st-cam linear both; animation-timeline: --lp-story; animation-range: contain 2% contain 24%; }
+.lp-story.lp-story-live .lp-hs-copy, .lp-story.lp-story-live .lp-hs-act { animation: lp-st-out linear both; animation-timeline: --lp-story; animation-range: contain 0% contain 6%; }
+.lp-story.lp-story-live .lp-panel { top: var(--hdr); padding: 0; opacity: 0;
+  animation: lp-st-hold linear both; animation-timeline: --lp-story; animation-range: contain 24% contain 26%; }
+/* a layer that is faded out is also hidden, so it never catches a click meant for the one below */
+@keyframes lp-st-hold { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+.lp-story.lp-story-live .lp-scr { position: absolute; left: 50%; top: 50%; width: 940px; height: 518px; margin: 0; aspect-ratio: auto; border-radius: 0; border: 0; background: var(--bg); transform: translate(-50%, -50%) scale(var(--k)); container-type: normal; }
+.lp-story.lp-story-live .lp-scr > .lp-sc, .lp-story.lp-story-live .lp-scr > .lp-cv { transform: none; }
+.lp-story.lp-story-live .lp-fix { animation: lp-st-leave linear both; animation-timeline: --lp-story; animation-range: contain 50% contain 53%; }
+.lp-story.lp-story-live .lp-cmp { animation: lp-st-cmp linear both; animation-timeline: --lp-story; animation-range: contain 53% contain 79%; }
+@keyframes lp-st-cmp { 0% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) translateY(40px) scale(var(--k)); } 11.5% { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(var(--k)); } 88.5% { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(var(--k)); } 100% { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) translateY(-40px) scale(var(--k)); } }
+/* the sharp end screen arrives, then shrinks onto the night monitor with the photo: shrinking a large layer stays sharp */
+.lp-story.lp-story-live .lp-end-layer { position: absolute; inset: 0; top: var(--hdr); pointer-events: none; }
+.lp-story.lp-story-live .lp-scr-end { animation: lp-st-arrive linear both, lp-st-land linear forwards; animation-timeline: --lp-story, --lp-story; animation-range: contain 79% contain 82%, contain 85% contain 100%; }
+.lp-story.lp-story-live .lp-fix .lp-rp-rm code::after { transition: none; animation: lp-st-strike linear both; animation-timeline: --lp-story; animation-range: contain 27% contain 31%; }
+.lp-story.lp-story-live .lp-fix [data-from="2"] { animation: lp-st-rise linear both; animation-timeline: --lp-story; animation-range: contain 31% contain 36%; }
+.lp-story.lp-story-live .lp-fix [data-from="3"] { animation: lp-st-rise linear both; animation-timeline: --lp-story; animation-range: contain 37% contain 42%; }
+.lp-story.lp-story-live .lp-cmp [data-c="1"] { animation: lp-st-rise linear both; animation-timeline: --lp-story; animation-range: contain 56% contain 59%; }
+.lp-story.lp-story-live .lp-cmp [data-c="2"] { animation: lp-st-rise linear both; animation-timeline: --lp-story; animation-range: contain 60% contain 63%; }
+.lp-story.lp-story-live .lp-cmp [data-c="3"] { animation: lp-st-rise linear both; animation-timeline: --lp-story; animation-range: contain 63% contain 65%; }
+.lp-story.lp-story-live .lp-share i::after { animation: lp-st-fill linear both; animation-timeline: --lp-story; animation-range: contain 64% contain 69%; }
+.lp-story.lp-story-live .lp-night { opacity: 0; background: var(--bg); animation: lp-st-in linear both; animation-timeline: --lp-story; animation-range: contain 83% contain 85%; }
+.lp-story.lp-story-live > .lp-story-stage > .lp-hs { animation: lp-st-out linear both; animation-timeline: --lp-story; animation-range: contain 26% contain 27%; }
+.lp-story.lp-story-live .lp-night .lp-he-frame { transform-origin: 50.03% 48.194%; animation: lp-st-pull linear both; animation-timeline: --lp-story; animation-range: contain 85% contain 100%; }
+
+@keyframes lp-st-cam { from { transform: translateX(-50%); } to { transform: translate(-50%, var(--dy-a)) scale(var(--s-a)); } }
+@keyframes lp-st-pull { from { transform: translate(-50%, var(--dy-n)) scale(var(--s-n)); } to { transform: translate(-50%, var(--dy-n2)) scale(1.22); } }
+@keyframes lp-st-in { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
+@keyframes lp-st-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes lp-st-leave { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--k)); } to { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) translateY(-40px) scale(var(--k)); } }
+@keyframes lp-st-arrive { from { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) translateY(40px) scale(var(--k)); } to { opacity: 1; visibility: visible; transform: translate(-50%, -50%) scale(var(--k)); } }
+@keyframes lp-st-land { from { transform: translate(-50%, -50%) scale(var(--k)); } to { transform: translate(calc(-50% + var(--e-dx)), calc(-50% + var(--e-dy))) scale(var(--e-s)); } }
+@keyframes lp-st-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+/* a clip, not a scale: a scaled fill inside the scaled screen is cut into raster tiles that show a seam */
+@keyframes lp-st-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes lp-st-strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-story.lp-story-live, .lp-story.lp-story-live * { animation: none !important; }
+}
+
+/* ---------- phones: a simple stack in the site's shadcn cards (Linear and Vercel style) ---------- */
+.lp-mm { padding: 24px 16px 32px; }
+.lp-mm-sec + .lp-mm-sec { margin-top: 72px; }
+.lp-mm h2 { color: var(--text); font-size: 30px; font-weight: 600; letter-spacing: -.03em; line-height: 1.1; text-wrap: balance; }
+.lp-mm-lede { margin-top: 12px; color: var(--text-3); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.lp-mm-cards { display: grid; gap: 12px; margin-top: 28px; }
+.lp-mm-title { color: var(--text); font-size: 15px; font-weight: 600; }
+.lp-mm-code { display: grid; gap: 8px; padding: 12px 14px; border-radius: 10px; background: var(--surface-code); font: 13px/1.5 var(--font-code); font-variant-ligatures: none; overflow-wrap: anywhere; } /* taste-skill-ignore: literal code */
+.lp-mm-old { position: relative; color: var(--text-3); text-decoration: line-through 1.5px var(--broken); }
+.lp-mm-new { color: var(--ink); }
+.lp-mm-note { display: flex; align-items: flex-start; gap: 8px; color: var(--text-3); font-size: 14px; line-height: 1.45; }
+.lp-mm-note svg { width: 16px; height: 16px; flex: none; margin-top: 2px; }
+.lp-mm-note.ok { color: var(--ink); }
+.lp-mm-note.bad svg { color: var(--broken); }
+.lp-mm-shares { display: grid; gap: 12px; margin-top: 20px; }
+.lp-mm-shares .lp-share { grid-template-columns: minmax(0, 1fr) 52px; gap: 6px 12px; }
+.lp-mm-shares .lp-share span { grid-column: 1 / -1; font-size: 14px; }
+.lp-mm-shares .lp-share b { font-size: 22px; }
+.lp-mm-link { display: inline-block; margin-top: 20px; color: var(--text-2); font-size: 15px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--border-strong); }
+.lp-mm-link:active { color: var(--text); }
+.lp-mm-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* the comparison is the page now, not a monitor: no second wordmark (the fix screen keeps the hero's own) */
+.lp-cbar b { display: none; }
+/* headings: visible in the still composition, kept for screen readers in the live scene */
+.lp-story-h { width: min(100% - 32px, 1240px); margin: 0 auto 24px; color: var(--text); font-size: clamp(28px, 3.2vw, 44px); font-weight: 600; letter-spacing: -.03em; line-height: 1.08; text-wrap: balance; }
+.lp-scr + .lp-story-h { margin-top: 88px; }
+.lp-story.lp-story-live .lp-story-h { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+.lp-scr-end { opacity: 0; }
+.lp-scr-end > .lp-end { position: absolute; inset: 0; transform: none; width: 940px; height: 518px; }
+
+/* questions, after the ending; the list itself is the Accordion component */
+.lp-faq { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 0 64px; align-items: start; padding: 40px 0; }
+.lp-faq h2 { color: var(--text); font-size: clamp(30px, 3.2vw, 46px); font-weight: 600; letter-spacing: -.03em; line-height: 1.05; text-wrap: balance; }
+.lp-faq-list { border-top: 1px solid var(--border); }
+@media (width <= 900px) { .lp-faq { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+.lp-mm-sub { color: var(--text-3); font-size: 14px; line-height: 1.45; }
+.lp-faq-link { color: var(--text); text-decoration: underline; text-underline-offset: 4px; text-decoration-color: var(--border-strong); }
+.lp-faq-link:hover { text-decoration-color: var(--text-3); }
+.lp-faq-link:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: 2px; }

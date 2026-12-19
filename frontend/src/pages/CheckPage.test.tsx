@@ -10,7 +10,7 @@ import { checkCache } from '@/lib/checkCache'
 import type { CheckEvent } from '@/live/reducer'
 import CheckPage from './CheckPage'
 
-vi.mock('@/api/checkSource', () => ({ fetchCheckReport: vi.fn(), openCheckEvents: vi.fn() }))
+vi.mock('@/api/checkSource', () => ({ fetchCheckReport: vi.fn(), openCheckEvents: vi.fn(), isShowcase: false }))
 vi.mock('@/components/SiteHeader', () => ({ SiteHeader: () => null }))
 vi.mock('@/components/landing/LandingFooter', () => ({ LandingFooter: () => null }))
 

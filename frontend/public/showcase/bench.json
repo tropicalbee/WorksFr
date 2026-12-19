@@ -1,0 +1,11 @@
+{
+  "run_date": "2026-12-19",
+  "providers": [
+    "nvidia",
+    "groq"
+  ],
+  "tutorials": 59,
+  "broken": 243,
+  "plain_fixed": 165,
+  "worksfr_fixed": 198
+}

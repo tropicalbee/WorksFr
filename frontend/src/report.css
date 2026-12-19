@@ -17,6 +17,11 @@ pre { margin: 0; }
 .wordmark { font-size: 19px; font-weight: 650; letter-spacing: -.04em; color: var(--text); }
 .wordmark-period { color: var(--text-3); }
 .report-header { padding: 72px 0 52px; margin-left: 208px; }
+/* showcase only: sits in the header's top padding, so the page does not move */
+.report-back-row { position: relative; height: 0; margin-left: 208px; }
+.report-back { position: absolute; top: 28px; left: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--text-3); font-size: 14px; }
+.report-back:hover, .report-back:focus-visible { color: var(--text); }
+.report-back svg { width: 16px; height: 16px; }
 .eyebrow { display: flex; gap: 12px; align-items: center; color: var(--text-3); font-size: 13px; margin-bottom: 22px; }
 .report-header h1 { color: var(--text); font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -.022em; max-width: 790px; text-wrap: balance; }
 .source-row { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 24px; color: var(--text-3); font-size: 13px; }
@@ -140,6 +145,8 @@ footer { margin: 64px 0 0 208px; border-top: 1px solid var(--border); padding: 2
   .mobile-menu-trigger { display: inline-flex; }
   .report-page { width: calc(100% - 48px); }
   .report-header { margin-left: 0; padding-top: 48px; }
+  .report-back-row { margin-left: 0; }
+  .report-back { top: 8px; }
   .step-entry { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .step-meta { position: static; flex-direction: row; flex-wrap: wrap; gap: 10px 16px; align-items: center; padding: 0; }
   .environment { grid-template-columns: minmax(0, 1fr); gap: 20px; }
