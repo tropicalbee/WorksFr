@@ -64,6 +64,18 @@ describe('buildWorkingVersion', () => {
     expect(r.content).toContain('# Step 2\n# Not checked by WorksFr: needs an API key\ncall()')
   })
 
+  it('cleans cant-verify REPL prompts and magics like other steps', () => {
+    const repl = step({ kind: 'repl', label: 'cant_verify', reason: 'needs a key', original_code: '>>> call()\nresult' })
+    const magic = step({ label: 'cant_verify', reason: 'needs a key', original_code: '!pip install x\ncall()' })
+    const py = buildWorkingVersion(report([step({}), repl, magic]), 'py')
+    const nb = buildWorkingVersion(report([step({}), magic]), 'ipynb')
+    if (!py.ok || !nb.ok) throw new Error('expected ok')
+    expect(py.content).toContain('# Step 2\n# Not checked by WorksFr: needs a key\ncall()\n')
+    expect(py.content).not.toMatch(/>>>|result/)
+    expect(py.content).toContain('# !pip install x\ncall()')
+    expect(JSON.parse(nb.content).cells[2].source.join('')).toContain('!pip install x\ncall()')
+  })
+
   it('gives .js with // comments and npm versions', () => {
     const r = buildWorkingVersion(report(
       [step({ kind: 'shell', original_code: 'npm i left-pad' }), step({ kind: 'javascript', original_code: 'go()' })],
