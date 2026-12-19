@@ -1,0 +1,61 @@
+{
+  "url": "https://stackoverflow.com/questions/1987694/how-do-i-print-the-full-numpy-array-without-truncation",
+  "language": "python",
+  "query": "stackoverflow:numpy",
+  "rank": 35,
+  "seconds": 15.3,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "d7adf0117f7d4215bd3112743af2fff9",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/1987694/how-do-i-print-the-full-numpy-array-without-truncation",
+    "title": "How do I print the full NumPy array, without truncation?",
+    "published": "2010-01-01",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:04:05.698588+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 0,
+      "cant_verify": 0,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 1,
+      "ratio": 1.0
+    },
+    "versions": {
+      "numpy": "2.5.5"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "import sys\nimport numpy\nnumpy.set_printoptions(threshold=sys.maxsize)",
+        "final_code": "import sys\nimport numpy\nnumpy.set_printoptions(threshold=sys.maxsize)",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

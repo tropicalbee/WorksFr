@@ -1,0 +1,62 @@
+{
+  "url": "https://stackoverflow.com/questions/20133479/how-to-draw-directed-graphs-using-networkx-in-python",
+  "language": "python",
+  "query": "stackoverflow:networkx",
+  "rank": 51,
+  "seconds": 30.6,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "703a96a9d30f4c16a7d1233b0c9c65c2",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/20133479/how-to-draw-directed-graphs-using-networkx-in-python",
+    "title": "how to draw directed graphs using networkx in python?",
+    "published": "2013-11-21",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:10:21.939014+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 0,
+      "cant_verify": 0,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 1,
+      "ratio": 1.0
+    },
+    "versions": {
+      "matplotlib": "3.11.2",
+      "networkx": "3.7"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "import networkx as nx\nimport matplotlib.pyplot as plt\n\nG = nx.DiGraph()\nG.add_edges_from(\n    [('A', 'B'), ('A', 'C'), ('D', 'B'), ('E', 'C'), ('E', 'F'),\n     ('B', 'H'), ('B', 'G'), ('B', 'F'), ('C', 'G')])\n\nval_map = {'A': 1.0,\n           'D': 0.5714285714285714,\n           'H': 0.0}\n\nvalues = [val_map.get(node, 0.25) for node in G.nodes()]\n\n# Specify the edges you want here\nred_edges = [('A', 'C'), ('E', 'C')]\nedge_colours = ['black' if not edge in red_edges else 'red'\n                for edge in G.edges()]\nblack_edges = [edge for edge in G.edges() if edge not in red_edges]\n\n# Need to create a layout when doing\n# separate calls to draw nodes and edges\npos = nx.spring_layout(G)\nnx.draw_networkx_nodes(G, pos, cmap=plt.get_cmap('jet'), \n                       node_color = values, node_size = 500)\nnx.draw_networkx_labels(G, pos)\nnx.draw_networkx_edges(G, pos, edgelist=red_edges, edge_color='r', arrows=True)\nnx.draw_networkx_edges(G, pos, edgelist=black_edges, arrows=False)\nplt.show()",
+        "final_code": "import networkx as nx\nimport matplotlib.pyplot as plt\n\nG = nx.DiGraph()\nG.add_edges_from(\n    [('A', 'B'), ('A', 'C'), ('D', 'B'), ('E', 'C'), ('E', 'F'),\n     ('B', 'H'), ('B', 'G'), ('B', 'F'), ('C', 'G')])\n\nval_map = {'A': 1.0,\n           'D': 0.5714285714285714,\n           'H': 0.0}\n\nvalues = [val_map.get(node, 0.25) for node in G.nodes()]\n\n# Specify the edges you want here\nred_edges = [('A', 'C'), ('E', 'C')]\nedge_colours = ['black' if not edge in red_edges else 'red'\n                for edge in G.edges()]\nblack_edges = [edge for edge in G.edges() if edge not in red_edges]\n\n# Need to create a layout when doing\n# separate calls to draw nodes and edges\npos = nx.spring_layout(G)\nnx.draw_networkx_nodes(G, pos, cmap=plt.get_cmap('jet'), \n                       node_color = values, node_size = 500)\nnx.draw_networkx_labels(G, pos)\nnx.draw_networkx_edges(G, pos, edgelist=red_edges, edge_color='r', arrows=True)\nnx.draw_networkx_edges(G, pos, edgelist=black_edges, arrows=False)\nplt.show()",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

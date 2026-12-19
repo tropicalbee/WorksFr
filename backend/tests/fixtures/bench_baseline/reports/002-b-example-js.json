@@ -1,0 +1,13 @@
+{
+  "url": "https://b.example/js", "language": "javascript", "query": "q js", "rank": 2, "seconds": 20.0, "error": null,
+  "report": {
+    "id": "bbbb", "source_kind": "url", "source": "https://b.example/js", "title": "Tutorial B", "status": "done",
+    "versions": {"lodash": "4.17.21"}, "failed_packages": [], "install_pins": [],
+    "steps": [
+      {"idx": 0, "kind": "javascript", "original_code": "const _ = require('lodash'); _.old()", "final_code": "const _ = require('lodash'); _.new()", "label": "broken",
+       "reason": "TypeError: _.old is not a function", "verdict": "fixed",
+       "repair_attempts": [
+         {"attempt": 1, "patched_code": "const _ = require('lodash'); _.new()", "explanation": "x", "decision": {"label": "works"}, "verdict": "fixed"}]}
+    ]
+  }
+}

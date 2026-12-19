@@ -86,3 +86,5 @@ These samples were hand-written from representative response shapes and diagnost
 | `node_subpath.stderr.txt` | Node stderr | 2026-11-28 |
 | `node_exports.stderr.txt` | Node stderr | 2026-11-28 |
 | `node_undefined.stderr.txt` | Node stderr | 2026-11-28 |
+
+- `numpy_tutorial_readme.rst` is a small hand-written README.rst modelled on `github.com/abeatson/numpy-tutorial`, which has a README.rst and no README.md. It is not a copy of that file.

@@ -32,7 +32,10 @@ REASON_KEYBOARD = "needs keyboard input"
 REASON_API_KEY = "needs an API key"
 REASON_NETWORK = "needs network access"
 REASON_GPU = "needs a GPU"
-REASON_DATA_FILE = "needs a data file that is not on the page"
+REASON_DATA_FILE = (
+    "Reads a data file that the tutorial doesn't include. "
+    "Download it from the tutorial and put it next to your code."
+)
 REASON_LOCAL_MODULE = "imports a local file from the author's machine"
 REASON_BROWSER = "runs in a web browser"
 REASON_JSX = "JSX needs a build step, so this step wasn't run."
@@ -129,6 +132,18 @@ def _is_relative_missing_file(message: str) -> bool:
         return True
     path = path[:-1]
     return not (path.startswith(("/", "\\")) or re.match(r"[A-Za-z]:[\\/]", path))
+
+
+def _data_file_reason(message: str) -> str:
+    """The data-file reason, naming the file when the error message shows it."""
+    _, separator, path = message[:4096].partition(": '")
+    name = re.split(r"[\\/]", path.rstrip().removesuffix("'"))[-1] if separator else ""
+    if not name:
+        return REASON_DATA_FILE
+    return (
+        f"Reads the file {name}, which the tutorial doesn't include. "
+        "Download it from the tutorial and put it next to your code."
+    )
 
 
 def _missing_module_is_failed(message: str, failed_packages: Collection[str]) -> bool:
@@ -229,7 +244,9 @@ def label_step(
         )
     if etype == "FileNotFoundError" and _is_relative_missing_file(message):
         return LabelDecision(
-            label=Label.CANT_VERIFY, reason=REASON_DATA_FILE, reason_code=CantVerifyCode.OTHER
+            label=Label.CANT_VERIFY,
+            reason=_data_file_reason(message),
+            reason_code=CantVerifyCode.NEEDS_DATA_FILE,
         )
     if etype == "ModuleNotFoundError" and _missing_module_is_failed(message, failed_packages):
         found = _MODULE_NAME.search(message)
@@ -397,7 +414,6 @@ def judge_patch(
     environment_reasons = {
         REASON_API_KEY,
         REASON_NETWORK,
-        REASON_DATA_FILE,
         REASON_GPU,
         REASON_LOCAL_MODULE,
     }
@@ -407,6 +423,7 @@ def judge_patch(
         and decision.label == Label.CANT_VERIFY
         and (
             decision.reason in environment_reasons
+            or decision.reason_code == CantVerifyCode.NEEDS_DATA_FILE
             or (
                 result.error.type == "ModuleNotFoundError"
                 and _missing_module_is_failed(result.error.message, failed_packages)

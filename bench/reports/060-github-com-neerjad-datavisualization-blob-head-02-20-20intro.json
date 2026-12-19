@@ -1,0 +1,701 @@
+{
+  "url": "https://github.com/neerjad/DataVisualization/blob/HEAD/02%20-%20Introduction%20to%20Data%20Visualization%20with%20Seaborn.ipynb",
+  "language": "python",
+  "query": "github:seaborn",
+  "rank": 60,
+  "seconds": 443.7,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "00c1f15da8e04924a1d82056693236e3",
+    "source_kind": "url",
+    "source": "https://github.com/neerjad/DataVisualization/blob/HEAD/02%20-%20Introduction%20to%20Data%20Visualization%20with%20Seaborn.ipynb",
+    "title": "Introduction to Data Visualization with Seaborn  - Neerja Doshi",
+    "published": null,
+    "published_before": "2022-09-06",
+    "date_source": "estimate",
+    "status": "done",
+    "created_at": "2026-12-18T17:22:31.387061+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 2,
+      "cant_verify": 16,
+      "fixed": 0,
+      "fixed_unverified": 2,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 3,
+      "ratio": 0.3333333333333333
+    },
+    "versions": {
+      "matplotlib": "3.11.2",
+      "pandas": "3.1.2",
+      "seaborn": "0.13.2"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt",
+        "final_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "python",
+        "original_code": "df = pd.read_csv('graduates.csv')\ndf.head()",
+        "final_code": "df = pd.read_csv('graduates.csv')\ndf.head()",
+        "label": "cant_verify",
+        "reason": "Reads the file graduates.csv, which the tutorial doesn't include. Download it from the tutorial and put it next to your code.",
+        "reason_code": "needs_data_file",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "The step failed.",
+          "shown": "   Accounting/Finance/Contracts  Applied Research  Asians  Bachelors  \\\n0                        793888            341238   84495     671374   \n1                         95346             65810   27531     125883   \n2                        240410            170327   49984     243247   \n3                        197407             68530   37295     235237   \n4                        484716            239183   83826     746586   \n\n   Basic Research  Business/Industry  Career Change  Computer Applications  \\\n0          224277             669270          98112                 297235   \n1           25328             150692          11081                  67868   \n2           95221             279775          36072                 126471   \n3           34892             186818          12002                 123613   \n4          131348             665249          59302                 640201   \n\n   Design  Development  ...   Sales, Purchasing, Marketing  \\\n0  118772       191867  ...                         215169   \n1   82344        76108  ...                          44780   \n2   81772       123256  ...                          78059   \n3  133430        62031  ...                          73133   \n4  251941       200490  ...                         168404   \n\n   Standard Deviation  Student  Teaching    Total  Unemployed   Whites  \\\n0           297818.25    51891    381908  1295598       22803  1094775   \n1           245705.77     2154     17718   211875        3647   173067   \n2           276000.33     9453    104191   507616       11437   421911   \n3           259543.49     2477     26892   336366        8163   281442   \n4           269323.82    10210    234507  1070111       28925   887476   \n\n   Work Activity.Other  Working Conditions  Year  \n0                99749              100886  1993  \n1                16361                6025  1993  \n2                35007               24843  1993  \n3                37940                9580  1993  \n4                62482               56745  1993  \n\n[5 rows x 50 columns]",
+          "actual": ""
+        },
+        "error": {
+          "type": "FileNotFoundError",
+          "message": "[Errno 2] No such file or directory: 'graduates.csv'",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s1>\", line 1, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 1876, in read_csv\n    return _read(filepath_or_buffer, kwds)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 425, in _read\n    parser = TextFileReader(filepath_or_buffer, **kwds)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2731, in __init__\n    self._engine = self._make_engine(f, self.engine)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2998, in _make_engine\n    self.handles = get_handle(\n                   ^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/common.py\", line 954, in get_handle\n    handle = open(handle, ioargs.mode)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'graduates.csv'\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "python",
+        "original_code": "new_majors = df['Major'][df['Asians'] == 0].unique()\nnew_majors\ndf = df[~df.Major.isin(new_majors)]\n# df.nunique()\n\nmajor_df = df.groupby(['Major']).sum().reset_index()\n# major_df.head().T",
+        "final_code": "new_majors = df['Major'][df['Asians'] == 0].unique()\nnew_majors\ndf = df[~df.Major.isin(new_majors)]\n# df.nunique()\n\nmajor_df = df.groupby(['Major']).sum().reset_index()\n# major_df.head().T",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s2>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 3,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\ng = sns.boxplot(x=\"Major\", y=\"Total\",data=df)\n\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Major v/s Number of Graduates')\nplt.show()",
+        "final_code": "plt.figure(figsize=(20,10))\ng = sns.boxplot(x=\"Major\", y=\"Total\",data=df)\n\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Major v/s Number of Graduates')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s3>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 4,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\ng = sns.factorplot(x=\"Major\", y=\"Unemployed\", data=df, size=12, kind=\"bar\",hue = 'Year')\ng.set_xticklabels(rotation=20)\nplt.title('Number of unemployed graduates per major')\nplt.show()",
+        "final_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt\ndf = pd.read_csv('graduates.csv')\nnew_majors = df['Major'][df['Asians'] == 0].unique()\ndf = df[~df.Major.isin(new_majors)]\ng = sns.catplot(x=\"Major\", y=\"Unemployed\", data=df, kind=\"bar\", hue=\"Year\", height=6, aspect=3)\nfor ax in g.axes.flat:\n    plt.setp(ax.get_xticklabels(), rotation=20)\ng.fig.suptitle('Number of unemployed graduates per major', y=1.02)\nplt.show()",
+        "label": "broken",
+        "reason": "AttributeError: module 'seaborn' has no attribute 'factorplot'",
+        "reason_code": null,
+        "verdict": "fixed_unverified",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "g = sns.catplot(x=\"Major\", y=\"Unemployed\", data=df, kind=\"bar\", hue='Year', height=6, aspect=2)\nfor ax in g.axes.flat:\n    ax.set_xticklabels(ax.get_xticklabels(), rotation=20)\ng.fig.suptitle('Number of unemployed graduates per major', y=1.02)\nplt.show()",
+            "explanation": "seaborn 0.13.2 no longer has factorplot; it was removed in v0.12.0 and replaced by catplot. The old size argument is replaced by height/aspect, and catplot manages its own figure, so plt.figure is removed and the figure title is set with suptitle.",
+            "apis_changed": [
+              "seaborn.factorplot",
+              "seaborn.catplot"
+            ],
+            "evidence_urls": [
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.12.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.9.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.7.1",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.6.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.4.0"
+            ],
+            "provider": "nvidia",
+            "result": {
+              "id": "s4-a1",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "NameError",
+                "message": "name 'df' is not defined",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s4-a1>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+              },
+              "duration_ms": 2
+            },
+            "decision": {
+              "label": "broken",
+              "reason": "NameError: name 'df' is not defined",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 2,
+            "patched_code": "g = sns.catplot(x=\"Major\", y=\"Unemployed\", data=df, kind=\"bar\", hue=\"Year\", height=6, aspect=3)\nfor ax in g.axes.flat:\n    plt.setp(ax.get_xticklabels(), rotation=20)\ng.fig.suptitle('Number of unemployed graduates per major', y=1.02)\nplt.show()",
+            "explanation": "seaborn 0.13.2 has removed factorplot (deprecated in 0.9.0, removed in 0.12.0); it is replaced by catplot with kind=\"bar\". The factorplot size argument becomes catplot's height/aspect, and the separate plt.figure call is removed because catplot creates its own FacetGrid figure. Because catplot returns a FacetGrid, x tick labels are rotated on each axis via g.axes.flat, and the title is set with g.fig.suptitle instead of plt.title.",
+            "apis_changed": [
+              "seaborn.factorplot -> seaborn.catplot",
+              "factorplot size -> catplot height/aspect",
+              "g.set_xticklabels -> per-axis rotation via plt.setp(ax.get_xticklabels(), rotation=20)",
+              "plt.title -> g.fig.suptitle"
+            ],
+            "evidence_urls": [
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.12.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.9.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.7.1",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.6.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.4.0"
+            ],
+            "provider": "nvidia",
+            "result": {
+              "id": "s4-a2",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "NameError",
+                "message": "name 'df' is not defined",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s4-a2>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+              },
+              "duration_ms": 2
+            },
+            "decision": {
+              "label": "broken",
+              "reason": "NameError: name 'df' is not defined",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 3,
+            "patched_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt\ndf = pd.read_csv('graduates.csv')\nnew_majors = df['Major'][df['Asians'] == 0].unique()\ndf = df[~df.Major.isin(new_majors)]\ng = sns.catplot(x=\"Major\", y=\"Unemployed\", data=df, kind=\"bar\", hue=\"Year\", height=6, aspect=3)\nfor ax in g.axes.flat:\n    plt.setp(ax.get_xticklabels(), rotation=20)\ng.fig.suptitle('Number of unemployed graduates per major', y=1.02)\nplt.show()",
+            "explanation": "seaborn 0.13.2 has removed factorplot (deprecated in 0.9.0, removed in 0.12.0); the replacement is catplot. The factorplot size argument becomes height in catplot, with aspect controlling width. Because catplot returns a FacetGrid, x-tick rotation must be applied to each axes through g.axes.flat, and the figure title should be set with g.fig.suptitle so it appears above the whole grid instead of on a single axes.",
+            "apis_changed": [
+              "seaborn.factorplot",
+              "seaborn.catplot"
+            ],
+            "evidence_urls": [
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.12.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.9.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.7.1",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.6.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.4.0"
+            ],
+            "provider": "nvidia",
+            "result": {
+              "id": "s4-a3",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "FileNotFoundError",
+                "message": "[Errno 2] No such file or directory: 'graduates.csv'",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s4-a3>\", line 4, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 1876, in read_csv\n    return _read(filepath_or_buffer, kwds)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 425, in _read\n    parser = TextFileReader(filepath_or_buffer, **kwds)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2731, in __init__\n    self._engine = self._make_engine(f, self.engine)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2998, in _make_engine\n    self.handles = get_handle(\n                   ^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/common.py\", line 954, in get_handle\n    handle = open(handle, ioargs.mode)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'graduates.csv'\n"
+              },
+              "duration_ms": 4
+            },
+            "decision": {
+              "label": "cant_verify",
+              "reason": "Reads the file graduates.csv, which the tutorial doesn't include. Download it from the tutorial and put it next to your code.",
+              "reason_code": "needs_data_file"
+            },
+            "verdict": "fixed_unverified"
+          }
+        ],
+        "explanation": "seaborn 0.13.2 has removed factorplot (deprecated in 0.9.0, removed in 0.12.0); the replacement is catplot. The factorplot size argument becomes height in catplot, with aspect controlling width. Because catplot returns a FacetGrid, x-tick rotation must be applied to each axes through g.axes.flat, and the figure title should be set with g.fig.suptitle so it appears above the whole grid instead of on a single axes.",
+        "apis_changed": [
+          "seaborn.factorplot",
+          "seaborn.catplot"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "FileNotFoundError",
+          "message": "[Errno 2] No such file or directory: 'graduates.csv'",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s4-a3>\", line 4, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 1876, in read_csv\n    return _read(filepath_or_buffer, kwds)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 425, in _read\n    parser = TextFileReader(filepath_or_buffer, **kwds)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2731, in __init__\n    self._engine = self._make_engine(f, self.engine)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2998, in _make_engine\n    self.handles = get_handle(\n                   ^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/common.py\", line 954, in get_handle\n    handle = open(handle, ioargs.mode)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'graduates.csv'\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 5,
+        "kind": "python",
+        "original_code": "df['Employment Rate'] = df['Employed']/df['Total']\ndf.head()",
+        "final_code": "df['Employment Rate'] = df['Employed']/df['Total']\ndf.head()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "The step failed.",
+          "shown": "   Accounting/Finance/Contracts  Applied Research  Asians  Bachelors  \\\n0                        793888            341238   84495     671374   \n1                         95346             65810   27531     125883   \n2                        240410            170327   49984     243247   \n3                        197407             68530   37295     235237   \n4                        484716            239183   83826     746586   \n\n   Basic Research  Business/Industry  Career Change  Computer Applications  \\\n0          224277             669270          98112                 297235   \n1           25328             150692          11081                  67868   \n2           95221             279775          36072                 126471   \n3           34892             186818          12002                 123613   \n4          131348             665249          59302                 640201   \n\n   Design  Development       ...         Standard Deviation  Student  \\\n0  118772       191867       ...                  297818.25    51891   \n1   82344        76108       ...                  245705.77     2154   \n2   81772       123256       ...                  276000.33     9453   \n3  133430        62031       ...                  259543.49     2477   \n4  251941       200490       ...                  269323.82    10210   \n\n   Teaching    Total  Unemployed   Whites  Work Activity.Other  \\\n0    381908  1295598       22803  1094775                99749   \n1     17718   211875        3647   173067                16361   \n2    104191   507616       11437   421911                35007   \n3     26892   336366        8163   281442                37940   \n4    234507  1070111       28925   887476                62482   \n\n   Working Conditions  Year  Employment Rate  \n0              100886  1993         0.841970  \n1                6025  1993         0.822230  \n2               24843  1993         0.800970  \n3                9580  1993         0.856915  \n4               56745  1993         0.876660  \n\n[5 rows x 51 columns]",
+          "actual": ""
+        },
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s5>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 6,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\ng = sns.stripplot(x=\"Major\", y=\"Employment Rate\",hue = 'Year', data=df, size = 15)\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.legend(loc = 'lower right')\nplt.title('Emploment Rate for every major over the years')\nplt.show()",
+        "final_code": "plt.figure(figsize=(20,10))\ng = sns.stripplot(x=\"Major\", y=\"Employment Rate\",hue = 'Year', data=df, size = 15)\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.legend(loc = 'lower right')\nplt.title('Emploment Rate for every major over the years')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s6>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 7,
+        "kind": "python",
+        "original_code": "f = lambda x: 'new' if x.Year > 2003 else 'old'\ndfc = df.copy()\ndfc['old_new'] = dfc.apply(f, axis=1)",
+        "final_code": "f = lambda x: 'new' if x.Year > 2003 else 'old'\ndfc = df.copy()\ndfc['old_new'] = dfc.apply(f, axis=1)",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s7>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 8,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\ng = sns.violinplot(x=\"old_new\", y=\"Employment Rate\", data=dfc, hue = 'Major');\nplt.legend(loc = 'lower left')\nplt.title('Distribution of Employment Rate pre and post 2003')\nplt.xlabel('Pre and Post 2003')\nplt.show()",
+        "final_code": "plt.figure(figsize=(20,10))\ng = sns.violinplot(x=\"old_new\", y=\"Employment Rate\", data=dfc, hue = 'Major');\nplt.legend(loc = 'lower left')\nplt.title('Distribution of Employment Rate pre and post 2003')\nplt.xlabel('Pre and Post 2003')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 8, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'dfc' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s8>\", line 2, in <module>\nNameError: name 'dfc' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 9,
+        "kind": "python",
+        "original_code": "df['Gender Ratio'] = df['Males']/df['Females']\nmajor_df['Gender Ratio'] = major_df['Males']/major_df['Females']",
+        "final_code": "df['Gender Ratio'] = df['Males']/df['Females']\nmajor_df['Gender Ratio'] = major_df['Males']/major_df['Females']",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s9>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 10,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\ng = sns.stripplot(x=\"Major\", y='Gender Ratio', data=df,color = 'red',  size = 10, jitter = True)\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Major v/s Gender Ratio')\nplt.show()",
+        "final_code": "plt.figure(figsize=(20,10))\ng = sns.stripplot(x=\"Major\", y='Gender Ratio', data=df,color = 'red',  size = 10, jitter = True)\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Major v/s Gender Ratio')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s10>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 11,
+        "kind": "python",
+        "original_code": "df1 = df[['Major', 'Year', 'Males', 'Females']]\ndf1 = pd.melt(df1, ['Major', 'Year'], var_name=\"Gender\")",
+        "final_code": "df1 = df[['Major', 'Year', 'Males', 'Females']]\ndf1 = pd.melt(df1, ['Major', 'Year'], var_name=\"Gender\")",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s11>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 12,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(20,10))\nsns.lmplot(x=\"Year\", y=\"value\", col=\"Gender\", hue=\"Major\", data=df1,\n           col_wrap=2, ci=None, palette=\"husl\", size=6, \n           scatter_kws={\"s\": 50, \"alpha\": 1})\nplt.show()",
+        "final_code": "plt.figure(figsize=(20,10))\nsns.lmplot(x=\"Year\", y=\"value\", col=\"Gender\", hue=\"Major\", data=df1,\n           col_wrap=2, ci=None, palette=\"husl\", size=6, \n           scatter_kws={\"s\": 50, \"alpha\": 1})\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 12, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df1' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s12>\", line 2, in <module>\nNameError: name 'df1' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 13,
+        "kind": "python",
+        "original_code": "plt.figure(figsize = (15,8))\ng = sns.swarmplot(x=\"Year\", y=\"Asians\", data=df, size = 8, hue = 'Major')\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Number of Asians over the Years')\nplt.show()",
+        "final_code": "plt.figure(figsize = (15,8))\ng = sns.swarmplot(x=\"Year\", y=\"Asians\", data=df, size = 8, hue = 'Major')\ng.set_xticklabels(g.get_xticklabels(),rotation=20)\nplt.title('Number of Asians over the Years')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s13>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 14,
+        "kind": "python",
+        "original_code": "plt.figure(figsize = (15,8))\ng = sns.swarmplot(x=\"Year\", y=\"Minorities\", data=df, size = 8, hue = 'Major')\nplt.title('Number of Minorities over the Years')\nplt.show()",
+        "final_code": "plt.figure(figsize = (15,8))\ng = sns.swarmplot(x=\"Year\", y=\"Minorities\", data=df, size = 8, hue = 'Major')\nplt.title('Number of Minorities over the Years')\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s14>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 15,
+        "kind": "python",
+        "original_code": "df1 = df[['Major', 'Year', 'Whites', 'Asians', 'Minorities']]\ndf1 = pd.melt(df1, ['Major', 'Year'], var_name=\"Race\")",
+        "final_code": "df1 = df[['Major', 'Year', 'Whites', 'Asians', 'Minorities']]\ndf1 = pd.melt(df1, ['Major', 'Year'], var_name=\"Race\")",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s15>\", line 1, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 16,
+        "kind": "python",
+        "original_code": "plt.figure(figsize=(10,20))\ng = sns.factorplot(x=\"Year\", y=\"value\", hue=\"Race\", data=df1, \n                   size=10, kind=\"bar\", palette=\"muted\", legend_out=\"True\") # legend_out draws the legend outside the chart\n\ng.set_ylabels(\"Distribution by race\")\nplt.title('Distribution of Race by Year')\nplt.show()",
+        "final_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt\n\n# Load data\ndf = pd.read_csv('graduates.csv')\n\n# Remove majors that have no Asian graduates (as done in earlier steps)\nnew_majors = df['Major'][df['Asians'] == 0].unique()\ndf = df[~df['Major'].isin(new_majors)]\n\n# -------------------------------------------------------------------\n# Prepare the long‑form dataframe required for the categorical plot\n# -------------------------------------------------------------------\n# Keep only the columns needed for the race distribution\n_df1 = df[['Major', 'Year', 'Whites', 'Asians', 'Minorities']]\n# Melt to long format: each row becomes a (Year, Race, value) entry\n# ``value_name`` gives the column that holds the counts\n_df1 = pd.melt(_df1, id_vars=['Major', 'Year'], var_name='Race', value_name='value')\n\n# -------------------------------------------------------------------\n# Plot – replace the removed ``factorplot`` with ``catplot``\n# -------------------------------------------------------------------\n# ``catplot`` creates a ``FacetGrid``; we can customise it via the returned object.\n# ``height`` controls the vertical size, ``aspect`` the width/height ratio.\n# ``legend_out=True`` places the legend outside the figure (mirroring the original intent).\n\ng = sns.catplot(\n    x=\"Year\",\n    y=\"value\",\n    hue=\"Race\",\n    data=_df1,\n    kind=\"bar\",\n    palette=\"muted\",\n    height=10,\n    aspect=1,\n    legend_out=True,\n)\n\n# Set axis labels – ``set_axis_labels`` is the proper FacetGrid method.\ng.set_axis_labels(\"Year\", \"Distribution by race\")\n# Add a title to the underlying figure.\ng.fig.suptitle('Distribution of Race by Year')\n\nplt.show()",
+        "label": "broken",
+        "reason": "AttributeError: module 'seaborn' has no attribute 'factorplot'",
+        "reason_code": null,
+        "verdict": "fixed_unverified",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "plt.figure(figsize=(10, 20))\n# Updated to use catplot (factorplot was removed in seaborn 0.13)\n# height controls the vertical size of the FacetGrid; aspect controls width/height ratio.\n# legend_out=True draws the legend outside the plot area.\n\ng = sns.catplot(\n    x=\"Year\",\n    y=\"value\",\n    hue=\"Race\",\n    data=df1,\n    kind=\"bar\",\n    palette=\"muted\",\n    height=10,\n    aspect=1,\n    legend_out=True\n)\n\ng.set_ylabels(\"Distribution by race\")\nplt.title('Distribution of Race by Year')\nplt.show()",
+            "explanation": "The original code used `seaborn.factorplot`, which was deprecated and removed in seaborn 0.13. The replacement is `seaborn.catplot`, which provides the same functionality with a slightly different API. The `size` argument is no longer valid; instead we use `height` (and optionally `aspect`) to control figure dimensions. `legend_out` should be a boolean, not a string. The rest of the plotting logic (setting y‑label, title, and showing the figure) remains unchanged, preserving the tutorial's intent of visualising race distribution over years.\n\nThe explicit `plt.figure` call is retained only to keep the original overall figure size (10×20 inches). `catplot` creates its own figure, so this call does not interfere but ensures the overall canvas matches the tutorial's layout expectations.",
+            "apis_changed": [
+              "seaborn.catplot"
+            ],
+            "evidence_urls": [
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.12.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.9.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.7.1",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.6.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.4.0"
+            ],
+            "provider": "groq",
+            "result": {
+              "id": "s16-a1",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "NameError",
+                "message": "name 'df1' is not defined",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s16-a1>\", line 10, in <module>\nNameError: name 'df1' is not defined\n"
+              },
+              "duration_ms": 3
+            },
+            "decision": {
+              "label": "broken",
+              "reason": "NameError: name 'df1' is not defined",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 2,
+            "patched_code": "import pandas as pd\nimport seaborn as sns\nimport matplotlib.pyplot as plt\n\n# Load data\ndf = pd.read_csv('graduates.csv')\n\n# Remove majors that have no Asian graduates (as done in earlier steps)\nnew_majors = df['Major'][df['Asians'] == 0].unique()\ndf = df[~df['Major'].isin(new_majors)]\n\n# -------------------------------------------------------------------\n# Prepare the long‑form dataframe required for the categorical plot\n# -------------------------------------------------------------------\n# Keep only the columns needed for the race distribution\n_df1 = df[['Major', 'Year', 'Whites', 'Asians', 'Minorities']]\n# Melt to long format: each row becomes a (Year, Race, value) entry\n# ``value_name`` gives the column that holds the counts\n_df1 = pd.melt(_df1, id_vars=['Major', 'Year'], var_name='Race', value_name='value')\n\n# -------------------------------------------------------------------\n# Plot – replace the removed ``factorplot`` with ``catplot``\n# -------------------------------------------------------------------\n# ``catplot`` creates a ``FacetGrid``; we can customise it via the returned object.\n# ``height`` controls the vertical size, ``aspect`` the width/height ratio.\n# ``legend_out=True`` places the legend outside the figure (mirroring the original intent).\n\ng = sns.catplot(\n    x=\"Year\",\n    y=\"value\",\n    hue=\"Race\",\n    data=_df1,\n    kind=\"bar\",\n    palette=\"muted\",\n    height=10,\n    aspect=1,\n    legend_out=True,\n)\n\n# Set axis labels – ``set_axis_labels`` is the proper FacetGrid method.\ng.set_axis_labels(\"Year\", \"Distribution by race\")\n# Add a title to the underlying figure.\ng.fig.suptitle('Distribution of Race by Year')\n\nplt.show()",
+            "explanation": "The original code used ``seaborn.factorplot`` which was removed in seaborn 0.13, causing an ``AttributeError``. The fix switches to the modern ``seaborn.catplot`` (the direct replacement). Additionally, the step failed because the variable ``df1`` was not defined in the execution context. The patch recreates the required long‑form dataframe using ``pandas.melt`` right before plotting, ensuring the data are available. The plot customisation is updated to use the correct FacetGrid methods: ``set_axis_labels`` for axis labels and ``fig.suptitle`` for the title. The overall visual intent – a bar plot of race counts per year with a legend – is preserved.\n\nThe changes are limited to the plotting step and do not introduce network calls or package installations.",
+            "apis_changed": [
+              "seaborn.catplot",
+              "pandas.melt"
+            ],
+            "evidence_urls": [
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.12.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.9.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.7.1",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.6.0",
+              "https://github.com/mwaskom/seaborn/releases/tag/v0.4.0"
+            ],
+            "provider": "groq",
+            "result": {
+              "id": "s16-a2",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "FileNotFoundError",
+                "message": "[Errno 2] No such file or directory: 'graduates.csv'",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s16-a2>\", line 6, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 1876, in read_csv\n    return _read(filepath_or_buffer, kwds)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 425, in _read\n    parser = TextFileReader(filepath_or_buffer, **kwds)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2731, in __init__\n    self._engine = self._make_engine(f, self.engine)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2998, in _make_engine\n    self.handles = get_handle(\n                   ^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/common.py\", line 954, in get_handle\n    handle = open(handle, ioargs.mode)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'graduates.csv'\n"
+              },
+              "duration_ms": 3
+            },
+            "decision": {
+              "label": "cant_verify",
+              "reason": "Reads the file graduates.csv, which the tutorial doesn't include. Download it from the tutorial and put it next to your code.",
+              "reason_code": "needs_data_file"
+            },
+            "verdict": "fixed_unverified"
+          }
+        ],
+        "explanation": "The original code used ``seaborn.factorplot`` which was removed in seaborn 0.13, causing an ``AttributeError``. The fix switches to the modern ``seaborn.catplot`` (the direct replacement). Additionally, the step failed because the variable ``df1`` was not defined in the execution context. The patch recreates the required long‑form dataframe using ``pandas.melt`` right before plotting, ensuring the data are available. The plot customisation is updated to use the correct FacetGrid methods: ``set_axis_labels`` for axis labels and ``fig.suptitle`` for the title. The overall visual intent – a bar plot of race counts per year with a legend – is preserved.\n\nThe changes are limited to the plotting step and do not introduce network calls or package installations.",
+        "apis_changed": [
+          "seaborn.catplot",
+          "pandas.melt"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "FileNotFoundError",
+          "message": "[Errno 2] No such file or directory: 'graduates.csv'",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s16-a2>\", line 6, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 1876, in read_csv\n    return _read(filepath_or_buffer, kwds)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 425, in _read\n    parser = TextFileReader(filepath_or_buffer, **kwds)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2731, in __init__\n    self._engine = self._make_engine(f, self.engine)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/parsers/readers.py\", line 2998, in _make_engine\n    self.handles = get_handle(\n                   ^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/pandas/io/common.py\", line 954, in get_handle\n    handle = open(handle, ioargs.mode)\n             ^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'graduates.csv'\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 17,
+        "kind": "python",
+        "original_code": "# Binning the data based on years into 2 i.e. before and after 2001\ndf.columns\ndf.Major.unique()\ndf.Year.unique()\n\nf = lambda x: 'new' if x.Year > 2003 else 'old'\ndfc = df.copy()\ndfc['old_new'] = dfc.apply(f, axis=1)",
+        "final_code": "# Binning the data based on years into 2 i.e. before and after 2001\ndf.columns\ndf.Major.unique()\ndf.Year.unique()\n\nf = lambda x: 'new' if x.Year > 2003 else 'old'\ndfc = df.copy()\ndfc['old_new'] = dfc.apply(f, axis=1)",
+        "label": "cant_verify",
+        "reason": "depends on step 2, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'df' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s17>\", line 2, in <module>\nNameError: name 'df' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 18,
+        "kind": "python",
+        "original_code": "g = sns.FacetGrid(dfc, col=\"old_new\", row = 'Major', margin_titles=True)\ng.map(plt.hist, \"Doctorates\", color=\"steelblue\",bins = 3)\nplt.show()",
+        "final_code": "g = sns.FacetGrid(dfc, col=\"old_new\", row = 'Major', margin_titles=True)\ng.map(plt.hist, \"Doctorates\", color=\"steelblue\",bins = 3)\nplt.show()",
+        "label": "cant_verify",
+        "reason": "depends on step 8, which couldn't be verified",
+        "reason_code": "depends_on_unverified_step",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "NameError",
+          "message": "name 'dfc' is not defined",
+          "traceback": "Traceback (most recent call last):\n  File \"<step-s18>\", line 1, in <module>\nNameError: name 'dfc' is not defined\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

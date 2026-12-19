@@ -1,0 +1,26 @@
+{
+  "url": "https://stackoverflow.com/questions/11227809/why-is-conditional-processing-of-a-sorted-array-faster-than-of-an-unsorted-array",
+  "language": "cpp",
+  "query": "stackoverflow:c++",
+  "rank": 47,
+  "seconds": 5.1,
+  "error": "check failed: WorksFr couldn't find runnable code. Paste Python, JavaScript, TypeScript, C or C++ code.",
+  "retried": false,
+  "report": {
+    "id": "acb0a8fa8c314d709d45dc5de29f136a",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/11227809/why-is-conditional-processing-of-a-sorted-array-faster-than-of-an-unsorted-array",
+    "title": null,
+    "published": null,
+    "published_before": null,
+    "date_source": "unknown",
+    "status": "failed",
+    "created_at": "2026-12-18T17:08:25.603598+00:00",
+    "score": null,
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [],
+    "error": "WorksFr couldn't find runnable code. Paste Python, JavaScript, TypeScript, C or C++ code."
+  }
+}

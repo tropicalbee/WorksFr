@@ -1,0 +1,162 @@
+{
+  "url": "https://stackoverflow.com/questions/31323499/sklearn-error-valueerror-input-contains-nan-infinity-or-a-value-too-large-for",
+  "language": "python",
+  "query": "stackoverflow:scikit-learn",
+  "rank": 38,
+  "seconds": 60.5,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "6e095b9ed9454d6da79eca8e9fd8bfe5",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/31323499/sklearn-error-valueerror-input-contains-nan-infinity-or-a-value-too-large-for",
+    "title": "sklearn error ValueError: Input contains NaN, infinity or a value too large for dtype('float64')",
+    "published": "2015-07-09",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:05:26.700720+00:00",
+    "score": {
+      "works": 2,
+      "deprecated": 0,
+      "broken": 1,
+      "cant_verify": 0,
+      "fixed": 1,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 2,
+      "checked": 3,
+      "ratio": 0.6666666666666666
+    },
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "np.isnan(mat.any()) #and gets False\nnp.isfinite(mat.all()) #and gets True",
+        "final_code": "import numpy as np\n\nmat = np.array([[1.0, 2.0], [3.0, 4.0]])\nnp.isnan(mat).any()  # and gets False\nnp.isfinite(mat).all()  # and gets True",
+        "label": "broken",
+        "reason": "NameError: name 'np' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import numpy as np\nnp.isnan(mat).any()  # and gets False\nnp.isfinite(mat).all()  # and gets True",
+            "explanation": "Added the missing import of numpy as np to resolve the NameError. Adjusted the expressions so .any() and .all() apply after isnan/isfinite, which correctly checks mat for NaN and infinite values instead of testing the reduced boolean result.",
+            "apis_changed": [
+              "numpy"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "NameError",
+                "message": "name 'mat' is not defined",
+                "traceback": "Traceback (most recent call last):\n  File \"<step-s0-a1>\", line 2, in <module>\nNameError: name 'mat' is not defined. Did you mean: 'max'?\n"
+              },
+              "duration_ms": 432
+            },
+            "decision": {
+              "label": "broken",
+              "reason": "NameError: name 'mat' is not defined",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 2,
+            "patched_code": "import numpy as np\n\nmat = np.array([[1.0, 2.0], [3.0, 4.0]])\nnp.isnan(mat).any()  # and gets False\nnp.isfinite(mat).all()  # and gets True",
+            "explanation": "Add `import numpy as np` to fix the NameError for `np`. Define `mat` as a numeric array so the step is self-contained and runnable. Correct the NaN/infinity checks by calling `np.isnan(mat)` and `np.isfinite(mat)` first, then reducing with `.any()` and `.all()`; the original code incorrectly passed the already-reduced boolean into the test functions.",
+            "apis_changed": [
+              "numpy",
+              "numpy.isnan",
+              "numpy.isfinite"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a2",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "np.True_",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 175
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "Add `import numpy as np` to fix the NameError for `np`. Define `mat` as a numeric array so the step is self-contained and runnable. Correct the NaN/infinity checks by calling `np.isnan(mat)` and `np.isfinite(mat)` first, then reducing with `.any()` and `.all()`; the original code incorrectly passed the already-reduced boolean into the test functions.",
+        "apis_changed": [
+          "numpy",
+          "numpy.isnan",
+          "numpy.isfinite"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "python",
+        "original_code": "np.any(np.isnan(mat))",
+        "final_code": "np.any(np.isnan(mat))",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "python",
+        "original_code": "np.all(np.isfinite(mat))",
+        "final_code": "np.all(np.isfinite(mat))",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

@@ -1,0 +1,623 @@
+{
+  "url": "https://www.codecademy.com/articles/scikit-learn",
+  "language": "python",
+  "query": "scikit-learn tutorial",
+  "rank": 6,
+  "seconds": 226.5,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "47138f24c9044c90a33d3cbae4994a74",
+    "source_kind": "url",
+    "source": "https://www.codecademy.com/articles/scikit-learn",
+    "title": "Scikit-Learn Tutorial: Python Machine Learning Model Building | Codecademy",
+    "published": "2025-06-30",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T13:54:17.190211+00:00",
+    "score": {
+      "works": 11,
+      "deprecated": 0,
+      "broken": 3,
+      "cant_verify": 0,
+      "fixed": 2,
+      "fixed_unverified": 1,
+      "output_compared": 12,
+      "output_differs": 12,
+      "still_run": 11,
+      "checked": 14,
+      "ratio": 0.7857142857142857
+    },
+    "versions": {
+      "matplotlib": "3.11.2",
+      "scikit-learn": "1.10.0"
+    },
+    "failed_packages": [
+      "sklearn print"
+    ],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "shell",
+        "original_code": "pip install -U scikit-learn \nCopy to clipboardCopy to clipboard",
+        "final_code": "pip install -U scikit-learn \nCopy to clipboardCopy to clipboard",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "shell",
+        "original_code": "conda install scikit-learn \nCopy to clipboardCopy to clipboard",
+        "final_code": "conda install scikit-learn \nCopy to clipboardCopy to clipboard",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "python",
+        "original_code": "import sklearn print(sklearn.__version__) \nCopy to clipboardCopy to clipboard",
+        "final_code": "import sklearn\nprint(sklearn.__version__)",
+        "label": "broken",
+        "reason": "SyntaxError: invalid syntax (<step-s2>, line 1)",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import sklearn\nprint(sklearn.__version__)",
+            "explanation": "The import statement and print call were on the same line without a separator, causing a SyntaxError. Splitting them into two lines preserves the intent of importing scikit-learn and printing its installed version.",
+            "apis_changed": [],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s2-a1",
+              "status": "ok",
+              "stdout": "1.10.0\n",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 2655
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The import statement and print call were on the same line without a separator, causing a SyntaxError. Splitting them into two lines preserves the intent of importing scikit-learn and printing its installed version.",
+        "apis_changed": [],
+        "output": "1.10.0\n",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 3,
+        "kind": "python",
+        "original_code": "# Import the necessary library \nfrom sklearn.datasets import load_iris \n# Load the dataset \niris = load_iris() \n# Store the feature matrix (X) and response vector (y) \nX = iris.data # Features: sepal length, sepal width, petal length, petal width \ny = iris.target # Target: species of iris \n# Print feature and target names to understand the data \nprint(\"Feature names:\", iris.feature_names) \nprint(\"Target names:\", iris.target_names) \n# Examine the first few rows of the data \nprint(\"\\nFirst 5 rows of X:\\n\", X[:5]) \nCopy to clipboardCopy to clipboard",
+        "final_code": "# Import the necessary library \nfrom sklearn.datasets import load_iris \n# Load the dataset \niris = load_iris() \n# Store the feature matrix (X) and response vector (y) \nX = iris.data # Features: sepal length, sepal width, petal length, petal width \ny = iris.target # Target: species of iris \n# Print feature and target names to understand the data \nprint(\"Feature names:\", iris.feature_names) \nprint(\"Target names:\", iris.target_names) \n# Examine the first few rows of the data \nprint(\"\\nFirst 5 rows of X:\\n\", X[:5]) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "Feature names: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']\nTarget names: ['setosa' 'versicolor' 'virginica']\n\nFirst 5 rows of X:\n [[5.1 3.5 1.4 0.2]\n [4.9 3.  1.4 0.2]\n [4.7 3.2 1.3 0.2]\n [4.6 3.1 1.5 0.2]\n [5.  3.6 1.4 0.2]]\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "Feature names: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)']\nTarget names: ['setosa' 'versicolor' 'virginica']\n\nFirst 5 rows of X:\n [[5.1 3.5 1.4 0.2]\n [4.9 3.  1.4 0.2]\n [4.7 3.2 1.3 0.2]\n [4.6 3.1 1.5 0.2]\n [5.  3.6 1.4 0.2]]\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 4,
+        "kind": "output",
+        "original_code": "Feature names: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)'] \nTarget names: ['setosa' 'versicolor' 'virginica'] \nFirst 5 rows of X: \n[[5.1 3.5 1.4 0.2] \n[4.9 3. 1.4 0.2] \n[4.7 3.2 1.3 0.2] \n[4.6 3.1 1.5 0.2] \n[5. 3.6 1.4 0.2]] \nCopy to clipboardCopy to clipboard",
+        "final_code": "Feature names: ['sepal length (cm)', 'sepal width (cm)', 'petal length (cm)', 'petal width (cm)'] \nTarget names: ['setosa' 'versicolor' 'virginica'] \nFirst 5 rows of X: \n[[5.1 3.5 1.4 0.2] \n[4.9 3. 1.4 0.2] \n[4.7 3.2 1.3 0.2] \n[4.6 3.1 1.5 0.2] \n[5. 3.6 1.4 0.2]] \nCopy to clipboardCopy to clipboard",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 5,
+        "kind": "python",
+        "original_code": "from sklearn.model_selection import train_test_split \n# Split data into 70% training and 30% testing \nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42) \n# Check the shapes to confirm the split \nprint(\"X_train shape:\", X_train.shape) \nprint(\"X_test shape:\", X_test.shape) \nprint(\"y_train shape:\", y_train.shape) \nprint(\"y_test shape:\", y_test.shape) \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.model_selection import train_test_split \n# Split data into 70% training and 30% testing \nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.3, random_state=42) \n# Check the shapes to confirm the split \nprint(\"X_train shape:\", X_train.shape) \nprint(\"X_test shape:\", X_test.shape) \nprint(\"y_train shape:\", y_train.shape) \nprint(\"y_test shape:\", y_test.shape) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "X_train shape: (105, 4)\nX_test shape: (45, 4)\ny_train shape: (105,)\ny_test shape: (45,)\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "X_train shape: (105, 4)\nX_test shape: (45, 4)\ny_train shape: (105,)\ny_test shape: (45,)\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 6,
+        "kind": "output",
+        "original_code": "X_train shape: (105, 4) \nX_test shape: (45, 4) \ny_train shape: (105,) \ny_test shape: (45,) \nCopy to clipboardCopy to clipboard",
+        "final_code": "X_train shape: (105, 4) \nX_test shape: (45, 4) \ny_train shape: (105,) \ny_test shape: (45,) \nCopy to clipboardCopy to clipboard",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 7,
+        "kind": "python",
+        "original_code": "from sklearn.neighbors import KNeighborsClassifier \n# Create a K-Nearest Neighbors classifier \nknn = KNeighborsClassifier(n_neighbors=3) \n# Train the model using the training sets \nknn.fit(X_train, y_train) \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.neighbors import KNeighborsClassifier \n# Create a K-Nearest Neighbors classifier \nknn = KNeighborsClassifier(n_neighbors=3) \n# Train the model using the training sets \nknn.fit(X_train, y_train) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "KNeighborsClassifier(n_neighbors=3)"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 8,
+        "kind": "python",
+        "original_code": "# Predict the response for test dataset \ny_pred = knn.predict(X_test) \n# Display the first few predictions \nprint(\"First 5 predictions:\", y_pred[:5]) \nprint(\"First 5 actual values:\", y_test[:5]) \nCopy to clipboardCopy to clipboard",
+        "final_code": "# Predict the response for test dataset \ny_pred = knn.predict(X_test) \n# Display the first few predictions \nprint(\"First 5 predictions:\", y_pred[:5]) \nprint(\"First 5 actual values:\", y_test[:5]) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "First 5 predictions: [1 0 2 1 1]\nFirst 5 actual values: [1 0 2 1 1]\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "First 5 predictions: [1 0 2 1 1]\nFirst 5 actual values: [1 0 2 1 1]\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 9,
+        "kind": "python",
+        "original_code": "from sklearn import metrics \n# Check accuracy \naccuracy = metrics.accuracy_score(y_test, y_pred) \nprint(f\"Accuracy: {accuracy * 100:.2f}%\") \n# Generate a classification report \nprint(\"\\nClassification Report:\") \nprint(metrics.classification_report(y_test, y_pred, target_names=iris.target_names)) \n# Create a confusion matrix \nprint(\"\\nConfusion Matrix:\") \nprint(metrics.confusion_matrix(y_test, y_pred)) \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn import metrics \n# Check accuracy \naccuracy = metrics.accuracy_score(y_test, y_pred) \nprint(f\"Accuracy: {accuracy * 100:.2f}%\") \n# Generate a classification report \nprint(\"\\nClassification Report:\") \nprint(metrics.classification_report(y_test, y_pred, target_names=iris.target_names)) \n# Create a confusion matrix \nprint(\"\\nConfusion Matrix:\") \nprint(metrics.confusion_matrix(y_test, y_pred)) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "Accuracy: 100.00%\n\nClassification Report:\n              precision    recall  f1-score   support\n\n      setosa       1.00      1.00      1.00        19\n  versicolor       1.00      1.00      1.00        13\n   virginica       1.00      1.00      1.00        13\n\n    accuracy                           1.00        45\n   macro avg       1.00      1.00      1.00        45\nweighted avg       1.00      1.00      1.00        45\n\n\nConfusion Matrix:\n[[19  0  0]\n [ 0 13  0]\n [ 0  0 13]]\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "Accuracy: 100.00%\n\nClassification Report:\n              precision    recall  f1-score   support\n\n      setosa       1.00      1.00      1.00        19\n  versicolor       1.00      1.00      1.00        13\n   virginica       1.00      1.00      1.00        13\n\n    accuracy                           1.00        45\n   macro avg       1.00      1.00      1.00        45\nweighted avg       1.00      1.00      1.00        45\n\n\nConfusion Matrix:\n[[19  0  0]\n [ 0 13  0]\n [ 0  0 13]]\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 10,
+        "kind": "python",
+        "original_code": "# Sample data for prediction \n# Values represent: sepal length, sepal width, petal length, petal width \nnew_samples = [[5.1, 3.5, 1.4, 0.2], # Similar to setosa \n[6.3, 3.3, 6.0, 2.5], # Similar to virginica \n[5.9, 3.0, 4.2, 1.5]] # Similar to versicolor \n# Make predictions \nnew_predictions = knn.predict(new_samples) \n# Display results \nfor i, pred in enumerate(new_predictions): \nprint(f\"Sample {i+1}: Predicted as {iris.target_names[pred]}\") \nCopy to clipboardCopy to clipboard",
+        "final_code": "# Sample data for prediction \n# Values represent: sepal length, sepal width, petal length, petal width \nnew_samples = [[5.1, 3.5, 1.4, 0.2], # Similar to setosa \n[6.3, 3.3, 6.0, 2.5], # Similar to virginica \n[5.9, 3.0, 4.2, 1.5]] # Similar to versicolor \n# Make predictions \nnew_predictions = knn.predict(new_samples) \n# Display results \nfor i, pred in enumerate(new_predictions): \nprint(f\"Sample {i+1}: Predicted as {iris.target_names[pred]}\") \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "for i, pred in enumerate(new_predictions): \nprint(f\"Sample {i+1}: Predicted as {iris.target_names[pred]}\") \nCopy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 11,
+        "kind": "python",
+        "original_code": "from sklearn.pipeline import Pipeline \nfrom sklearn.preprocessing import StandardScaler \nfrom sklearn.linear_model import LogisticRegression \npipe = Pipeline([ \n('scaler', StandardScaler()), \n('classifier', LogisticRegression()) \n]) \n# Now you can use this pipeline like any other estimator \npipe.fit(X_train, y_train) \npredictions = pipe.predict(X_test) \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.pipeline import Pipeline \nfrom sklearn.preprocessing import StandardScaler \nfrom sklearn.linear_model import LogisticRegression \npipe = Pipeline([ \n('scaler', StandardScaler()), \n('classifier', LogisticRegression()) \n]) \n# Now you can use this pipeline like any other estimator \npipe.fit(X_train, y_train) \npredictions = pipe.predict(X_test) \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 12,
+        "kind": "python",
+        "original_code": "from sklearn.externals import joblib \n# Save the model \njoblib.dump(model, 'model.pkl') \n# Load the model \nloaded_model = joblib.load('model.pkl') \nCopy to clipboardCopy to clipboard",
+        "final_code": "import joblib\n# Save the model\njoblib.dump(knn, 'model.pkl')\n# Load the model\nloaded_model = joblib.load('model.pkl')",
+        "label": "broken",
+        "reason": "ImportError: cannot import name 'joblib' from 'sklearn.externals' (/opt/venv/lib/python3.12/site-packages/sklearn/externals/__init__.py)",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import joblib\n# Save the model\njoblib.dump(knn, 'model.pkl')\n# Load the model\nloaded_model = joblib.load('model.pkl')",
+            "explanation": "In scikit-learn 1.10.0, sklearn.externals.joblib has been removed, so joblib must be imported directly from the joblib package. The undefined variable model was replaced with knn, the trained classifier from the previous tutorial step, preserving the save-and-load intent.",
+            "apis_changed": [
+              "sklearn.externals.joblib",
+              "joblib"
+            ],
+            "evidence_urls": [
+              "https://scikit-learn.org/stable/whats_new/v1.7.html"
+            ],
+            "provider": "nvidia",
+            "result": {
+              "id": "s12-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 16
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "In scikit-learn 1.10.0, sklearn.externals.joblib has been removed, so joblib must be imported directly from the joblib package. The undefined variable model was replaced with knn, the trained classifier from the previous tutorial step, preserving the save-and-load intent.",
+        "apis_changed": [
+          "sklearn.externals.joblib",
+          "joblib"
+        ],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 13,
+        "kind": "python",
+        "original_code": "from sklearn.datasets import load_iris \nfrom sklearn.model_selection import train_test_split \nfrom sklearn.ensemble import RandomForestClassifier \n# Load data \niris = load_iris() \nX, y = iris.data, iris.target \n# Split data \nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42) \n# Train model \nclf = RandomForestClassifier(n_estimators=100) \nclf.fit(X_train, y_train) \n# Evaluate \naccuracy = clf.score(X_test, y_test) \nprint(f\"Accuracy: {accuracy:.2f}\") \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.datasets import load_iris \nfrom sklearn.model_selection import train_test_split \nfrom sklearn.ensemble import RandomForestClassifier \n# Load data \niris = load_iris() \nX, y = iris.data, iris.target \n# Split data \nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42) \n# Train model \nclf = RandomForestClassifier(n_estimators=100) \nclf.fit(X_train, y_train) \n# Evaluate \naccuracy = clf.score(X_test, y_test) \nprint(f\"Accuracy: {accuracy:.2f}\") \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "Accuracy: 1.00\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "Accuracy: 1.00\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 14,
+        "kind": "python",
+        "original_code": "from sklearn.datasets import load_boston \nfrom sklearn.linear_model import LinearRegression \nfrom sklearn.metrics import mean_squared_error \n# Load data \nboston = load_boston() \nX, y = boston.data, boston.target \n# Split data \nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42) \n# Train model \nreg = LinearRegression() \nreg.fit(X_train, y_train) \n# Predict and evaluate \ny_pred = reg.predict(X_test) \nmse = mean_squared_error(y_test, y_pred) \nprint(f\"Mean Squared Error: {mse:.2f}\") \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.datasets import fetch_california_housing\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\n# Load data\nhousing = fetch_california_housing()\nX, y = housing.data, housing.target\n# Split data\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n# Train model\nreg = LinearRegression()\nreg.fit(X_train, y_train)\n# Predict and evaluate\ny_pred = reg.predict(X_test)\nmse = mean_squared_error(y_test, y_pred)\nprint(f\"Mean Squared Error: {mse:.2f}\")",
+        "label": "broken",
+        "reason": "ImportError: \n`load_boston` has been removed from scikit-learn since version 1.2.\n\nThe Boston housing prices dataset has an ethical problem: as\ninvestigated in [1], the authors of this dataset engineered a\nnon-invertible variable \"B\" assuming that racial self-segregation had a\npositive impact on house prices [2]. Furthermore the goal of the\nresearch that led to the creation of this dataset was to study the\nimpact of air quality but it did not give adequate demonstration of the\nvalidity of this assumption.\n\nThe scikit-learn maintainers therefore strongly discourage the use of\nthis dataset unless the purpose of the code is to study and educate\nabout ethical issues in data science and machine learning.\n\nIn this special case, you can fetch the dataset from the original\nsource::\n\n    import pandas as pd\n    import numpy as np\n\n    data_url = \"http://lib.stat.cmu.edu/datasets/boston\"\n    raw_df = pd.read_csv(data_url, sep=\"\\s+\", skiprows=22, header=None)\n    data = np.hstack([raw_df.values[::2, :], raw_df.values[1::2, :2]])\n    target = raw_df.values[1::2, 2]\n\nAlternative datasets include the California housing dataset and the\nAmes housing dataset. You can load the datasets as follows::\n\n    from sklearn.datasets import fetch_california_housing\n    housing = fetch_california_housing()\n\nfor the California housing dataset and::\n\n    from sklearn.datasets import fetch_openml\n    housing = fetch_openml(name=\"house_prices\", as_frame=True)\n\nfor the Ames housing dataset.\n\n[1] M Carlisle.\n\"Racist data destruction?\"\n<https://medium.com/@docintangible/racist-data-destruction-113e3eff54a8>\n\n[2] Harrison Jr, David, and Daniel L. Rubinfeld.\n\"Hedonic housing prices and the demand for clean air.\"\nJournal of environmental economics and management 5.1 (1978): 81-102.\n<https://www.researchgate.net/publication/4974606_Hedonic_housing_prices_and_the_demand_for_clean_air>\n",
+        "reason_code": null,
+        "verdict": "fixed_unverified",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "from sklearn.datasets import fetch_california_housing\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.linear_model import LinearRegression\nfrom sklearn.metrics import mean_squared_error\n# Load data\nhousing = fetch_california_housing()\nX, y = housing.data, housing.target\n# Split data\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n# Train model\nreg = LinearRegression()\nreg.fit(X_train, y_train)\n# Predict and evaluate\ny_pred = reg.predict(X_test)\nmse = mean_squared_error(y_test, y_pred)\nprint(f\"Mean Squared Error: {mse:.2f}\")",
+            "explanation": "load_boston was removed in scikit-learn 1.2 (installed: 1.10.0) due to ethical concerns with the dataset. It is replaced with fetch_california_housing, which provides the same .data and .target interface for a regression task. The missing train_test_split import is added so the step runs standalone.",
+            "apis_changed": [
+              "sklearn.datasets.load_boston",
+              "sklearn.datasets.fetch_california_housing"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s14-a1",
+              "status": "error",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [
+                {
+                  "category": "UserWarning",
+                  "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+                  "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+                  "lineno": 1468,
+                  "module": "sklearn"
+                },
+                {
+                  "category": "UserWarning",
+                  "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+                  "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+                  "lineno": 1468,
+                  "module": "sklearn"
+                },
+                {
+                  "category": "UserWarning",
+                  "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+                  "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+                  "lineno": 1468,
+                  "module": "sklearn"
+                }
+              ],
+              "error": {
+                "type": "URLError",
+                "message": "<urlopen error [Errno -3] Temporary failure in name resolution>",
+                "traceback": "Traceback (most recent call last):\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1357, in do_open\n    h.request(req.get_method(), req.selector, req.data, headers,\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1386, in request\n    self._send_request(method, url, body, headers, encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1432, in _send_request\n    self.endheaders(body, encode_chunked=encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1381, in endheaders\n    self._send_output(message_body, encode_chunked=encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1141, in _send_output\n    self.send(msg)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1085, in send\n    self.connect()\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1520, in connect\n    super().connect()\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1051, in connect\n    self.sock = self._create_connection(\n                ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/socket.py\", line 841, in create_connection\n    for res in getaddrinfo(host, port, 0, SOCK_STREAM):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/socket.py\", line 978, in getaddrinfo\n    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsocket.gaierror: [Errno -3] Temporary failure in name resolution\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<step-s14-a1>\", line 6, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/utils/_param_validation.py\", line 218, in wrapper\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_california_housing.py\", line 167, in fetch_california_housing\n    archive_path = _fetch_remote(\n                   ^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py\", line 1462, in _fetch_remote\n    urlretrieve(remote.url, temp_file_path)\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 240, in urlretrieve\n    with contextlib.closing(urlopen(url, data)) as fp:\n                            ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 215, in urlopen\n    return opener.open(url, data, timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 515, in open\n    response = self._open(req, data)\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 532, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1405, in https_open\n    return self.do_open(http.client.HTTPSConnection, req,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1360, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>\n"
+              },
+              "duration_ms": 3136
+            },
+            "decision": {
+              "label": "cant_verify",
+              "reason": "needs network access",
+              "reason_code": "needs_network"
+            },
+            "verdict": "fixed_unverified"
+          }
+        ],
+        "explanation": "load_boston was removed in scikit-learn 1.2 (installed: 1.10.0) due to ethical concerns with the dataset. It is replaced with fetch_california_housing, which provides the same .data and .target interface for a regression task. The missing train_test_split import is added so the step runs standalone.",
+        "apis_changed": [
+          "sklearn.datasets.load_boston",
+          "sklearn.datasets.fetch_california_housing"
+        ],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "The step failed.",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": {
+          "type": "URLError",
+          "message": "<urlopen error [Errno -3] Temporary failure in name resolution>",
+          "traceback": "Traceback (most recent call last):\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1357, in do_open\n    h.request(req.get_method(), req.selector, req.data, headers,\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1386, in request\n    self._send_request(method, url, body, headers, encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1432, in _send_request\n    self.endheaders(body, encode_chunked=encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1381, in endheaders\n    self._send_output(message_body, encode_chunked=encode_chunked)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1141, in _send_output\n    self.send(msg)\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1085, in send\n    self.connect()\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1520, in connect\n    super().connect()\n  File \"/usr/local/lib/python3.12/http/client.py\", line 1051, in connect\n    self.sock = self._create_connection(\n                ^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/socket.py\", line 841, in create_connection\n    for res in getaddrinfo(host, port, 0, SOCK_STREAM):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/socket.py\", line 978, in getaddrinfo\n    for res in _socket.getaddrinfo(host, port, family, type, proto, flags):\n               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nsocket.gaierror: [Errno -3] Temporary failure in name resolution\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<step-s14-a1>\", line 6, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/utils/_param_validation.py\", line 218, in wrapper\n    return func(*args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_california_housing.py\", line 167, in fetch_california_housing\n    archive_path = _fetch_remote(\n                   ^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py\", line 1462, in _fetch_remote\n    urlretrieve(remote.url, temp_file_path)\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 240, in urlretrieve\n    with contextlib.closing(urlopen(url, data)) as fp:\n                            ^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 215, in urlopen\n    return opener.open(url, data, timeout)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 515, in open\n    response = self._open(req, data)\n               ^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 532, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 492, in _call_chain\n    result = func(*args)\n             ^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1405, in https_open\n    return self.do_open(http.client.HTTPSConnection, req,\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/urllib/request.py\", line 1360, in do_open\n    raise URLError(err)\nurllib.error.URLError: <urlopen error [Errno -3] Temporary failure in name resolution>\n"
+        },
+        "warnings": [
+          {
+            "category": "UserWarning",
+            "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+            "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+            "lineno": 1468,
+            "module": "sklearn"
+          },
+          {
+            "category": "UserWarning",
+            "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+            "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+            "lineno": 1468,
+            "module": "sklearn"
+          },
+          {
+            "category": "UserWarning",
+            "message": "Retry downloading from url: https://ndownloader.figshare.com/files/5976036",
+            "filename": "/opt/venv/lib/python3.12/site-packages/sklearn/datasets/_base.py",
+            "lineno": 1468,
+            "module": "sklearn"
+          }
+        ],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 15,
+        "kind": "python",
+        "original_code": "from sklearn.cluster import KMeans \nfrom sklearn.datasets import make_blobs \nimport matplotlib.pyplot as plt \n# Generate synthetic data \nX, _ = make_blobs(n_samples=300, centers=4, cluster_std=0.60, random_state=0) \n# Apply K-means clustering \nkmeans = KMeans(n_clusters=4) \ny_kmeans = kmeans.fit_predict(X) \n# Plot results \nplt.scatter(X[:, 0], X[:, 1], c=y_kmeans, s=50, cmap='viridis') \ncenters = kmeans.cluster_centers_ \nplt.scatter(centers[:, 0], centers[:, 1], c='red', s=200, alpha=0.5) \nplt.title('K-means Clustering Results') \nplt.show() \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.cluster import KMeans \nfrom sklearn.datasets import make_blobs \nimport matplotlib.pyplot as plt \n# Generate synthetic data \nX, _ = make_blobs(n_samples=300, centers=4, cluster_std=0.60, random_state=0) \n# Apply K-means clustering \nkmeans = KMeans(n_clusters=4) \ny_kmeans = kmeans.fit_predict(X) \n# Plot results \nplt.scatter(X[:, 0], X[:, 1], c=y_kmeans, s=50, cmap='viridis') \ncenters = kmeans.cluster_centers_ \nplt.scatter(centers[:, 0], centers[:, 1], c='red', s=200, alpha=0.5) \nplt.title('K-means Clustering Results') \nplt.show() \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 16,
+        "kind": "python",
+        "original_code": "from sklearn.decomposition import PCA \nfrom sklearn.datasets import load_digits \n# Load data \ndigits = load_digits() \nX = digits.data \n# Apply PCA \npca = PCA(n_components=2) \nX_reduced = pca.fit_transform(X) \n# Plot results \nplt.figure(figsize=(10, 8)) \nplt.scatter(X_reduced[:, 0], X_reduced[:, 1], c=digits.target, cmap='viridis', alpha=0.5) \nplt.colorbar() \nplt.title('PCA of Digits Dataset') \nplt.show() \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.decomposition import PCA \nfrom sklearn.datasets import load_digits \n# Load data \ndigits = load_digits() \nX = digits.data \n# Apply PCA \npca = PCA(n_components=2) \nX_reduced = pca.fit_transform(X) \n# Plot results \nplt.figure(figsize=(10, 8)) \nplt.scatter(X_reduced[:, 0], X_reduced[:, 1], c=digits.target, cmap='viridis', alpha=0.5) \nplt.colorbar() \nplt.title('PCA of Digits Dataset') \nplt.show() \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 17,
+        "kind": "python",
+        "original_code": "from sklearn.model_selection import GridSearchCV \nfrom sklearn.svm import SVC \n# Define parameter grid \nparam_grid = { \n'C': [0.1, 1, 10, 100], \n'gamma': [0.001, 0.01, 0.1, 1], \n'kernel': ['rbf', 'linear'] \n} \n# Set up grid search \ngrid = GridSearchCV( \nSVC(), \nparam_grid, \ncv=5, \nscoring='accuracy', \nverbose=1 \n) \n# Fit grid search \ngrid.fit(X_train, y_train) \n# Print best parameters \nprint(f\"Best parameters: {grid.best_params_}\") \nprint(f\"Best cross-validation score: {grid.best_score_:.2f}\") \nCopy to clipboardCopy to clipboard",
+        "final_code": "from sklearn.model_selection import GridSearchCV \nfrom sklearn.svm import SVC \n# Define parameter grid \nparam_grid = { \n'C': [0.1, 1, 10, 100], \n'gamma': [0.001, 0.01, 0.1, 1], \n'kernel': ['rbf', 'linear'] \n} \n# Set up grid search \ngrid = GridSearchCV( \nSVC(), \nparam_grid, \ncv=5, \nscoring='accuracy', \nverbose=1 \n) \n# Fit grid search \ngrid.fit(X_train, y_train) \n# Print best parameters \nprint(f\"Best parameters: {grid.best_params_}\") \nprint(f\"Best cross-validation score: {grid.best_score_:.2f}\") \nCopy to clipboardCopy to clipboard",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "Fitting 5 folds for each of 32 candidates, totalling 160 fits\nBest parameters: {'C': 1, 'gamma': 0.001, 'kernel': 'linear'}\nBest cross-validation score: 0.96\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "Copy to clipboardCopy to clipboard",
+          "actual": "Fitting 5 folds for each of 32 candidates, totalling 160 fits\nBest parameters: {'C': 1, 'gamma': 0.001, 'kernel': 'linear'}\nBest cross-validation score: 0.96\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

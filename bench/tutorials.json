@@ -1,0 +1,471 @@
+[
+  {
+    "url": "https://www.freecodecamp.org/news/the-ultimate-guide-to-the-pandas-library-for-data-science-in-python/amp/",
+    "language": "python",
+    "query": "pandas tutorial",
+    "rank": 1,
+    "source": "search"
+  },
+  {
+    "url": "https://www.datacamp.com/tutorial/pandas",
+    "language": "python",
+    "query": "pandas tutorial",
+    "rank": 2,
+    "source": "search"
+  },
+  {
+    "url": "https://github.com/abeatson/numpy-tutorial",
+    "language": "python",
+    "query": "numpy tutorial",
+    "rank": 3,
+    "source": "search"
+  },
+  {
+    "url": "https://cxc.harvard.edu/mta/ASPECT/tool_doc/dev/eng_archive/numpy_tutorial.html",
+    "language": "python",
+    "query": "numpy tutorial",
+    "rank": 4,
+    "source": "search"
+  },
+  {
+    "url": "https://www.datacamp.com/community/tutorials/scikit-learn-python",
+    "language": "python",
+    "query": "scikit-learn tutorial",
+    "rank": 5,
+    "source": "search"
+  },
+  {
+    "url": "https://www.codecademy.com/articles/scikit-learn",
+    "language": "python",
+    "query": "scikit-learn tutorial",
+    "rank": 6,
+    "source": "search"
+  },
+  {
+    "url": "https://github.com/ComputerManComputerSoul/matplotlib-tutorial",
+    "language": "python",
+    "query": "matplotlib tutorial",
+    "rank": 7,
+    "source": "search"
+  },
+  {
+    "url": "https://www.cl.cam.ac.uk/teaching/2324/SciComp/tutorial/public/matplotlib_q.html",
+    "language": "python",
+    "query": "matplotlib tutorial",
+    "rank": 8,
+    "source": "search"
+  },
+  {
+    "url": "https://seaborn.pydata.org/tutorial/introduction",
+    "language": "python",
+    "query": "seaborn tutorial",
+    "rank": 9,
+    "source": "search"
+  },
+  {
+    "url": "https://datacamp.com/tutorial/seaborn-python-tutorial",
+    "language": "python",
+    "query": "seaborn tutorial",
+    "rank": 10,
+    "source": "search"
+  },
+  {
+    "url": "https://www.cse.lehigh.edu/~spear/cse398/tutorials/nodejs.html",
+    "language": "javascript",
+    "query": "node.js tutorial",
+    "rank": 11,
+    "source": "search"
+  },
+  {
+    "url": "https://github.com/MartinChavez/Node.js-Tutorial",
+    "language": "javascript",
+    "query": "node.js tutorial",
+    "rank": 12,
+    "source": "search"
+  },
+  {
+    "url": "https://typescriptlang.org/docs/handbook/typescript-in-5-minutes",
+    "language": "typescript",
+    "query": "typescript tutorial",
+    "rank": 13,
+    "source": "search"
+  },
+  {
+    "url": "https://tutorialspoint.com/typescript/index.htm",
+    "language": "typescript",
+    "query": "typescript tutorial",
+    "rank": 14,
+    "source": "search"
+  },
+  {
+    "url": "https://personal.ntu.edu.sg/ehchua/programming/cpp/c0_Introduction.html",
+    "language": "c",
+    "query": "c programming tutorial",
+    "rank": 15,
+    "source": "search"
+  },
+  {
+    "url": "https://www.freecodecamp.org/news/what-is-the-c-programming-language-beginner-tutorial/amp/",
+    "language": "c",
+    "query": "c programming tutorial",
+    "rank": 16,
+    "source": "search"
+  },
+  {
+    "url": "https://cgvr.cs.uni-bremen.de/teaching/programming_literatur/java_to_c++_tutorial.html",
+    "language": "cpp",
+    "query": "c++ tutorial",
+    "rank": 17,
+    "source": "search"
+  },
+  {
+    "url": "https://tutorialspoint.com/cplusplus/index.htm",
+    "language": "cpp",
+    "query": "c++ tutorial",
+    "rank": 18,
+    "source": "search"
+  },
+  {
+    "url": "https://docs.scipy.org/doc/scipy-0.9.0/reference/tutorial/general.html",
+    "language": "python",
+    "query": "scipy tutorial",
+    "rank": 19,
+    "source": "search"
+  },
+  {
+    "url": "https://www.tau.ac.il/~kineret/amit/scipy_tutorial",
+    "language": "python",
+    "query": "scipy tutorial",
+    "rank": 20,
+    "source": "search"
+  },
+  {
+    "url": "https://www.github.com/sympy/sympy/wiki/Tutorial",
+    "language": "python",
+    "query": "sympy tutorial",
+    "rank": 21,
+    "source": "search"
+  },
+  {
+    "url": "https://rubbish-and-world.github.io/2022/03/18/miscellaneous/Sympy",
+    "language": "python",
+    "query": "sympy tutorial",
+    "rank": 22,
+    "source": "search"
+  },
+  {
+    "url": "https://networkx.org/documentation/networkx-3.3/tutorial.html",
+    "language": "python",
+    "query": "networkx tutorial",
+    "rank": 23,
+    "source": "search"
+  },
+  {
+    "url": "https://www.dcc.fc.up.pt/~pribeiro/aulas/ns2526/networkx.html",
+    "language": "python",
+    "query": "networkx tutorial",
+    "rank": 24,
+    "source": "search"
+  },
+  {
+    "url": "https://auth0.com/blog/sqlalchemy-orm-tutorial-for-python-developers/",
+    "language": "python",
+    "query": "sqlalchemy tutorial",
+    "rank": 25,
+    "source": "search"
+  },
+  {
+    "url": "https://builtin.com/data-science/python-sqlalchemy",
+    "language": "python",
+    "query": "sqlalchemy tutorial",
+    "rank": 26,
+    "source": "search"
+  },
+  {
+    "url": "https://www.datacamp.com/tutorial/pydantic",
+    "language": "python",
+    "query": "pydantic tutorial",
+    "rank": 27,
+    "source": "search"
+  },
+  {
+    "url": "https://www.kdnuggets.com/?p=164773",
+    "language": "python",
+    "query": "pydantic tutorial",
+    "rank": 28,
+    "source": "search"
+  },
+  {
+    "url": "https://www.statsmodels.org/0.8.0/gettingstarted.html",
+    "language": "python",
+    "query": "statsmodels tutorial",
+    "rank": 29,
+    "source": "search"
+  },
+  {
+    "url": "https://www.github.com/GaelVaroquaux/stats_in_python_tutorial/blob/master/index.rst",
+    "language": "python",
+    "query": "statsmodels tutorial",
+    "rank": 30,
+    "source": "search"
+  },
+  {
+    "url": "https://www.zetcode.com/javascript/lodash",
+    "language": "javascript",
+    "query": "lodash tutorial",
+    "rank": 31,
+    "source": "search"
+  },
+  {
+    "url": "https://leanpub.com/read/lodashcookbook/leanpub-auto-introduction",
+    "language": "javascript",
+    "query": "lodash tutorial",
+    "rank": 32,
+    "source": "search"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/16476924/how-can-i-iterate-over-rows-in-a-pandas-dataframe",
+    "language": "python",
+    "query": "stackoverflow:pandas",
+    "rank": 33,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/17071871/how-do-i-select-rows-from-a-dataframe-based-on-column-values",
+    "language": "python",
+    "query": "stackoverflow:pandas",
+    "rank": 34,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/1987694/how-do-i-print-the-full-numpy-array-without-truncation",
+    "language": "python",
+    "query": "stackoverflow:numpy",
+    "rank": 35,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/6910641/how-do-i-get-indices-of-n-maximum-values-in-a-numpy-array",
+    "language": "python",
+    "query": "stackoverflow:numpy",
+    "rank": 36,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/21030391/how-to-normalize-a-numpy-array-to-a-unit-vector",
+    "language": "python",
+    "query": "stackoverflow:scikit-learn",
+    "rank": 37,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/31323499/sklearn-error-valueerror-input-contains-nan-infinity-or-a-value-too-large-for",
+    "language": "python",
+    "query": "stackoverflow:scikit-learn",
+    "rank": 38,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/9622163/save-plot-to-image-file-instead-of-displaying-it",
+    "language": "python",
+    "query": "stackoverflow:matplotlib",
+    "rank": 39,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/4700614/how-to-put-the-legend-outside-the-plot",
+    "language": "python",
+    "query": "stackoverflow:matplotlib",
+    "rank": 40,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/37576685/using-async-await-with-a-foreach-loop",
+    "language": "javascript",
+    "query": "stackoverflow:node.js",
+    "rank": 41,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/4351521/how-do-i-pass-command-line-arguments-to-a-node-js-program-and-receive-them",
+    "language": "javascript",
+    "query": "stackoverflow:node.js",
+    "rank": 42,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/37233735/interfaces-vs-types-in-typescript",
+    "language": "typescript",
+    "query": "stackoverflow:typescript",
+    "rank": 43,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/12694530/what-is-typescript-and-why-should-i-use-it-instead-of-javascript",
+    "language": "typescript",
+    "query": "stackoverflow:typescript",
+    "rank": 44,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/47981/how-to-set-clear-and-toggle-a-single-bit",
+    "language": "c",
+    "query": "stackoverflow:c",
+    "rank": 45,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/605845/should-i-cast-the-result-of-malloc-in-c",
+    "language": "c",
+    "query": "stackoverflow:c",
+    "rank": 46,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/11227809/why-is-conditional-processing-of-a-sorted-array-faster-than-of-an-unsorted-array",
+    "language": "cpp",
+    "query": "stackoverflow:c++",
+    "rank": 47,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/121162/what-does-the-explicit-keyword-mean",
+    "language": "cpp",
+    "query": "stackoverflow:c++",
+    "rank": 48,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/874461/read-mat-files-in-python",
+    "language": "python",
+    "query": "stackoverflow:scipy",
+    "rank": 49,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/8739227/how-can-i-solve-a-pair-of-nonlinear-equations-using-python",
+    "language": "python",
+    "query": "stackoverflow:sympy",
+    "rank": 50,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/20133479/how-to-draw-directed-graphs-using-networkx-in-python",
+    "language": "python",
+    "query": "stackoverflow:networkx",
+    "rank": 51,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/4201455/sqlalchemy-whats-the-difference-between-flush-and-commit",
+    "language": "python",
+    "query": "stackoverflow:sqlalchemy",
+    "rank": 52,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/55762673/how-to-parse-list-of-models-with-pydantic",
+    "language": "python",
+    "query": "stackoverflow:pydantic",
+    "rank": 53,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/2413522/weighted-standard-deviation-in-numpy",
+    "language": "python",
+    "query": "stackoverflow:statsmodels",
+    "rank": 54,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://stackoverflow.com/questions/31683075/how-to-do-a-deep-comparison-between-2-objects-with-lodash",
+    "language": "javascript",
+    "query": "stackoverflow:lodash",
+    "rank": 55,
+    "source": "stackoverflow"
+  },
+  {
+    "url": "https://github.com/edyoda/data-science-complete-tutorial/blob/HEAD/1.%20Introduction%20to%20Numpy.ipynb",
+    "language": "python",
+    "query": "github:pandas",
+    "rank": 56,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/MorvanZhou/tutorials/blob/HEAD/basic/36_regex.ipynb",
+    "language": "python",
+    "query": "github:numpy",
+    "rank": 57,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/ogrisel/parallel_ml_tutorial/blob/HEAD/notebooks/00%20-%20Tutorial%20Setup%20.ipynb",
+    "language": "python",
+    "query": "github:scikit-learn",
+    "rank": 58,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/jbmouret/matplotlib_for_papers/blob/HEAD/boxplot.ipynb",
+    "language": "python",
+    "query": "github:matplotlib",
+    "rank": 59,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/neerjad/DataVisualization/blob/HEAD/02%20-%20Introduction%20to%20Data%20Visualization%20with%20Seaborn.ipynb",
+    "language": "python",
+    "query": "github:seaborn",
+    "rank": 60,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/matplotlib/AnatomyOfMatplotlib/blob/HEAD/AnatomyOfMatplotlib-Part0-Intro2NumPy.ipynb",
+    "language": "python",
+    "query": "github:scipy",
+    "rank": 61,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/the-akira/Python-Matematica/blob/HEAD/jupyter_notebooks/analise_algoritmos.ipynb",
+    "language": "python",
+    "query": "github:sympy",
+    "rank": 62,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/sarguido/networkx-tutorial/blob/HEAD/materials/answers/lesson_answers.ipynb",
+    "language": "python",
+    "query": "github:networkx",
+    "rank": 63,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/codingforentrepreneurs/video-membership/blob/HEAD/nbs/Drop%20Database%20Table.ipynb",
+    "language": "python",
+    "query": "github:pydantic",
+    "rank": 64,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/jseabold/statsmodels-tutorial/blob/HEAD/contrasts.ipynb",
+    "language": "python",
+    "query": "github:statsmodels",
+    "rank": 65,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/dwyl/learn-travis",
+    "language": "javascript",
+    "query": "github:node.js",
+    "rank": 66,
+    "source": "github"
+  },
+  {
+    "url": "https://github.com/craftzdog/electron-markdown-editor-tutorial",
+    "language": "typescript",
+    "query": "github:typescript",
+    "rank": 67,
+    "source": "github"
+  }
+]

@@ -1,0 +1,26 @@
+{
+  "url": "https://stackoverflow.com/questions/605845/should-i-cast-the-result-of-malloc-in-c",
+  "language": "c",
+  "query": "stackoverflow:c",
+  "rank": 46,
+  "seconds": 5.2,
+  "error": "check failed: WorksFr couldn't find runnable code. Paste Python, JavaScript, TypeScript, C or C++ code.",
+  "retried": false,
+  "report": {
+    "id": "80f69488b0c446b68fa82bace6caf65b",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/605845/should-i-cast-the-result-of-malloc-in-c",
+    "title": null,
+    "published": null,
+    "published_before": null,
+    "date_source": "unknown",
+    "status": "failed",
+    "created_at": "2026-12-18T17:08:20.472764+00:00",
+    "score": null,
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [],
+    "error": "WorksFr couldn't find runnable code. Paste Python, JavaScript, TypeScript, C or C++ code."
+  }
+}

@@ -106,15 +106,20 @@ CANT = Label.CANT_VERIFY
             err("FileNotFoundError", "[Errno 2] No such file or directory: 'data.csv'"),
             {},
             CANT,
-            "data file",
+            "Reads the file data.csv, which the tutorial doesn't include",
         ),
         (
             err("FileNotFoundError", "[Errno 2] No such file or directory: './a/b.txt'"),
             {},
             CANT,
-            "data file",
+            "Reads the file b.txt, which the tutorial doesn't include",
         ),
-        (err("FileNotFoundError", "no path info"), {}, CANT, "data file"),
+        (
+            err("FileNotFoundError", "no path info"),
+            {},
+            CANT,
+            "Reads a data file that the tutorial doesn't include",
+        ),
         (
             err("FileNotFoundError", "[Errno 2] No such file or directory: '/etc/nope'"),
             {},
@@ -510,7 +515,8 @@ def test_missing_name(kind: StepKind, etype: str, message: str, expected: str | 
         (err("AuthenticationError", "bad key"), {}, "needs_api_key"),
         (err("ConnectionError", "offline"), {}, "needs_network"),
         (err("RuntimeError", "CUDA is unavailable"), {}, "needs_gpu"),
-        (err("FileNotFoundError", "'data.csv'"), {}, "other"),
+        (err("FileNotFoundError", "'data.csv'"), {}, "needs_data_file"),
+        (err("FileNotFoundError", "no path info"), {}, "needs_data_file"),
         (
             err("ModuleNotFoundError", "No module named 'missing'"),
             {"failed_packages": ["missing"]},

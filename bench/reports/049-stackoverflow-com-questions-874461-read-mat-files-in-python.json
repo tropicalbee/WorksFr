@@ -1,0 +1,65 @@
+{
+  "url": "https://stackoverflow.com/questions/874461/read-mat-files-in-python",
+  "language": "python",
+  "query": "stackoverflow:scipy",
+  "rank": 49,
+  "seconds": 20.3,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "a052ed66ef6c47e4baf78f483081ec30",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/874461/read-mat-files-in-python",
+    "title": "Read .mat files in Python",
+    "published": "2009-05-17",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:09:46.304488+00:00",
+    "score": {
+      "works": 0,
+      "deprecated": 0,
+      "broken": 0,
+      "cant_verify": 1,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 0,
+      "checked": 0,
+      "ratio": null
+    },
+    "versions": {
+      "scipy": "1.18.1"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "import scipy.io\nmat = scipy.io.loadmat('file.mat')",
+        "final_code": "import scipy.io\nmat = scipy.io.loadmat('file.mat')",
+        "label": "cant_verify",
+        "reason": "Reads the file file.mat, which the tutorial doesn't include. Download it from the tutorial and put it next to your code.",
+        "reason_code": "needs_data_file",
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": {
+          "type": "FileNotFoundError",
+          "message": "[Errno 2] No such file or directory: 'file.mat'",
+          "traceback": "Traceback (most recent call last):\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/io/matlab/_mio.py\", line 43, in _open_file\n    return open(file_like, mode), True\n           ^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'file.mat'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<step-s0>\", line 2, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/io/matlab/_mio.py\", line 240, in loadmat\n    with _open_file_context(file_name, appendmat) as f:\n         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/local/lib/python3.12/contextlib.py\", line 137, in __enter__\n    return next(self.gen)\n           ^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/io/matlab/_mio.py\", line 21, in _open_file_context\n    f, opened = _open_file(file_like, appendmat, mode)\n                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/io/matlab/_mio.py\", line 49, in _open_file\n    return open(file_like, mode), True\n           ^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: 'file.mat'\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

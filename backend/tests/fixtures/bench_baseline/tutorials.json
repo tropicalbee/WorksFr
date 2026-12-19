@@ -1,0 +1,5 @@
+[
+  {"url": "https://a.example/py", "language": "python", "query": "q py", "rank": 1},
+  {"url": "https://b.example/js", "language": "javascript", "query": "q js", "rank": 2},
+  {"url": "https://c.example/none", "language": "c", "query": "q c", "rank": 3}
+]

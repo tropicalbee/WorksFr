@@ -1,0 +1,134 @@
+{
+  "url": "https://stackoverflow.com/questions/31683075/how-to-do-a-deep-comparison-between-2-objects-with-lodash",
+  "language": "javascript",
+  "query": "stackoverflow:lodash",
+  "rank": 55,
+  "seconds": 65.5,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "31f18712779045f49ced2c6e8333ccc2",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/31683075/how-to-do-a-deep-comparison-between-2-objects-with-lodash",
+    "title": "How to do a deep comparison between 2 objects with lodash?",
+    "published": "2015-07-28",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:14:39.699235+00:00",
+    "score": {
+      "works": 0,
+      "deprecated": 0,
+      "broken": 1,
+      "cant_verify": 0,
+      "fixed": 1,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 0,
+      "checked": 1,
+      "ratio": 0.0
+    },
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "javascript",
+        "original_code": "var a = {};\nvar b = {};\n\na.prop1 = 2;\na.prop2 = { prop3: 2 };\n\nb.prop1 = 2;\nb.prop2 = { prop3: 3 };\n\nconsole.log(_.isEqual(a, b)); // returns false if different",
+        "final_code": "function isEqual(a, b) {\n  if (a === b) return true;\n  if (a == null || b == null) return a === b;\n  if (typeof a !== 'object' || typeof b !== 'object') return false;\n  const keysA = Object.keys(a);\n  const keysB = Object.keys(b);\n  if (keysA.length !== keysB.length) return false;\n  for (const key of keysA) {\n    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;\n    if (!isEqual(a[key], b[key])) return false;\n  }\n  return true;\n}\n\nvar a = {};\nvar b = {};\n\na.prop1 = 2;\na.prop2 = { prop3: 2 };\n\nb.prop1 = 2;\nb.prop2 = { prop3: 3 };\n\nconsole.log(isEqual(a, b)); // returns false if different",
+        "label": "broken",
+        "reason": "ReferenceError: _ is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "var _ = require('lodash');\n\nvar a = {};\nvar b = {};\n\na.prop1 = 2;\na.prop2 = { prop3: 2 };\n\nb.prop1 = 2;\nb.prop2 = { prop3: 3 };\n\nconsole.log(_.isEqual(a, b)); // returns false if different",
+            "explanation": "The step referenced the global `_` without importing lodash. Since the step runs as CommonJS, the smallest fix is to require lodash and assign it to `_` before using `_.isEqual`.",
+            "apis_changed": [
+              "lodash"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "error",
+              "stdout": "",
+              "stderr": "node:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module 'lodash'\nRequire stack:\n- /home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1713:12)\n    at require (node:internal/modules/helpers:318:16)\n    at Object.<anonymous> (/home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs:2:9)\n    at Module._compile (node:internal/modules/cjs/loader:1968:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs' ]\n}\n\nNode.js v26.13.1\n",
+              "result": null,
+              "warnings": [],
+              "error": {
+                "type": "Error",
+                "message": "Cannot find module 'lodash'",
+                "traceback": "worksfr-520b2a5c671040fcb17b49798a51da8a\nnode:internal/modules/cjs/loader:1607\n  throw err;\n  ^\n\nError: Cannot find module 'lodash'\nRequire stack:\n- /home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs\n    at Module._resolveFilename (node:internal/modules/cjs/loader:1603:15)\n    at wrapResolveFilename (node:internal/modules/cjs/loader:1145:27)\n    at defaultResolveImplForCJSLoading (node:internal/modules/cjs/loader:1169:10)\n    at resolveForCJSWithHooks (node:internal/modules/cjs/loader:1196:12)\n    at Module._load (node:internal/modules/cjs/loader:1370:5)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:261:19)\n    at Module.require (node:internal/modules/cjs/loader:1713:12)\n    at require (node:internal/modules/helpers:318:16)\n    at Object.<anonymous> (/home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs:2:9)\n    at Module._compile (node:internal/modules/cjs/loader:1968:14) {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/home/sandbox/work/worksfr-362840dc42554a458a849ab031cb424d.cjs' ]\n}\n\nNode.js v26.13.1\n"
+              },
+              "duration_ms": 75
+            },
+            "decision": {
+              "label": "broken",
+              "reason": "Error: Cannot find module 'lodash'",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 2,
+            "patched_code": "function isEqual(a, b) {\n  if (a === b) return true;\n  if (a == null || b == null) return a === b;\n  if (typeof a !== 'object' || typeof b !== 'object') return false;\n  const keysA = Object.keys(a);\n  const keysB = Object.keys(b);\n  if (keysA.length !== keysB.length) return false;\n  for (const key of keysA) {\n    if (!Object.prototype.hasOwnProperty.call(b, key)) return false;\n    if (!isEqual(a[key], b[key])) return false;\n  }\n  return true;\n}\n\nvar a = {};\nvar b = {};\n\na.prop1 = 2;\na.prop2 = { prop3: 2 };\n\nb.prop1 = 2;\nb.prop2 = { prop3: 3 };\n\nconsole.log(isEqual(a, b)); // returns false if different",
+            "explanation": "Lodash is not installed in the toolchain, so referencing _ fails. The step's intent is a deep comparison between two objects, which is preserved by replacing _.isEqual with a small native recursive deep-equality helper that compares primitives, nulls, and plain objects by their own enumerable keys.",
+            "apis_changed": [],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a2",
+              "status": "ok",
+              "stdout": "false\n",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 356
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "Lodash is not installed in the toolchain, so referencing _ fails. The step's intent is a deep comparison between two objects, which is preserved by replacing _.isEqual with a small native recursive deep-equality helper that compares primitives, nulls, and plain objects by their own enumerable keys.",
+        "apis_changed": [],
+        "output": "false\n",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "other",
+        "original_code": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.4/lodash.min.js\"></script>",
+        "final_code": "<script src=\"https://cdnjs.cloudflare.com/ajax/libs/lodash.js/4.17.4/lodash.min.js\"></script>",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}
