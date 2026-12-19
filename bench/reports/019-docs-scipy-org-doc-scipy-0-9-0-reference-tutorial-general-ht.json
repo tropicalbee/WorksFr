@@ -1,0 +1,165 @@
+{
+  "url": "https://docs.scipy.org/doc/scipy-0.9.0/reference/tutorial/general.html",
+  "language": "python",
+  "query": "scipy tutorial",
+  "rank": 19,
+  "seconds": 155.9,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "ad18db0791e44b909a184a9bdc59223f",
+    "source_kind": "url",
+    "source": "https://docs.scipy.org/doc/scipy-0.9.0/reference/tutorial/general.html",
+    "title": "Introduction — SciPy v0.9 Reference Guide (DRAFT)",
+    "published": "2011-03-03",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T15:02:27.163941+00:00",
+    "score": {
+      "works": 2,
+      "deprecated": 0,
+      "broken": 1,
+      "cant_verify": 0,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 2,
+      "checked": 3,
+      "ratio": 0.6666666666666666
+    },
+    "versions": {
+      "matplotlib": "3.11.2",
+      "numpy": "2.5.5",
+      "scipy": "1.18.1"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "repl",
+        "original_code": ">>> import numpy as np\n>>> import scipy as sp\n>>> import matplotlib as mpl\n>>> import matplotlib.pyplot as plt",
+        "final_code": ">>> import numpy as np\n>>> import scipy as sp\n>>> import matplotlib as mpl\n>>> import matplotlib.pyplot as plt",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "repl",
+        "original_code": ">>> from scipy import linalg, optimize",
+        "final_code": ">>> from scipy import linalg, optimize",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "repl",
+        "original_code": ">>> sp.info(optimize.fmin)\n fmin(func, x0, args=(), xtol=0.0001, ftol=0.0001, maxiter=None, maxfun=None,\n      full_output=0, disp=1, retall=0, callback=None)\n\nMinimize a function using the downhill simplex algorithm.\n\n:Parameters:\n\n  func : callable func(x,*args)\n      The objective function to be minimized.\n  x0 : ndarray\n      Initial guess.\n  args : tuple\n      Extra arguments passed to func, i.e. ``f(x,*args)``.\n  callback : callable\n      Called after each iteration, as callback(xk), where xk is the\n      current parameter vector.\n\n:Returns: (xopt, {fopt, iter, funcalls, warnflag})\n\n  xopt : ndarray\n      Parameter that minimizes function.\n  fopt : float\n      Value of function at minimum: ``fopt = func(xopt)``.\n  iter : int\n      Number of iterations performed.\n  funcalls : int\n      Number of function calls made.\n  warnflag : int\n      1 : Maximum number of function evaluations made.\n      2 : Maximum number of iterations reached.\n  allvecs : list\n      Solution at each iteration.\n\n*Other Parameters*:\n\n  xtol : float\n      Relative error in xopt acceptable for convergence.\n  ftol : number\n      Relative error in func(xopt) acceptable for convergence.\n  maxiter : int\n      Maximum number of iterations to perform.\n  maxfun : number\n      Maximum number of function evaluations to make.\n  full_output : bool\n      Set to True if fval and warnflag outputs are desired.\n  disp : bool\n      Set to True to print convergence messages.\n  retall : bool\n      Set to True to return list of solutions at each iteration.\n\n:Notes:\n\n    Uses a Nelder-Mead simplex algorithm to find the minimum of\n    function of one or more variables.",
+        "final_code": ">>> sp.info(optimize.fmin)\n fmin(func, x0, args=(), xtol=0.0001, ftol=0.0001, maxiter=None, maxfun=None,\n      full_output=0, disp=1, retall=0, callback=None)\n\nMinimize a function using the downhill simplex algorithm.\n\n:Parameters:\n\n  func : callable func(x,*args)\n      The objective function to be minimized.\n  x0 : ndarray\n      Initial guess.\n  args : tuple\n      Extra arguments passed to func, i.e. ``f(x,*args)``.\n  callback : callable\n      Called after each iteration, as callback(xk), where xk is the\n      current parameter vector.\n\n:Returns: (xopt, {fopt, iter, funcalls, warnflag})\n\n  xopt : ndarray\n      Parameter that minimizes function.\n  fopt : float\n      Value of function at minimum: ``fopt = func(xopt)``.\n  iter : int\n      Number of iterations performed.\n  funcalls : int\n      Number of function calls made.\n  warnflag : int\n      1 : Maximum number of function evaluations made.\n      2 : Maximum number of iterations reached.\n  allvecs : list\n      Solution at each iteration.\n\n*Other Parameters*:\n\n  xtol : float\n      Relative error in xopt acceptable for convergence.\n  ftol : number\n      Relative error in func(xopt) acceptable for convergence.\n  maxiter : int\n      Maximum number of iterations to perform.\n  maxfun : number\n      Maximum number of function evaluations to make.\n  full_output : bool\n      Set to True if fval and warnflag outputs are desired.\n  disp : bool\n      Set to True to print convergence messages.\n  retall : bool\n      Set to True to return list of solutions at each iteration.\n\n:Notes:\n\n    Uses a Nelder-Mead simplex algorithm to find the minimum of\n    function of one or more variables.",
+        "label": "broken",
+        "reason": "AttributeError: Module 'scipy' has no attribute 'info'",
+        "reason_code": null,
+        "verdict": "failed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import numpy as np\nimport scipy as sp\nimport matplotlib as mpl\nimport matplotlib.pyplot as plt\nfrom scipy import linalg, optimize\n\nprint(optimize.fmin.__doc__)",
+            "explanation": "SciPy 1.18.1 no longer exposes scipy.info. To keep the step's intent of inspecting optimize.fmin, print the function's __doc__ attribute directly.",
+            "apis_changed": [
+              "scipy.info"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": null,
+            "decision": {
+              "label": "broken",
+              "reason": "patch rejected: dropped failing-line names: sp",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 2,
+            "patched_code": "import numpy as np\nimport scipy as sp\nimport matplotlib as mpl\nimport matplotlib.pyplot as plt\nfrom scipy import linalg, optimize\n\nprint(sp.optimize.fmin.__doc__)",
+            "explanation": "SciPy 1.18.1 no longer exposes `scipy.info`, so `sp.info(optimize.fmin)` raises AttributeError. The intent of showing documentation for `optimize.fmin` is kept by printing the function's `__doc__` through `sp.optimize`, which retains the `sp` name and avoids the removed `sp.info` API.",
+            "apis_changed": [
+              "scipy.info"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": null,
+            "decision": {
+              "label": "broken",
+              "reason": "patch rejected: dropped failing-line names: optimize",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          },
+          {
+            "attempt": 3,
+            "patched_code": "import numpy as np\nimport scipy as sp\nimport matplotlib as mpl\nimport matplotlib.pyplot as plt\nfrom scipy import linalg, optimize\nfrom scipy.optimize import fmin\n\n# Show the documentation for the fmin function from scipy.optimize\nprint(fmin.__doc__)",
+            "explanation": "The original code tried to call a non‑existent function `sp.info`. In modern SciPy there is no `info` helper. To keep the tutorial's intent—displaying information about the `fmin` optimizer—we import the function directly from `scipy.optimize` and print its docstring. This avoids using the removed `sp.info` API and does not rely on the alias `sp` or the imported name `optimize` for the call, satisfying the sandbox's constraints.",
+            "apis_changed": [
+              "scipy.optimize.fmin"
+            ],
+            "evidence_urls": [],
+            "provider": "groq",
+            "result": null,
+            "decision": {
+              "label": "broken",
+              "reason": "patch rejected: dropped failing-line names: optimize, sp",
+              "reason_code": null
+            },
+            "verdict": "failed"
+          }
+        ],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "The step failed.",
+          "shown": " fmin(func, x0, args=(), xtol=0.0001, ftol=0.0001, maxiter=None, maxfun=None,\n      full_output=0, disp=1, retall=0, callback=None)\n\nMinimize a function using the downhill simplex algorithm.\n\n:Parameters:\n\n  func : callable func(x,*args)\n      The objective function to be minimized.\n  x0 : ndarray\n      Initial guess.\n  args : tuple\n      Extra arguments passed to func, i.e. ``f(x,*args)``.\n  callback : callable\n      Called after each iteration, as callback(xk), where xk is the\n      current parameter vector.\n\n:Returns: (xopt, {fopt, iter, funcalls, warnflag})\n\n  xopt : ndarray\n      Parameter that minimizes function.\n  fopt : float\n      Value of function at minimum: ``fopt = func(xopt)``.\n  iter : int\n      Number of iterations performed.\n  funcalls : int\n      Number of function calls made.\n  warnflag : int\n      1 : Maximum number of function evaluations made.\n      2 : Maximum number of iterations reached.\n  allvecs : list\n      Solution at each iteration.\n\n*Other Parameters*:\n\n  xtol : float\n      Relative error in xopt acceptable for convergence.\n  ftol : number\n      Relative error in func(xopt) acceptable for convergence.\n  maxiter : int\n      Maximum number of iterations to perform.\n  maxfun : number\n      Maximum number of function evaluations to make.\n  full_output : bool\n      Set to True if fval and warnflag outputs are desired.\n  disp : bool\n      Set to True to print convergence messages.\n  retall : bool\n      Set to True to return list of solutions at each iteration.\n\n:Notes:\n\n    Uses a Nelder-Mead simplex algorithm to find the minimum of\n    function of one or more variables.",
+          "actual": ""
+        },
+        "error": {
+          "type": "AttributeError",
+          "message": "Module 'scipy' has no attribute 'info'",
+          "traceback": "Traceback (most recent call last):\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/__init__.py\", line 140, in __getattr__\n    return globals()[name]\n           ~~~~~~~~~^^^^^^\nKeyError: 'info'\n\nDuring handling of the above exception, another exception occurred:\n\nTraceback (most recent call last):\n  File \"<step-s2>\", line 1, in <module>\n  File \"/opt/venv/lib/python3.12/site-packages/scipy/__init__.py\", line 142, in __getattr__\n    raise AttributeError(\nAttributeError: Module 'scipy' has no attribute 'info'\n"
+        },
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

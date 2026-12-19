@@ -1,0 +1,538 @@
+{
+  "url": "https://stackoverflow.com/questions/17071871/how-do-i-select-rows-from-a-dataframe-based-on-column-values",
+  "language": "python",
+  "query": "stackoverflow:pandas",
+  "rank": 34,
+  "seconds": 236.3,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "74a7572324fb42c39c37033d2c2b232a",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/17071871/how-do-i-select-rows-from-a-dataframe-based-on-column-values",
+    "title": "How do I select rows from a DataFrame based on column values?",
+    "published": "2013-06-12",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:00:09.338951+00:00",
+    "score": {
+      "works": 5,
+      "deprecated": 0,
+      "broken": 6,
+      "cant_verify": 0,
+      "fixed": 6,
+      "fixed_unverified": 0,
+      "output_compared": 4,
+      "output_differs": 1,
+      "still_run": 5,
+      "checked": 11,
+      "ratio": 0.45454545454545453
+    },
+    "versions": {
+      "numpy": "2.5.5",
+      "pandas": "3.1.2"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "df.loc[df['column_name'] == some_value]",
+        "final_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nsome_value = 2\n\ndf.loc[df['column_name'] == some_value]",
+        "label": "broken",
+        "reason": "NameError: name 'df' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nsome_value = 2\n\ndf.loc[df['column_name'] == some_value]",
+            "explanation": "The original snippet referenced undefined variables df and some_value. This patch defines a sample DataFrame and a comparison value, then keeps the same row-selection intent using DataFrame.loc with a boolean mask.",
+            "apis_changed": [
+              "pandas.DataFrame.loc"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "   column_name other\n1            2     b\n3            2     d",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 2081
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The original snippet referenced undefined variables df and some_value. This patch defines a sample DataFrame and a comparison value, then keeps the same row-selection intent using DataFrame.loc with a boolean mask.",
+        "apis_changed": [
+          "pandas.DataFrame.loc"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "python",
+        "original_code": "df.loc[df['column_name'].isin(some_values)]",
+        "final_code": "df.loc[df['column_name'].isin([some_value])]",
+        "label": "broken",
+        "reason": "NameError: name 'some_values' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "df.loc[df['column_name'].isin([some_value])]",
+            "explanation": "The runnable code references some_values, which is not defined; earlier code defines some_value = 2. Keep the .isin selection intent by passing a list containing the defined scalar. This works with pandas 3.1.2 and adds no imports, network calls, or try/except.",
+            "apis_changed": [],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s1-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "   column_name other\n1            2     b\n3            2     d",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 5
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The runnable code references some_values, which is not defined; earlier code defines some_value = 2. Keep the .isin selection intent by passing a list containing the defined scalar. This works with pandas 3.1.2 and adds no imports, network calls, or try/except.",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "python",
+        "original_code": "df.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+        "final_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nA = 1\nB = 2\n\ndf.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+        "label": "broken",
+        "reason": "NameError: name 'A' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nA = 1\nB = 2\n\ndf.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+            "explanation": "The step failed because A and B were never defined. I assigned them concrete integer bounds so the boolean mask can be evaluated. The loc-based range selection itself is unchanged and is compatible with pandas 3.1.2.",
+            "apis_changed": [
+              "pandas.DataFrame.loc"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s2-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "   column_name other\n0            1     a\n1            2     b\n3            2     d\n4            1     e",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 4
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The step failed because A and B were never defined. I assigned them concrete integer bounds so the boolean mask can be evaluated. The loc-based range selection itself is unchanged and is compatible with pandas 3.1.2.",
+        "apis_changed": [
+          "pandas.DataFrame.loc"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 3,
+        "kind": "python",
+        "original_code": "df['column_name'] >= A & df['column_name'] <= B",
+        "final_code": "df.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+        "label": "broken",
+        "reason": "ValueError: The truth value of a Series is ambiguous. Use a.empty, a.item(), a.any() or a.all().",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "df.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+            "explanation": "In Python, the bitwise AND operator (&) has higher precedence than comparison operators (>=, <=). Without parentheses, the expression is parsed incorrectly, causing pandas to evaluate a chained comparison against a Series and raise a ValueError. Wrapping each comparison in parentheses forces the comparisons to evaluate first, producing two boolean Series that can be combined with &.",
+            "apis_changed": [
+              "pandas.DataFrame.loc"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s3-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "   column_name other\n0            1     a\n1            2     b\n3            2     d\n4            1     e",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 3
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "In Python, the bitwise AND operator (&) has higher precedence than comparison operators (>=, <=). Without parentheses, the expression is parsed incorrectly, causing pandas to evaluate a chained comparison against a Series and raise a ValueError. Wrapping each comparison in parentheses forces the comparisons to evaluate first, producing two boolean Series that can be combined with &.",
+        "apis_changed": [
+          "pandas.DataFrame.loc"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 4,
+        "kind": "python",
+        "original_code": "df['column_name'] >= (A & df['column_name']) <= B",
+        "final_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nA = 1\nB = 2\n\ndf.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+        "label": "broken",
+        "reason": "ValueError: The truth value of a Series is ambiguous. Use a.empty, a.item(), a.any() or a.all().",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nA = 1\nB = 2\n\ndf.loc[(df['column_name'] >= A) & (df['column_name'] <= B)]",
+            "explanation": "The failed expression chains comparisons and puts a Series inside `&`, forcing Python to evaluate the truth value of a Series, which raises ValueError. In pandas, element-wise range selection requires each comparison to be parenthesized and combined with `&`, then passed to `DataFrame.loc`.",
+            "apis_changed": [
+              "pandas.DataFrame.loc"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s4-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "   column_name other\n0            1     a\n1            2     b\n3            2     d\n4            1     e",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 3
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The failed expression chains comparisons and puts a Series inside `&`, forcing Python to evaluate the truth value of a Series, which raises ValueError. In pandas, element-wise range selection requires each comparison to be parenthesized and combined with `&`, then passed to `DataFrame.loc`.",
+        "apis_changed": [
+          "pandas.DataFrame.loc"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 5,
+        "kind": "python",
+        "original_code": "df.loc[df['column_name'] != some_value]",
+        "final_code": "df.loc[df['column_name'] != some_value]",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 6,
+        "kind": "python",
+        "original_code": "df = df.loc[~df['column_name'].isin(some_values)] # .loc is not in-place replacement",
+        "final_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nsome_value = 2\nsome_values = [some_value]\n\ndf = df.loc[~df['column_name'].isin(some_values)]",
+        "label": "broken",
+        "reason": "NameError: name 'some_values' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "import pandas as pd\n\ndf = pd.DataFrame({\n    'column_name': [1, 2, 3, 2, 1],\n    'other': ['a', 'b', 'c', 'd', 'e']\n})\n\nsome_value = 2\nsome_values = [some_value]\n\ndf = df.loc[~df['column_name'].isin(some_values)]",
+            "explanation": "The step failed with a NameError because some_values was never defined. The earlier code defines some_value = 2, so define some_values as a list containing that value, then select rows where column_name is not in some_values using ~df['column_name'].isin(some_values). Reassign to df because .loc returns a new DataFrame rather than modifying in place.",
+            "apis_changed": [
+              "pandas.DataFrame.loc",
+              "pandas.Series.isin"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s6-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 2
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The step failed with a NameError because some_values was never defined. The earlier code defines some_value = 2, so define some_values as a list containing that value, then select rows where column_name is not in some_values using ~df['column_name'].isin(some_values). Reassign to df because .loc returns a new DataFrame rather than modifying in place.",
+        "apis_changed": [
+          "pandas.DataFrame.loc",
+          "pandas.Series.isin"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 7,
+        "kind": "python",
+        "original_code": "import pandas as pd\nimport numpy as np\ndf = pd.DataFrame({'A': 'foo bar foo bar foo bar foo foo'.split(),\n                   'B': 'one one two three two two one three'.split(),\n                   'C': np.arange(8), 'D': np.arange(8) * 2})\nprint(df)\n#      A      B  C   D\n# 0  foo    one  0   0\n# 1  bar    one  1   2\n# 2  foo    two  2   4\n# 3  bar  three  3   6\n# 4  foo    two  4   8\n# 5  bar    two  5  10\n# 6  foo    one  6  12\n# 7  foo  three  7  14\n\nprint(df.loc[df['A'] == 'foo'])",
+        "final_code": "import pandas as pd\nimport numpy as np\ndf = pd.DataFrame({'A': 'foo bar foo bar foo bar foo foo'.split(),\n                   'B': 'one one two three two two one three'.split(),\n                   'C': np.arange(8), 'D': np.arange(8) * 2})\nprint(df)\n#      A      B  C   D\n# 0  foo    one  0   0\n# 1  bar    one  1   2\n# 2  foo    two  2   4\n# 3  bar  three  3   6\n# 4  foo    two  4   8\n# 5  bar    two  5  10\n# 6  foo    one  6  12\n# 7  foo  three  7  14\n\nprint(df.loc[df['A'] == 'foo'])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n2  foo    two  2   4\n3  bar  three  3   6\n4  foo    two  4   8\n5  bar    two  5  10\n6  foo    one  6  12\n7  foo  three  7  14\n     A      B  C   D\n0  foo    one  0   0\n2  foo    two  2   4\n4  foo    two  4   8\n6  foo    one  6  12\n7  foo  three  7  14\n",
+        "output_check": {
+          "status": "differs",
+          "ignored": [],
+          "reason": "",
+          "shown": "     A      B  C   D\n0  foo    one  0   0\n2  foo    two  2   4\n4  foo    two  4   8\n6  foo    one  6  12\n7  foo  three  7  14",
+          "actual": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n2  foo    two  2   4\n3  bar  three  3   6\n4  foo    two  4   8\n5  bar    two  5  10\n6  foo    one  6  12\n7  foo  three  7  14\n     A      B  C   D\n0  foo    one  0   0\n2  foo    two  2   4\n4  foo    two  4   8\n6  foo    one  6  12\n7  foo  three  7  14\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 8,
+        "kind": "output",
+        "original_code": "     A      B  C   D\n0  foo    one  0   0\n2  foo    two  2   4\n4  foo    two  4   8\n6  foo    one  6  12\n7  foo  three  7  14",
+        "final_code": "     A      B  C   D\n0  foo    one  0   0\n2  foo    two  2   4\n4  foo    two  4   8\n6  foo    one  6  12\n7  foo  three  7  14",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 9,
+        "kind": "python",
+        "original_code": "print(df.loc[df['B'].isin(['one','three'])])",
+        "final_code": "print(df.loc[df['B'].isin(['one','three'])])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n3  bar  three  3   6\n6  foo    one  6  12\n7  foo  three  7  14\n",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n3  bar  three  3   6\n6  foo    one  6  12\n7  foo  three  7  14",
+          "actual": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n3  bar  three  3   6\n6  foo    one  6  12\n7  foo  three  7  14\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 10,
+        "kind": "output",
+        "original_code": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n3  bar  three  3   6\n6  foo    one  6  12\n7  foo  three  7  14",
+        "final_code": "     A      B  C   D\n0  foo    one  0   0\n1  bar    one  1   2\n3  bar  three  3   6\n6  foo    one  6  12\n7  foo  three  7  14",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 11,
+        "kind": "python",
+        "original_code": "df = df.set_index(['B'])\nprint(df.loc['one'])",
+        "final_code": "df = df.set_index(['B'])\nprint(df.loc['one'])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\none  foo  6  12\n",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\none  foo  6  12",
+          "actual": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\none  foo  6  12\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 12,
+        "kind": "output",
+        "original_code": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\none  foo  6  12",
+        "final_code": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\none  foo  6  12",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 13,
+        "kind": "python",
+        "original_code": "df.loc[df.index.isin(['one','two'])]",
+        "final_code": "df.loc[df.index.isin(['one','two'])]",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\ntwo  foo  2   4\ntwo  foo  4   8\ntwo  bar  5  10\none  foo  6  12",
+          "actual": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\ntwo  foo  2   4\ntwo  foo  4   8\ntwo  bar  5  10\none  foo  6  12"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 14,
+        "kind": "output",
+        "original_code": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\ntwo  foo  2   4\ntwo  foo  4   8\ntwo  bar  5  10\none  foo  6  12",
+        "final_code": "       A  C   D\nB              \none  foo  0   0\none  bar  1   2\ntwo  foo  2   4\ntwo  foo  4   8\ntwo  bar  5  10\none  foo  6  12",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

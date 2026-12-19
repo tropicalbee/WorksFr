@@ -599,3 +599,34 @@ def test_worksfr_command_rank_filters(tmp_path: Path, monkeypatch: pytest.Monkey
     posts.clear()
     assert bench_baseline.main(["worksfr", "--from-rank", "3"]) == 0
     assert posts == [ENTRIES[2]["url"], ENTRIES[3]["url"]]
+
+
+def _row(idx: int, error: str, plain: str, verdict: str, attempt: int | None) -> dict[str, Any]:
+    return {
+        "check_id": "t1", "idx": idx, "language": "python", "error": error,
+        "baseline_status": plain, "worksfr_verdict": verdict, "worksfr_attempt": attempt,
+    }  # fmt: skip
+
+
+def test_summary_second_table_leaves_out_outside_data_and_not_attempted() -> None:
+    steps = [
+        _row(1, "KeyError: 0", "clean", "fixed", 1),
+        _row(2, "KeyError: 1", "failed", "fixed", 2),
+        _row(3, "FileNotFoundError: data.csv", "clean", "fixed_unverified", None),
+        _row(4, "urllib.error.URLError: name resolution", "failed", "fixed_unverified", None),
+        _row(5, "NameError: x", "clean", "not_attempted", None),
+    ]
+    results = {
+        "run_date": "2026-12-19", "providers": [], "no_report": [], "steps": steps,
+        "tutorials": [{"check_id": "t1", "title": "T", "versions": {}}],
+    }  # fmt: skip
+    text = render_summary(results)
+    assert "| Plain LLM (one shot, code + error) | 3 of 5 | 60% |" in text
+    assert "| WorksFr (evidence + up to 3 tries) | 2 of 5 | 40% |" in text
+    assert "Without steps that need outside data or were never attempted:" in text
+    assert "| Plain LLM (one shot, code + error) | 1 of 2 | 50% |" in text
+    assert "| WorksFr (evidence + up to 3 tries) | 2 of 2 | 100% |" in text
+    assert "It leaves out 2 steps that read a data file" in text
+    assert "and 1 steps WorksFr never attempted because its check ran out of time." in text
+    assert "On 1 of those 2 steps the plain LLM's patch ran only" in text
+    assert "WorksFr marked all 2 as fixed but unverified." in text

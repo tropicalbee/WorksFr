@@ -1,0 +1,318 @@
+{
+  "url": "https://cxc.harvard.edu/mta/ASPECT/tool_doc/dev/eng_archive/numpy_tutorial.html",
+  "language": "python",
+  "query": "numpy tutorial",
+  "rank": 4,
+  "seconds": 90.8,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "a2e75f24993f4d7d8380dee08090705a",
+    "source_kind": "url",
+    "source": "https://cxc.harvard.edu/mta/ASPECT/tool_doc/dev/eng_archive/numpy_tutorial.html",
+    "title": "<no title> — Eng archive 0.36 documentation",
+    "published": "2011-01-01",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T13:52:41.148672+00:00",
+    "score": {
+      "works": 3,
+      "deprecated": 1,
+      "broken": 3,
+      "cant_verify": 0,
+      "fixed": 3,
+      "fixed_unverified": 0,
+      "output_compared": 2,
+      "output_differs": 0,
+      "still_run": 4,
+      "checked": 7,
+      "ratio": 0.5714285714285714
+    },
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "repl",
+        "original_code": ">>> a = array( [ 10, 20, 30, 40 ] )   # create an array out of a list\n>>> a\narray([10, 20, 30, 40])\n>>> b = arange( 4 )                   # create an array of 4 integers, from 0 to 3\n>>> b\narray([0, 1, 2, 3])\n>>> c = linspace(-pi,pi,3)            # create an array of 3 evenly spaced samples from -pi to pi\n>>> c\narray([-3.14159265,  0.        ,  3.14159265])",
+        "final_code": "from numpy import array, arange, linspace, pi\n\na = array([10, 20, 30, 40])   # create an array out of a list\na\nb = arange(4)                 # create an array of 4 integers, from 0 to 3\nb\nc = linspace(-pi, pi, 3)      # create an array of 3 evenly spaced samples from -pi to pi\nc",
+        "label": "broken",
+        "reason": "NameError: name 'array' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "from numpy import array, arange, linspace, pi\n\na = array([10, 20, 30, 40])   # create an array out of a list\na\nb = arange(4)                 # create an array of 4 integers, from 0 to 3\nb\nc = linspace(-pi, pi, 3)      # create an array of 3 evenly spaced samples from -pi to pi\nc",
+            "explanation": "The step used NumPy functions array, arange, linspace and the constant pi without importing them, causing NameError. The patch imports these names from numpy so they are defined while preserving the tutorial's intent and examples.",
+            "apis_changed": [
+              "numpy.array",
+              "numpy.arange",
+              "numpy.linspace",
+              "numpy.pi"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "array([-3.14159265,  0.        ,  3.14159265])",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 262
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The step used NumPy functions array, arange, linspace and the constant pi without importing them, causing NameError. The patch imports these names from numpy so they are defined while preserving the tutorial's intent and examples.",
+        "apis_changed": [
+          "numpy.array",
+          "numpy.arange",
+          "numpy.linspace",
+          "numpy.pi"
+        ],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "This REPL block shows several values, but only the last one is captured.",
+          "shown": "array([10, 20, 30, 40])\narray([0, 1, 2, 3])\narray([-3.14159265,  0.        ,  3.14159265])",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "repl",
+        "original_code": ">>> d = a+b**2                        # elementwise operations\n>>> d\narray([10, 21, 34, 49])",
+        "final_code": ">>> d = a+b**2                        # elementwise operations\n>>> d\narray([10, 21, 34, 49])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "array([10, 21, 34, 49])",
+          "actual": "array([10, 21, 34, 49])"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 2,
+        "kind": "repl",
+        "original_code": ">>> x = ones( (3,4) )\n>>> x\narray([[1., 1., 1., 1.],\n       [1., 1., 1., 1.],\n       [1., 1., 1., 1.]])\n>>> x.shape                            # a tuple with the dimensions\n(3, 4)",
+        "final_code": "from numpy import ones\n\nx = ones((3, 4))\nx\nx.shape                            # a tuple with the dimensions",
+        "label": "broken",
+        "reason": "NameError: name 'ones' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "from numpy import ones\n\nx = ones((3, 4))\nx\nx.shape                            # a tuple with the dimensions",
+            "explanation": "The step used numpy.ones but only imported array, arange, linspace, and pi in the earlier context. Adding ones to the numpy import resolves the NameError while keeping the intent of creating a 3x4 array of ones and inspecting its shape.",
+            "apis_changed": [
+              "numpy.ones"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s2-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": "(3, 4)",
+              "warnings": [],
+              "error": null,
+              "duration_ms": 1
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The step used numpy.ones but only imported array, arange, linspace, and pi in the earlier context. Adding ones to the numpy import resolves the NameError while keeping the intent of creating a 3x4 array of ones and inspecting its shape.",
+        "apis_changed": [
+          "numpy.ones"
+        ],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "This REPL block shows several values, but only the last one is captured.",
+          "shown": "array([[1., 1., 1., 1.],\n       [1., 1., 1., 1.],\n       [1., 1., 1., 1.]])\n(3, 4)",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 3,
+        "kind": "repl",
+        "original_code": ">>> y = arange(12)\n>>> y\narray([ 0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11])\n>>> y.shape = 3,4              # does not modify the total number of elements\n>>> y\narray([[ 0,  1,  2,  3],\n       [ 4,  5,  6,  7],\n     [ 8,  9, 10, 11]])",
+        "final_code": ">>> y = arange(12)\n>>> y\narray([ 0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11])\n>>> y.shape = 3,4              # does not modify the total number of elements\n>>> y\narray([[ 0,  1,  2,  3],\n       [ 4,  5,  6,  7],\n     [ 8,  9, 10, 11]])",
+        "label": "deprecated",
+        "reason": "warning during run: DeprecationWarning",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "This REPL block shows several values, but only the last one is captured.",
+          "shown": "array([ 0,  1,  2,  3,  4,  5,  6,  7,  8,  9, 10, 11])\narray([[ 0,  1,  2,  3],\n       [ 4,  5,  6,  7],\n     [ 8,  9, 10, 11]])",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [
+          {
+            "category": "DeprecationWarning",
+            "message": "Setting the shape on a NumPy array has been deprecated in NumPy 2.5.\nAs an alternative, you can create a new view using np.reshape (with copy=False if needed).",
+            "filename": "<step-s3>",
+            "lineno": 3,
+            "module": "__step__"
+          }
+        ],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 4,
+        "kind": "repl",
+        "original_code": ">>> 3*a                                # multiply each element of a by 3\narray([ 30,  60,  90, 120])\n>>> a+y                                # sum a to each row of y\narray([[10, 21, 32, 43],\n       [14, 25, 36, 47],\n       [18, 29, 40, 51]])",
+        "final_code": ">>> 3*a                                # multiply each element of a by 3\narray([ 30,  60,  90, 120])\n>>> a+y                                # sum a to each row of y\narray([[10, 21, 32, 43],\n       [14, 25, 36, 47],\n       [18, 29, 40, 51]])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "This REPL block shows several values, but only the last one is captured.",
+          "shown": "array([ 30,  60,  90, 120])\narray([[10, 21, 32, 43],\n       [14, 25, 36, 47],\n       [18, 29, 40, 51]])",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 5,
+        "kind": "repl",
+        "original_code": ">>> a[2:4] = -7,-3                     # modify last two elements of a\n>>> for i in a:                        # iterate over a\n...     print i\n...\n10\n20\n-7\n-3",
+        "final_code": "from numpy import array\n\na = array([10, 20, 30, 40])   # create an array out of a list\na[2:4] = -7,-3                     # modify last two elements of a\nfor i in a:                        # iterate over a\n    print(i)\n",
+        "label": "broken",
+        "reason": "SyntaxError: Missing parentheses in call to 'print'. Did you mean print(...)? (<step-s5>, line 3)",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "from numpy import array\n\na = array([10, 20, 30, 40])   # create an array out of a list\na[2:4] = -7,-3                     # modify last two elements of a\nfor i in a:                        # iterate over a\n    print(i)\n",
+            "explanation": "The step used Python 2 print syntax (print i), which raises a SyntaxError in Python 3.12. Changed it to print(i) while preserving the array slice assignment and iteration intent.",
+            "apis_changed": [],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s5-a1",
+              "status": "ok",
+              "stdout": "10\n20\n-7\n-3\n",
+              "stderr": "",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 2
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The step used Python 2 print syntax (print i), which raises a SyntaxError in Python 3.12. Changed it to print(i) while preserving the array slice assignment and iteration intent.",
+        "apis_changed": [],
+        "output": "10\n20\n-7\n-3\n",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "10\n20\n-7\n-3",
+          "actual": "10\n20\n-7\n-3\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 6,
+        "kind": "repl",
+        "original_code": ">>> x[1,2] = 20\n>>> x[1,:]                             # x's second row\narray([ 1,  1, 20,  1])\n>>> x[0] = a                           # change first row of x\n>>> x\narray([[10, 20, -7, -3],\n       [ 1,  1, 20,  1],\n       [ 1,  1,  1,  1]])",
+        "final_code": ">>> x[1,2] = 20\n>>> x[1,:]                             # x's second row\narray([ 1,  1, 20,  1])\n>>> x[0] = a                           # change first row of x\n>>> x\narray([[10, 20, -7, -3],\n       [ 1,  1, 20,  1],\n       [ 1,  1,  1,  1]])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": {
+          "status": "not_compared",
+          "ignored": [],
+          "reason": "This REPL block shows several values, but only the last one is captured.",
+          "shown": "array([ 1,  1, 20,  1])\narray([[10, 20, -7, -3],\n       [ 1,  1, 20,  1],\n       [ 1,  1,  1,  1]])",
+          "actual": ""
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

@@ -1,0 +1,87 @@
+{
+  "url": "https://stackoverflow.com/questions/16476924/how-can-i-iterate-over-rows-in-a-pandas-dataframe",
+  "language": "python",
+  "query": "stackoverflow:pandas",
+  "rank": 33,
+  "seconds": 30.5,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "7d8db774f9534824b3873cb39f6e8bac",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/16476924/how-can-i-iterate-over-rows-in-a-pandas-dataframe",
+    "title": "How can I iterate over rows in a Pandas DataFrame?",
+    "published": "2013-05-10",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T16:59:38.828407+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 0,
+      "cant_verify": 0,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 1,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 1,
+      "ratio": 1.0
+    },
+    "versions": {
+      "pandas": "3.1.2"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "import pandas as pd\n\ndf = pd.DataFrame({'c1': [10, 11, 12], 'c2': [100, 110, 120]})\ndf = df.reset_index()  # Make sure indexes pair with number of rows\n\nfor index, row in df.iterrows():\n    print(row['c1'], row['c2'])",
+        "final_code": "import pandas as pd\n\ndf = pd.DataFrame({'c1': [10, 11, 12], 'c2': [100, 110, 120]})\ndf = df.reset_index()  # Make sure indexes pair with number of rows\n\nfor index, row in df.iterrows():\n    print(row['c1'], row['c2'])",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "10 100\n11 110\n12 120\n",
+        "output_check": {
+          "status": "matches",
+          "ignored": [],
+          "reason": "",
+          "shown": "10 100\n11 110\n12 120",
+          "actual": "10 100\n11 110\n12 120\n"
+        },
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "output",
+        "original_code": "10 100\n11 110\n12 120",
+        "final_code": "10 100\n11 110\n12 120",
+        "label": null,
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

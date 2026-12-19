@@ -1,0 +1,26 @@
+{
+  "url": "https://www.datacamp.com/tutorial/pydantic",
+  "language": "python",
+  "query": "pydantic tutorial",
+  "rank": 27,
+  "seconds": 5.6,
+  "error": "check failed: The site blocks automated reading. Use the bookmarklet or Paste code, or upload the notebook.",
+  "retried": false,
+  "report": {
+    "id": "1676c722f9f143be943adb1cfaa47417",
+    "source_kind": "url",
+    "source": "https://www.datacamp.com/tutorial/pydantic",
+    "title": null,
+    "published": null,
+    "published_before": null,
+    "date_source": "unknown",
+    "status": "failed",
+    "created_at": "2026-12-18T16:12:34.226267+00:00",
+    "score": null,
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [],
+    "error": "The site blocks automated reading. Use the bookmarklet or Paste code, or upload the notebook."
+  }
+}

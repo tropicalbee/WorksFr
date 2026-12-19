@@ -180,6 +180,8 @@ def worksfr_side(step: StepReport) -> tuple[str, int | None]:
         return "fixed", attempt
     if step.verdict == PatchVerdict.FIXED_UNVERIFIED:
         return "fixed_unverified", None
+    if step.verdict is None:
+        return "not_attempted", None
     return "failed", None
 
 
@@ -403,6 +405,13 @@ def _table(head: list[str], rows: list[list[Any]]) -> list[str]:
     ]
 
 
+# Added after the run, not in the pre-registered protocol (see the second Result table).
+OUTSIDE_DATA = re.compile(
+    r"FileNotFoundError|No such file|URLError|name resolution|ConnectionError|getaddrinfo"
+    r"|ENOTFOUND|EAI_AGAIN"
+)
+
+
 def _counts(steps: list[dict[str, Any]]) -> list[Any]:
     clean = sum(s["baseline_status"] == "clean" for s in steps)
     return [len(steps), clean, sum(s["worksfr_verdict"] == "fixed" for s in steps)]
@@ -443,6 +452,46 @@ def render_summary(results: dict[str, Any]) -> str:
         f"{len(skipped)} broken steps of other kinds (shell, output, other) are left out of "
         "both rows.",
     ]
+    outside = [s for s in counted if OUTSIDE_DATA.search(s["error"] or "")]
+    unattempted = [s for s in counted if s["worksfr_verdict"] == "not_attempted"]
+    if outside or unattempted:
+        rest = [s for s in counted if s not in outside and s not in unattempted]
+        _, rest_plain, rest_worksfr = _counts(rest)
+        made_up = sum(s["baseline_status"] == "clean" for s in outside)
+        unverified = sum(s["worksfr_verdict"] == "fixed_unverified" for s in outside)
+        every = unverified == len(outside)
+        marked = f"all {unverified}" if every else f"{unverified} of {len(outside)}"
+        lines += [
+            "",
+            "Without steps that need outside data or were never attempted:",
+            "",
+            *_table(
+                ["Approach", "Steps fixed", "Rate"],
+                [
+                    [
+                        "Plain LLM (one shot, code + error)",
+                        f"{rest_plain} of {len(rest)}",
+                        _rate(rest_plain, len(rest)),
+                    ],
+                    [
+                        "WorksFr (evidence + up to 3 tries)",
+                        f"{rest_worksfr} of {len(rest)}",
+                        _rate(rest_worksfr, len(rest)),
+                    ],
+                ],
+            ),
+            "",
+            "This second table uses a rule added after the run, not in the pre-registered "
+            f"protocol. It leaves out {len(outside)} steps that read a data file the tutorial "
+            "doesn't include or download from the internet, which the offline sandbox can't do, "
+            f"and {len(unattempted)} steps WorksFr never attempted because its check ran out of "
+            "time.",
+            "",
+            "A fix that ran is not always correct. "
+            f"On {made_up} of those {len(outside)} steps the plain LLM's patch ran only because "
+            "it replaced the tutorial's data with sample data it made up. "
+            f"WorksFr marked {marked} as fixed but unverified.",
+        ]
     if no_reply:
         lines.append(f"{no_reply} steps got no reply from any provider and count as not fixed.")
     if infra:

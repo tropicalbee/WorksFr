@@ -1,0 +1,128 @@
+{
+  "url": "https://stackoverflow.com/questions/55762673/how-to-parse-list-of-models-with-pydantic",
+  "language": "python",
+  "query": "stackoverflow:pydantic",
+  "rank": 53,
+  "seconds": 85.9,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "bcec4e6b46244e838c382d5f7eb09d69",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/55762673/how-to-parse-list-of-models-with-pydantic",
+    "title": "How to parse list of models with Pydantic",
+    "published": "2020-04-03",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:12:58.409478+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 1,
+      "cant_verify": 0,
+      "fixed": 1,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 2,
+      "ratio": 0.5
+    },
+    "versions": {
+      "pydantic": "2.14.4"
+    },
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "from pydantic import parse_obj_as\n\nusers = [\n    {\"name\": \"user1\", \"age\": 15}, \n    {\"name\": \"user2\", \"age\": 28}\n]\n\nm = parse_obj_as(List[User], users)",
+        "final_code": "from typing import List\nfrom pydantic import BaseModel, parse_obj_as\n\nclass User(BaseModel):\n    name: str\n    age: int\n\nusers = [\n    {\"name\": \"user1\", \"age\": 15},\n    {\"name\": \"user2\", \"age\": 28}\n]\n\nm = parse_obj_as(List[User], users)",
+        "label": "broken",
+        "reason": "NameError: name 'List' is not defined",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "from typing import List\nfrom pydantic import BaseModel, parse_obj_as\n\nclass User(BaseModel):\n    name: str\n    age: int\n\nusers = [\n    {\"name\": \"user1\", \"age\": 15},\n    {\"name\": \"user2\", \"age\": 28}\n]\n\nm = parse_obj_as(List[User], users)",
+            "explanation": "Import List from typing and define the missing User Pydantic model so parse_obj_as can validate each dictionary in the list against the model schema.",
+            "apis_changed": [
+              "typing.List",
+              "pydantic.BaseModel"
+            ],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "",
+              "result": null,
+              "warnings": [
+                {
+                  "category": "PydanticDeprecatedSince20",
+                  "message": "`parse_obj_as` is deprecated. Use `pydantic.TypeAdapter.validate_python` instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/",
+                  "filename": "<step-s0-a1>",
+                  "lineno": 13,
+                  "module": "__step__"
+                }
+              ],
+              "error": null,
+              "duration_ms": 335
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "Import List from typing and define the missing User Pydantic model so parse_obj_as can validate each dictionary in the list against the model schema.",
+        "apis_changed": [
+          "typing.List",
+          "pydantic.BaseModel"
+        ],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [
+          {
+            "category": "PydanticDeprecatedSince20",
+            "message": "`parse_obj_as` is deprecated. Use `pydantic.TypeAdapter.validate_python` instead. Deprecated in Pydantic V2.0 to be removed in V3.0. See Pydantic V2 Migration Guide at https://errors.pydantic.dev/2.14/migration/",
+            "filename": "<step-s0-a1>",
+            "lineno": 13,
+            "module": "__step__"
+          }
+        ],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      },
+      {
+        "idx": 1,
+        "kind": "python",
+        "original_code": "from pydantic import TypeAdapter\n\nusers = [\n    {\"name\": \"user1\", \"age\": 15}, \n    {\"name\": \"user2\", \"age\": 28}\n]\n\nta = TypeAdapter(List[User])\nm = ta.validate_python(users)",
+        "final_code": "from pydantic import TypeAdapter\n\nusers = [\n    {\"name\": \"user1\", \"age\": 15}, \n    {\"name\": \"user2\", \"age\": 28}\n]\n\nta = TypeAdapter(List[User])\nm = ta.validate_python(users)",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

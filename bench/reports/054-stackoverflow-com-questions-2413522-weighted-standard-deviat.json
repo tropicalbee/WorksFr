@@ -1,0 +1,59 @@
+{
+  "url": "https://stackoverflow.com/questions/2413522/weighted-standard-deviation-in-numpy",
+  "language": "python",
+  "query": "stackoverflow:statsmodels",
+  "rank": 54,
+  "seconds": 15.3,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "ac2a61bbbf074052a17a0998bcc49e7a",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/2413522/weighted-standard-deviation-in-numpy",
+    "title": "Weighted standard deviation in NumPy",
+    "published": "2010-03-10",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:14:24.440205+00:00",
+    "score": {
+      "works": 1,
+      "deprecated": 0,
+      "broken": 0,
+      "cant_verify": 0,
+      "fixed": 0,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 1,
+      "checked": 1,
+      "ratio": 1.0
+    },
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "python",
+        "original_code": "def weighted_avg_and_std(values, weights):\n    \"\"\"\n    Return the weighted average and standard deviation.\n\n    They weights are in effect first normalized so that they \n    sum to 1 (and so they must not all be 0).\n\n    values, weights -- NumPy ndarrays with the same shape.\n    \"\"\"\n    average = numpy.average(values, weights=weights)\n    # Fast and numerically precise:\n    variance = numpy.average((values-average)**2, weights=weights)\n    return (average, math.sqrt(variance))",
+        "final_code": "def weighted_avg_and_std(values, weights):\n    \"\"\"\n    Return the weighted average and standard deviation.\n\n    They weights are in effect first normalized so that they \n    sum to 1 (and so they must not all be 0).\n\n    values, weights -- NumPy ndarrays with the same shape.\n    \"\"\"\n    average = numpy.average(values, weights=weights)\n    # Fast and numerically precise:\n    variance = numpy.average((values-average)**2, weights=weights)\n    return (average, math.sqrt(variance))",
+        "label": "works",
+        "reason": "",
+        "reason_code": null,
+        "verdict": null,
+        "repair_attempts": [],
+        "explanation": "",
+        "apis_changed": [],
+        "output": "",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}

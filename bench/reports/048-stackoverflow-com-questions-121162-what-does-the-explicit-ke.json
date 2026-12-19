@@ -1,0 +1,84 @@
+{
+  "url": "https://stackoverflow.com/questions/121162/what-does-the-explicit-keyword-mean",
+  "language": "cpp",
+  "query": "stackoverflow:c++",
+  "rank": 48,
+  "seconds": 75.5,
+  "error": null,
+  "retried": false,
+  "report": {
+    "id": "546c569c99bf44eba59c35763fe4886c",
+    "source_kind": "url",
+    "source": "https://stackoverflow.com/questions/121162/what-does-the-explicit-keyword-mean",
+    "title": "What does the explicit keyword mean?",
+    "published": "2008-09-23",
+    "published_before": null,
+    "date_source": "page",
+    "status": "done",
+    "created_at": "2026-12-18T17:08:30.827013+00:00",
+    "score": {
+      "works": 0,
+      "deprecated": 0,
+      "broken": 1,
+      "cant_verify": 0,
+      "fixed": 1,
+      "fixed_unverified": 0,
+      "output_compared": 0,
+      "output_differs": 0,
+      "still_run": 0,
+      "checked": 1,
+      "ratio": 0.0
+    },
+    "versions": {},
+    "failed_packages": [],
+    "install_pins": [],
+    "steps": [
+      {
+        "idx": 0,
+        "kind": "cpp",
+        "original_code": "struct Foo {\n    // Single parameter constructor, can be used as an implicit conversion.\n    // Such a constructor is called \"converting constructor\".\n    Foo(int x) {}\n};\nstruct Faz {\n    // Also a converting constructor.\n    Faz(Foo foo) {}\n};\n\n// The parameter is of type Foo, not of type int, so it looks like\n// we have to pass a Foo.\nvoid bar(Foo foo) {};\n\nint main() {\n    // However, the converting constructor allows us to pass an int.\n    bar(42);\n    // Also allowed thanks to the converting constructor.\n    Foo foo = 42;\n    // Error! This would require two conversions (int -> Foo -> Faz).\n    Faz faz = 42;\n}",
+        "final_code": "struct Foo {\n    // Single parameter constructor, can be used as an implicit conversion.\n    // Such a constructor is called \"converting constructor\".\n    Foo(int x) {}\n};\nstruct Faz {\n    // Also a converting constructor.\n    Faz(Foo foo) {}\n};\n\n// The parameter is of type Foo, not of type int, so it looks like\n// we have to pass a Foo.\nvoid bar(Foo foo) {};\n\nint main() {\n    // However, the converting constructor allows us to pass an int.\n    bar(42);\n    // Also allowed thanks to the converting constructor.\n    Foo foo = 42;\n    // Allowed: only one user-defined conversion (Foo -> Faz).\n    // int -> Foo -> Faz would require two conversions and is not allowed.\n    Faz faz = Foo(42);\n}",
+        "label": "broken",
+        "reason": "CompileError: worksfr-8d10d965ec8e48e5a2f40e4886ec08d6.cpp:21:15: error: conversion from ‘int’ to non-scalar type ‘Faz’ requested",
+        "reason_code": null,
+        "verdict": "fixed",
+        "repair_attempts": [
+          {
+            "attempt": 1,
+            "patched_code": "struct Foo {\n    // Single parameter constructor, can be used as an implicit conversion.\n    // Such a constructor is called \"converting constructor\".\n    Foo(int x) {}\n};\nstruct Faz {\n    // Also a converting constructor.\n    Faz(Foo foo) {}\n};\n\n// The parameter is of type Foo, not of type int, so it looks like\n// we have to pass a Foo.\nvoid bar(Foo foo) {};\n\nint main() {\n    // However, the converting constructor allows us to pass an int.\n    bar(42);\n    // Also allowed thanks to the converting constructor.\n    Foo foo = 42;\n    // Allowed: only one user-defined conversion (Foo -> Faz).\n    // int -> Foo -> Faz would require two conversions and is not allowed.\n    Faz faz = Foo(42);\n}",
+            "explanation": "The compile error occurs because Faz faz = 42; requires two user-defined conversions (int → Foo → Faz), which C++ does not allow in copy-initialization. The smallest fix is to make the intermediate conversion explicit: Faz faz = Foo(42);. This performs the int → Foo conversion explicitly via the functional cast, then allows one implicit Foo → Faz conversion, which compiles. The comment was updated to reflect that the line now demonstrates a single allowed conversion rather than a disallowed double conversion.",
+            "apis_changed": [],
+            "evidence_urls": [],
+            "provider": "nvidia",
+            "result": {
+              "id": "s0-a1",
+              "status": "ok",
+              "stdout": "",
+              "stderr": "worksfr-8e72bb5736604badb2833a4353ce3acc.cpp: In function ‘int main()’:\nworksfr-8e72bb5736604badb2833a4353ce3acc.cpp:19:9: warning: variable ‘foo’ set but not used [-Wunused-but-set-variable]\n   19 |     bar(42);\n      |         ^~~\nworksfr-8e72bb5736604badb2833a4353ce3acc.cpp:22:9: warning: variable ‘faz’ set but not used [-Wunused-but-set-variable]\n   22 |     // Allowed: only one user-defined conversion (Foo -> Faz).\n      |         ^~~\n",
+              "result": null,
+              "warnings": [],
+              "error": null,
+              "duration_ms": 333
+            },
+            "decision": {
+              "label": "works",
+              "reason": "",
+              "reason_code": null
+            },
+            "verdict": "fixed"
+          }
+        ],
+        "explanation": "The compile error occurs because Faz faz = 42; requires two user-defined conversions (int → Foo → Faz), which C++ does not allow in copy-initialization. The smallest fix is to make the intermediate conversion explicit: Faz faz = Foo(42);. This performs the int → Foo conversion explicitly via the functional cast, then allows one implicit Foo → Faz conversion, which compiles. The comment was updated to reflect that the line now demonstrates a single allowed conversion rather than a disallowed double conversion.",
+        "apis_changed": [],
+        "output": "worksfr-8e72bb5736604badb2833a4353ce3acc.cpp: In function ‘int main()’:\nworksfr-8e72bb5736604badb2833a4353ce3acc.cpp:19:9: warning: variable ‘foo’ set but not used [-Wunused-but-set-variable]\n   19 |     bar(42);\n      |         ^~~\nworksfr-8e72bb5736604badb2833a4353ce3acc.cpp:22:9: warning: variable ‘faz’ set but not used [-Wunused-but-set-variable]\n   22 |     // Allowed: only one user-defined conversion (Foo -> Faz).\n      |         ^~~\n",
+        "output_check": null,
+        "error": null,
+        "warnings": [],
+        "video_timestamp": null,
+        "low_confidence": false,
+        "read_agreement": null
+      }
+    ],
+    "error": null
+  }
+}
