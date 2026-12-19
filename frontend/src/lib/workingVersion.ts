@@ -84,7 +84,7 @@ export function buildWorkingVersion(report: CheckReport, format: WorkingFormat):
         ? step.original_code.split('\n').map((l) => (l.startsWith('!') ? l : '!' + l)).join('\n')
         : comment(step.original_code)
     } else if (step.label === 'cant_verify') {
-      body = `${comment(`Not checked by WorksFr: ${step.reason}`)}\n${step.original_code}`
+      body = `${comment(`Not checked by WorksFr: ${step.reason}`)}\n${prepareCode(step.original_code, step.kind === 'repl', lang === 'py' && !notebook)}`
     } else {
       body = prepareCode(step.verdict === 'fixed' ? step.final_code : step.original_code, step.kind === 'repl', lang === 'py' && !notebook)
     }

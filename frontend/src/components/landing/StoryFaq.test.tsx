@@ -32,19 +32,20 @@ async function mount() {
   return host
 }
 
-it('renders seven questions with the first one open', async () => {
+it('renders eight questions with the first one open', async () => {
   const host = await mount()
   const triggers = Array.from(host.querySelectorAll('[data-slot="accordion-trigger"]'))
   expect(triggers.map(item => item.textContent)).toEqual([
     "Is it safe to run a tutorial's code?",
     'Why not just ask the chatbot I already use?',
+    'Can my AI coding agent use it?',
     'Can it check a coding video on YouTube?',
     'What can I check?',
     'What does "Can\'t verify" mean?',
     'Does it grade the tutorial?',
     'Where does it run?',
   ])
-  expect(triggers.map(item => item.getAttribute('data-state'))).toEqual(['open', 'closed', 'closed', 'closed', 'closed', 'closed', 'closed'])
+  expect(triggers.map(item => item.getAttribute('data-state'))).toEqual(['open', 'closed', 'closed', 'closed', 'closed', 'closed', 'closed', 'closed'])
   expect(host.querySelector('[data-slot="accordion-content"]')?.textContent).toContain('no network while steps run')
 })
 
@@ -63,7 +64,7 @@ it('opens another question, closes the first, and quotes bench.json', async () =
 it('links the YouTube answer to the saved check from the case studies', async () => {
   const host = await mount()
   const triggers = host.querySelectorAll<HTMLElement>('[data-slot="accordion-trigger"]')
-  await act(async () => triggers[2].click())
+  await act(async () => triggers[3].click())
   const link = host.querySelector('[data-slot="accordion-content"][data-state="open"] a') as HTMLAnchorElement
   const youtube = caseStudies.featured_examples.find(item => item.kind === 'YouTube')!
   expect(link.textContent).toBe('See a real check of a pandas video.')

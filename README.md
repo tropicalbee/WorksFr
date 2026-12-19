@@ -12,7 +12,7 @@
 ![Docker required](https://img.shields.io/badge/Docker-required-2496ED)
 ![MCP server](https://img.shields.io/badge/MCP-server-black)
 
-<img src="assets/devpost/06-home.png" alt="WorksFr home page with a link box, Upload .ipynb and Paste code" width="85%">
+<img src="assets/devpost/07-showcase-home.png" alt="Showcase home page: a desk photo with a monitor showing a broken pandas step, the headline 'Does this tutorial still run?' and two buttons" width="85%">
 
 [Live showcase](https://worksfr-showcase.onrender.com) (read-only saved reports)
 
@@ -26,7 +26,7 @@ The showcase has saved reports from real checks. Live checks run on your own mac
 
 ![User flow: a tutorial goes in, steps run in the sandbox, a labeled report comes out](assets/devpost/01-user-flow.png)
 
-1. You give WorksFr a tutorial: a link (web page, GitHub README, notebook link, Stack Overflow answer or YouTube video), an uploaded `.ipynb` file, or pasted code.
+1. You give WorksFr a tutorial: a link (web page, GitHub README in Markdown or reStructuredText, notebook link, Stack Overflow answer or YouTube video), an uploaded `.ipynb` file, or pasted code.
 2. It pulls out the code blocks in order, works out which libraries they use, and reads the publish date the page states, when it states one.
 3. It runs the blocks one at a time in a Docker sandbox with the latest version of each library installed, and gives each step a label.
 4. For a broken step, the repair loop collects evidence about what changed, asks an LLM for a replacement, and runs it. It stops after three tries.
@@ -43,22 +43,27 @@ The LLM proposes and the sandbox decides. A replacement is saved only after it h
 | Works | Ran with no error and no deprecation warning. |
 | Deprecated | Ran, but the library raised a `DeprecationWarning` or `FutureWarning`. |
 | Broken | Raised an error. If the repair loop finds a replacement that runs, the step also shows "fixed" and how many tries it took. |
-| Can't verify | Needs something the sandbox doesn't have, such as a real API key, a GPU, a large download, or keyboard input. The step shows the reason. |
+| Can't verify | Needs something the sandbox doesn't have, such as a real API key, a GPU, a large download, a data file the tutorial doesn't include, or keyboard input. The step shows the reason, and names the file when it is known. |
 
 A broken JavaScript, TypeScript, C or C++ step goes through the same repair loop, with a prompt for its language. Java, Rust and SQL are not supported.
 
-## Case studies
+## Benchmark
 
-I checked 12 hand-picked tutorials from 10 sources, written in 5 languages (English, Russian, Japanese, Chinese and Korean), against today's libraries. 10 of the 12 broke because an API they teach was removed. 73 steps broke, and 49 of them got a replacement that ran clean. The tutorials were hand-picked, so this shows what WorksFr finds, not how often tutorials break.
+I ran a plain LLM against the 243 broken steps WorksFr found in 59 tutorials. Both ran on the same day, with the same providers and the same sandbox, on a tutorial list fixed in advance in [bench/PROTOCOL.md](bench/PROTOCOL.md). The plain LLM got only the step's code and the error, and had one reply.
 
-![Case studies table: tutorials, broken steps and fixes that ran clean](assets/devpost/05-case-studies.png)
+| Approach | Steps fixed (of 243 broken) | Rate |
+| --- | --- | --- |
+| Plain LLM, one try | 165 | 68% |
+| WorksFr | 198 | 81% |
 
-Two more tests:
+The second table uses a rule I added after the run. It leaves out 19 steps that need a data file or a download the offline sandbox can't provide, and 7 steps WorksFr never attempted because its check timed out.
 
-- The AI-snippet test. An AI model wrote 20 snippets about changed APIs. 4 used code that is gone. 3 of those errored, and all 3 got a fix that ran. The fourth silently skipped the task and still ran.
-- The agent run. In one run, Claude Code with one setup line checked a tutorial snippet through WorksFr's MCP server, tried two fixes of its own, and handed over only code that ran.
+| Approach | Steps fixed (of 217) | Rate |
+| --- | --- | --- |
+| Plain LLM, one try | 146 | 67% |
+| WorksFr | 198 | 91% |
 
-Each case-study row opens its saved report: [worksfr-showcase.onrender.com/#case-studies](https://worksfr-showcase.onrender.com/#case-studies).
+A fix that ran is not always correct. On 17 of those 19 data-file steps, the plain LLM's patch ran only because it made up sample data. WorksFr marked all 19 as fixed but unverified. On REPL steps the plain LLM did better, 45 of 52 against 38. Details are in [bench/baseline/SUMMARY.md](bench/baseline/SUMMARY.md).
 
 ## Quickstart
 
@@ -181,7 +186,9 @@ Code read off a screen can be wrong, so every video step is marked "may have bee
 
 ## Use WorksFr from an AI agent (MCP)
 
-WorksFr ships an MCP server, so Claude Code, Claude Desktop, Cursor or any other MCP client can check a tutorial and read back the fixes that ran. The server only talks to the backend's HTTP API. The sandbox stays in the backend, and the MCP process never runs tutorial code. Start the backend first (`uvicorn app.main:app`). If it isn't on `http://127.0.0.1:8000`, set `WORKSFR_API_URL`.
+WorksFr ships an MCP server that checks a tutorial and reads back the fixes that ran. It works with Claude Code, the client it has been tested with. Other MCP clients have not been tested yet. The server only talks to the backend's HTTP API. The sandbox stays in the backend, and the MCP process never runs tutorial code. Start the backend first (`uvicorn app.main:app`). If it isn't on `http://127.0.0.1:8000`, set `WORKSFR_API_URL`.
+
+In one test run, Claude Code on claude-haiku-5-5, given one setup line, called `check_code` 3 times and handed over only code that ran. With no setup line it did not use the tool.
 
 Add it to Claude Code. Run this from the project root, and use your own path:
 
@@ -191,7 +198,7 @@ claude mcp add worksfr -- C:\path\to\WorksFr\backend\.venv\Scripts\python.exe -m
 
 The server has to start with `backend/` as its working directory so that `app` imports. If your client doesn't let you set one, use `claude mcp add worksfr --env PYTHONPATH=C:\path\to\WorksFr\backend -- ...` or the `cwd` field below.
 
-For Claude Desktop and Cursor, add this to the client's MCP config:
+For Claude Desktop and Cursor (not tested yet), add this to the client's MCP config:
 
 ```json
 {
@@ -209,7 +216,7 @@ Tools: `start_check`, `check_tutorial`, `check_code`, `get_report` and `recent_c
 
 - `check_tutorial` and `check_code` wait until the check ends. `check_code` takes a `language`: `auto`, `python`, `javascript`, `typescript`, `c` or `cpp`.
 - `start_check` returns the check id at once, for clients with short tool timeouts. Call `get_report` with that id. While the check runs, the report holds the steps finished so far and `poll_after_seconds`, which says when to ask again.
-- A step in the summary has its `label`, `reason`, `verdict` and `output`. It also carries `kind`, `output_check`, `video_time` and `video_seconds` for video steps, `low_confidence`, `read_agreement` and, for a Can't verify step, a `reason_code` such as `needs_api_key` or `needs_gpu`.
+- A step in the summary has its `label`, `reason`, `verdict` and `output`. It also carries `kind`, `output_check`, `video_time` and `video_seconds` for video steps, `low_confidence`, `read_agreement` and, for a Can't verify step, a `reason_code` such as `needs_api_key`, `needs_gpu` or `needs_data_file`.
 - A fixed step carries the replacement, a unified `diff` against the tutorial's code, and `evidence`: the URLs that went into the repair prompt, at most 5.
 - A report carries `published`, `published_before` and `date_source` when the check has them.
 
@@ -225,12 +232,15 @@ It listens on `MCP_HTTP_HOST` (default `127.0.0.1`) and `MCP_HTTP_PORT` (default
 
 ![Architecture: React frontend, FastAPI backend, Docker sandbox, LLM providers and doc lookup](assets/devpost/02-architecture.png)
 
-The full design, from the check pipeline to the repair loop and the key decisions, is in [ARCHITECTURE.md](ARCHITECTURE.md).
+The full design, from the check pipeline to the repair loop and the key decisions, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
-backend/    FastAPI app: extraction, sandbox control, repair loop, API
-frontend/   React + TypeScript web app
+backend/    FastAPI app: extraction, sandbox control, repair loop, API, MCP server
+frontend/   React + TypeScript web app and the showcase site
 sandbox/    Dockerfile and the in-container runner
+bench/      Benchmark protocol, saved reports and the plain-LLM baseline
+docs/       Architecture, plan, progress log and known issues
+scripts/    Release security check
 assets/     README screenshots and diagrams
 ```
 
@@ -271,6 +281,7 @@ From `frontend/`:
 
 ```powershell
 npm run build
+npm run build:showcase
 npm run lint
 npm run test
 ```
@@ -278,7 +289,7 @@ npm run test
 ## Limitations
 
 - Some messy pages still extract badly. Output that shares a block with code and `>>>` prompts mixed into it are handled in most cases, not all. The bookmarklet or Paste code is the fallback.
-- Steps that need a real API key, a GPU or a large download are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
+- Steps that need a real API key, a GPU, a large download or a data file the tutorial doesn't include are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
 - A JavaScript, TypeScript, C or C++ replacement counts as a fix only after a Works or Deprecated run in that language's runner. A replacement that only compiles, or that reads the keyboard, is not a fix. Unlike Python, a replacement that fails only on a missing key, network or data file is never counted as "fixed but unverified".
 - A step that leaves a background thread running can later forge another step's result. The runner reports such threads, and the check blames the step that left them and marks it Can't verify. Code written to hide its threads can get around this, so the blame can land on the wrong step. A fake result is still never accepted (GitHub issue #10).
 - The tutorial's date comes from the publish date the page states. A page without one has no date. The report may carry an upper bound instead, estimated from the release date of a library version that removed an API a step used.
