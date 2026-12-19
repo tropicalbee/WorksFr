@@ -482,3 +482,120 @@ def test_worksfr_command_retries_only_sandbox_start_failures(
     assert saved["retried"] is retried
     assert (saved["error"] is not None) is bool(error)
     assert ("rank 1: retried after sandbox start failure" in lines) is retried
+
+
+REPL_BROKEN = ">>> x = old_api()\n>>> print(x)\n3"
+
+
+def repl_fixture(tmp_path: Path, count: int = 1) -> tuple[Path, Path]:
+    """Tutorials whose reports hold a works REPL step then a broken REPL step."""
+    saved = json.loads((REPORTS / "001-a-example-py.json").read_text(encoding="utf-8"))
+    reports = tmp_path / "reports"
+    reports.mkdir()
+    entries = []
+    for n in range(count):
+        entry = {"url": f"https://r{n}.example/repl", "language": "python", "query": "q", "rank": n}
+        entries.append(entry)
+        step = saved["report"]["steps"][1]
+        works = step | {"idx": 1, "kind": "repl", "label": "works", "verdict": None}
+        works |= {"original_code": ">>> a = 1\n>>> a\n1", "final_code": ">>> a = 1\n>>> a\n1"}
+        broken = step | {"idx": 2, "kind": "repl", "label": "broken", "repair_attempts": []}
+        broken |= {"original_code": REPL_BROKEN, "final_code": REPL_BROKEN, "verdict": "failed"}
+        report = saved["report"] | {"id": f"r{n}", "steps": [works, broken]}
+        path = bench_baseline.report_path(reports, entry)
+        path.write_text(json.dumps(saved | entry | {"report": report}), encoding="utf-8")
+    tutorials = tmp_path / "tutorials.json"
+    tutorials.write_text(json.dumps(entries), encoding="utf-8")
+    return tutorials, reports
+
+
+def run_repl(tmp_path: Path, count: int = 1, **kwargs: Any) -> tuple[dict[str, Any], list[Any]]:
+    tutorials, reports = repl_fixture(tmp_path, count)
+    events: list[tuple[Any, ...]] = []
+    llm = FakeLLM({"x = old_api()\nprint(x)": "good_x()"})
+    results = run_benchmark(
+        tutorials,
+        reports,
+        tmp_path / "out",
+        llm,
+        lambda _id: FakeSandbox(events),
+        echo=lambda _text: None,
+        **kwargs,
+    )
+    assert results is not None
+    return results, [events, llm]
+
+
+def test_repl_step_runs_as_python_with_stripped_code(tmp_path: Path) -> None:
+    results, (events, llm) = run_repl(tmp_path)
+    step = by_idx(results, "r0")[2]
+    assert step["baseline_status"] == "clean"
+    assert step["language"] == "repl"
+    assert llm.calls[0][0]["content"].startswith("Fix this Python code so it runs.")
+    assert json.loads(llm.calls[0][1]["content"])["code"] == "x = old_api()\nprint(x)"
+    # The earlier REPL step is replayed without prompts or output, still as a repl step.
+    assert ("restart", [(StepKind.REPL, "a = 1\na")]) in events
+    assert ("exec", "good_x()", "python") in events
+
+
+def test_run_writes_results_after_each_tutorial_and_resumes(tmp_path: Path) -> None:
+    first, _ = run_repl(tmp_path, 2, only=["r0"])
+    assert {t["check_id"] for t in first["tutorials"]} == {"r0"}
+    kept = json.loads((tmp_path / "out" / "results.json").read_text(encoding="utf-8"))
+    kept["steps"][0]["baseline_status"] = "kept-marker"
+    (tmp_path / "out" / "results.json").write_text(json.dumps(kept), encoding="utf-8")
+    again = run_benchmark(
+        tmp_path / "tutorials.json",
+        tmp_path / "reports",
+        tmp_path / "out",
+        FakeLLM({"x = old_api()\nprint(x)": "good_x()"}),
+        lambda _id: FakeSandbox([]),
+        resume=True,
+        echo=lambda _text: None,
+    )
+    assert again is not None
+    assert [t["check_id"] for t in again["tutorials"]] == ["r0", "r1"]
+    assert [s["baseline_status"] for s in again["steps"]] == ["kept-marker", "clean"]
+    assert again["providers"] == ["fakeprov"]
+
+
+def test_results_survive_a_crash_in_the_second_tutorial(tmp_path: Path) -> None:
+    tutorials, reports = repl_fixture(tmp_path, 2)
+
+    class Boom(FakeLLM):
+        def complete_json(self, messages: list[dict[str, str]], schema: Any) -> Any:
+            if self.calls:
+                raise KeyboardInterrupt
+            return super().complete_json(messages, schema)
+
+    with pytest.raises(KeyboardInterrupt):
+        run_benchmark(
+            tutorials,
+            reports,
+            tmp_path / "out",
+            Boom({"x = old_api()\nprint(x)": "good_x()"}),
+            lambda _id: FakeSandbox([]),
+            echo=lambda _text: None,
+        )
+    saved = json.loads((tmp_path / "out" / "results.json").read_text(encoding="utf-8"))
+    assert [t["check_id"] for t in saved["tutorials"]] == ["r0"]
+    assert len(saved["steps"]) == 1
+
+
+def test_worksfr_command_rank_filters(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    posts: list[str] = []
+    real_client = httpx.Client
+    monkeypatch.setattr(
+        bench_baseline.httpx,
+        "Client",
+        lambda **kw: real_client(transport=retry_api([""] * 4, posts), **kw),
+    )
+    monkeypatch.setattr(bench_baseline, "REPORTS_DIR", tmp_path)
+    tutorials = tmp_path / "tutorials.json"
+    tutorials.write_text(json.dumps(ENTRIES), encoding="utf-8")
+    monkeypatch.setattr(bench_baseline, "TUTORIALS_PATH", tutorials)
+    assert bench_baseline.main(["worksfr", "--rank", "2", "--rank", "4"]) == 0
+    assert posts == [ENTRIES[1]["url"], ENTRIES[3]["url"]]
+    posts.clear()
+    assert bench_baseline.main(["worksfr", "--from-rank", "3"]) == 0
+    assert posts == [ENTRIES[2]["url"], ENTRIES[3]["url"]]
