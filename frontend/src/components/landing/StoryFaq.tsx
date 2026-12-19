@@ -27,6 +27,7 @@ export function StoryFaq() {
   const items: [string, string, ReactNode][] = [
     ['safe', "Is it safe to run a tutorial's code?", 'Tutorial code runs only inside a Docker container on your machine: no network while steps run, a non-root user, memory, CPU and process limits, and a time limit on each step.'],
     ['chatbot', 'Why not just ask the chatbot I already use?', chatbot],
+    ['agent', 'Can my AI coding agent use it?', "Yes. WorksFr comes with an MCP server, and it works with Claude Code today. Other MCP clients haven't been tested yet. In one run, Claude Code on a small model called WorksFr 3 times and handed over only code that ran."],
     ['youtube', 'Can it check a coding video on YouTube?', (
       <>
         Yes. Paste the video link. WorksFr reads the code shown on screen, notes when it appears, and runs each step like any other tutorial.{' '}

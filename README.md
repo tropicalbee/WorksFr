@@ -47,19 +47,6 @@ The LLM proposes and the sandbox decides. A replacement is saved only after it h
 
 A broken JavaScript, TypeScript, C or C++ step goes through the same repair loop, with a prompt for its language. Java, Rust and SQL are not supported.
 
-## Case studies
-
-I checked 12 hand-picked tutorials from 10 sources, written in 5 languages (English, Russian, Japanese, Chinese and Korean), against today's libraries. 10 of the 12 broke because an API they teach was removed. 73 steps broke, and 49 of them got a replacement that ran clean. The tutorials were hand-picked, so this shows what WorksFr finds, not how often tutorials break.
-
-![Case studies table: tutorials, broken steps and fixes that ran clean](assets/devpost/05-case-studies.png)
-
-Two more tests:
-
-- The AI-snippet test. An AI model wrote 20 snippets about changed APIs. 4 used code that is gone. 3 of those errored, and all 3 got a fix that ran. The fourth silently skipped the task and still ran.
-- The agent run. Claude Code on claude-haiku-5-5, given one setup line, called WorksFr's `check_code` MCP tool 3 times and handed over only code that ran. With no setup line it did not use the tool.
-
-Each case-study row opens its saved report: [worksfr-showcase.onrender.com/proof#case-studies](https://worksfr-showcase.onrender.com/proof#case-studies).
-
 ## Benchmark
 
 I ran a plain LLM against the 243 broken steps WorksFr found in 59 tutorials. Both ran on the same day, with the same providers and the same sandbox, on a tutorial list fixed in advance in [bench/PROTOCOL.md](bench/PROTOCOL.md). The plain LLM got only the step's code and the error, and had one reply.
@@ -199,7 +186,9 @@ Code read off a screen can be wrong, so every video step is marked "may have bee
 
 ## Use WorksFr from an AI agent (MCP)
 
-WorksFr ships an MCP server, so Claude Code, Claude Desktop, Cursor or any other MCP client can check a tutorial and read back the fixes that ran. The server only talks to the backend's HTTP API. The sandbox stays in the backend, and the MCP process never runs tutorial code. Start the backend first (`uvicorn app.main:app`). If it isn't on `http://127.0.0.1:8000`, set `WORKSFR_API_URL`.
+WorksFr ships an MCP server that checks a tutorial and reads back the fixes that ran. It works with Claude Code, the client it has been tested with. Other MCP clients have not been tested yet. The server only talks to the backend's HTTP API. The sandbox stays in the backend, and the MCP process never runs tutorial code. Start the backend first (`uvicorn app.main:app`). If it isn't on `http://127.0.0.1:8000`, set `WORKSFR_API_URL`.
+
+In one test run, Claude Code on claude-haiku-5-5, given one setup line, called `check_code` 3 times and handed over only code that ran. With no setup line it did not use the tool.
 
 Add it to Claude Code. Run this from the project root, and use your own path:
 
@@ -209,7 +198,7 @@ claude mcp add worksfr -- C:\path\to\WorksFr\backend\.venv\Scripts\python.exe -m
 
 The server has to start with `backend/` as its working directory so that `app` imports. If your client doesn't let you set one, use `claude mcp add worksfr --env PYTHONPATH=C:\path\to\WorksFr\backend -- ...` or the `cwd` field below.
 
-For Claude Desktop and Cursor, add this to the client's MCP config:
+For Claude Desktop and Cursor (not tested yet), add this to the client's MCP config:
 
 ```json
 {
@@ -246,9 +235,12 @@ It listens on `MCP_HTTP_HOST` (default `127.0.0.1`) and `MCP_HTTP_PORT` (default
 The full design, from the check pipeline to the repair loop and the key decisions, is in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ```
-backend/    FastAPI app: extraction, sandbox control, repair loop, API
-frontend/   React + TypeScript web app
+backend/    FastAPI app: extraction, sandbox control, repair loop, API, MCP server
+frontend/   React + TypeScript web app and the showcase site
 sandbox/    Dockerfile and the in-container runner
+bench/      Benchmark protocol, saved reports and the plain-LLM baseline
+docs/       Architecture, plan, progress log and known issues
+scripts/    Release security check
 assets/     README screenshots and diagrams
 ```
 
@@ -297,7 +289,7 @@ npm run test
 ## Limitations
 
 - Some messy pages still extract badly. Output that shares a block with code and `>>>` prompts mixed into it are handled in most cases, not all. The bookmarklet or Paste code is the fallback.
-- Steps that need a real API key, a GPU or a large download are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
+- Steps that need a real API key, a GPU, a large download or a data file the tutorial doesn't include are marked "Can't verify". For SDKs like OpenAI's, WorksFr runs the code with a fake key. If the code gets as far as an authentication error, the imports and call signatures still work, and the step says so.
 - A JavaScript, TypeScript, C or C++ replacement counts as a fix only after a Works or Deprecated run in that language's runner. A replacement that only compiles, or that reads the keyboard, is not a fix. Unlike Python, a replacement that fails only on a missing key, network or data file is never counted as "fixed but unverified".
 - A step that leaves a background thread running can later forge another step's result. The runner reports such threads, and the check blames the step that left them and marks it Can't verify. Code written to hide its threads can get around this, so the blame can land on the wrong step. A fake result is still never accepted (GitHub issue #10).
 - The tutorial's date comes from the publish date the page states. A page without one has no date. The report may carry an upper bound instead, estimated from the release date of a library version that removed an API a step used.
