@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { CheckReport, EventBlock, Label } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
 import { StatusLabel } from './StatusLabel'
+import { reportCounts, reportDate, reportFacts, reportSourceUrl, reportTitle } from './reportSummary'
 
 type ReportHeaderProps = {
   report: CheckReport
@@ -9,27 +10,11 @@ type ReportHeaderProps = {
   sample?: boolean
 }
 
-function isRunnable(kind: EventBlock['kind']): boolean {
-  return kind === 'python' || kind === 'repl'
-}
-
 export function ReportHeader({ report, blocks, sample = false }: ReportHeaderProps) {
-  const steps = report.steps ?? []
-  const counts = report.score ?? steps.reduce((counts, step) => {
-    if (step.label) counts[step.label]++
-    if (step.label === 'broken' && step.verdict === 'fixed') counts.fixed++
-    return counts
-  }, { works: 0, deprecated: 0, broken: 0, cant_verify: 0, fixed: 0 })
-  const title = report.title || (report.status === 'failed' ? report.source : '') || 'Untitled tutorial'
-  const sourceUrl = report.source_kind !== 'paste' && /^https?:\/\//i.test(report.source)
-    ? report.source : null
-  const date = report.published
-    ? new Intl.DateTimeFormat('en', {
-      year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC',
-    }).format(new Date(`${report.published}T00:00:00Z`))
-    : null
-  const completed = steps.filter(step => isRunnable(step.kind) && step.label).length
-  const total = blocks.filter(block => isRunnable(block.kind)).length
+  const counts = reportCounts(report)
+  const title = reportTitle(report)
+  const sourceUrl = reportSourceUrl(report)
+  const date = reportDate(report)
   const outputCompared = report.score?.output_compared ?? 0
   const outputDiffers = report.score?.output_differs ?? 0
   const outputSummary = outputDiffers
@@ -37,9 +22,7 @@ export function ReportHeader({ report, blocks, sample = false }: ReportHeaderPro
     : outputCompared === 1
       ? 'Output matches the tutorial in the one step that shows output'
       : `Output matches the tutorial in all ${outputCompared} steps that show output`
-  let facts = 'No checkable steps were reported.'
-  if (report.status === 'running') facts = `Checked ${completed} of ${total} steps so far`
-  else if (report.score) facts = `${report.score.still_run} of ${report.score.checked} checkable steps still run`
+  const facts = reportFacts(report, blocks)
 
   return (
     <header className="report-header">

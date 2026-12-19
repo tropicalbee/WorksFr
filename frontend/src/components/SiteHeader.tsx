@@ -25,10 +25,13 @@ export function SiteHeader({ nav: navProp, navLabel, width = 'landing' }: SiteHe
   const { pathname, hash } = useLocation()
   const navigate = useNavigate()
   const onHome = pathname === '/'
+  const evidencePath = isShowcase ? '/proof' : '/'
+  const onEvidence = pathname === evidencePath
+  // The showcase home is the story itself, so it has no "How it works" link.
   const links: SiteNavLink[] = navProp ?? [
-    { label: 'How it works', to: '/#how', current: onHome && hash === '#how' },
-    { label: 'Case studies', to: '/#case-studies', current: onHome && hash === '#case-studies' },
-    { label: 'Recent checks', to: '/#recent', current: onHome && hash === '#recent' },
+    ...(isShowcase ? [] : [{ label: 'How it works', to: '/#how', current: onHome && hash === '#how' }]),
+    { label: 'Case studies', to: `${evidencePath}#case-studies`, current: onEvidence && hash === '#case-studies' },
+    { label: 'Recent checks', to: `${evidencePath}#recent`, current: onEvidence && hash === '#recent' },
   ]
   const nav: SiteNavLink[] = onHome ? links : [{ label: 'Home', to: '/', icon: House }, ...links]
   const [open, setOpen] = useState(false)
@@ -62,6 +65,15 @@ export function SiteHeader({ nav: navProp, navLabel, width = 'landing' }: SiteHe
 
   return (
     <header className="site-header" data-scrolled={scrolled} data-width={width}>
+      {/* Inside the sticky header, so the header looks the same on every page and at every scroll position. */}
+      {isShowcase && (
+        <aside className="site-header-banner">
+          <span className="sh-desktop">
+            Showcase: saved reports from real checks. <Link to="/try">Run WorksFr yourself</Link> to check your own tutorial.
+          </span>
+          <span className="sh-mobile">Saved reports from real checks. <Link to="/try">Run your own</Link></span>
+        </aside>
+      )}
       <div className="site-header-inner">
       <Link to="/" className="wordmark">WorksFr<span className="wordmark-period">.</span></Link>
       <div className="site-header-links sh-desktop">
