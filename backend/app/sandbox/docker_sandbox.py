@@ -80,6 +80,35 @@ _MISSING_IMAGE = "The sandbox image isn't built yet. Run: docker build -t worksf
 _STARTUP_FAILURE = "The sandbox couldn't start. The details are in the backend log."
 
 
+def sweep_stale_sandboxes(
+    settings: Settings, *, run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run
+) -> None:
+    """Prune old stopped containers and unused networks, leaving new/running resources alone."""
+    for resource in ("container", "network"):
+        try:
+            result = run(
+                [
+                    "docker",
+                    resource,
+                    "prune",
+                    "-f",
+                    "--filter",
+                    "label=worksfr=1",
+                    "--filter",
+                    "until=10m",
+                ],
+                timeout=30,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                check=False,
+            )
+            result.check_returncode()
+        except Exception as exc:
+            logger.warning("Could not remove old sandbox %ss (%s).", resource, type(exc).__name__)
+
+
 def _index_host(url: str) -> str | None:
     """The host of a package index the CONNECT-only proxy can reach, else None."""
     try:
