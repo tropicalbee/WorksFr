@@ -57,14 +57,24 @@ export function useStoryFit(track: RefObject<HTMLElement | null>, live: boolean)
       const hdr = stickyHeaderHeight()
       const vw = document.documentElement.clientWidth
       const vh = window.innerHeight
-      const fw = Math.min(vw, 1920, (vh - hdr) * 1672 / 941)
-      const fh = fw / (1672 / 941)
+      // whole pixels: a frame at a half-pixel offset renders the small monitor text soft on some GPUs
+      const fw = 2 * Math.floor(Math.min(vw, 1920, (vh - hdr) * 1672 / 941) / 2)
+      const fh = Math.round(fw * 941 / 1672)
+      const x0 = Math.round((vw - fw) / 2)
+      const top = hdr + Math.round((vh - hdr - fh) / 2)
       // the screen's content column lines up with the 1240px page column
       const k = Math.min(vw / 940, (vh - hdr) / 518, 1240 / 844)
       const set = (name: string, value: string) => el.style.setProperty(name, value)
       set('--hdr', `${hdr}px`)
       set('--fw', `${fw}px`)
       set('--fh', `${fh}px`)
+      set('--fx', `${x0}px`)
+      set('--fy', `${top}px`)
+      // the hero monitor's screen rectangle (.lp-hs-stage-d .lp-hs-screen), for the still copy laid over it
+      set('--sx', `${x0 + Math.round(0.34151 * fw)}px`)
+      set('--sy', `${top + Math.round(0.31031 * fh)}px`)
+      set('--sw', `${Math.round(0.31699 * fw)}px`)
+      set('--sh', `${Math.round(0.31031 * fh)}px`)
       set('--k', String(k))
       set('--s-a', String((940 * k) / (0.31699 * fw)))
       set('--dy-a', `${0.03454 * fh}px`)
@@ -73,8 +83,6 @@ export function useStoryFit(track: RefObject<HTMLElement | null>, live: boolean)
       set('--dy-n2', '0px')
       // where the sharp end screen lands: the night monitor's screen rectangle once the photo has been pulled back
       const pull = 1.22
-      const x0 = vw / 2 - fw / 2
-      const top = hdr + (vh - hdr - fh) / 2
       const ox = x0 + 0.5003 * fw, oy = top + 0.48194 * fh
       const cx = x0 + (0.32356 + 0.35347 / 2) * fw, cy = top + (0.30925 + 0.34538 / 2) * fh
       set('--e-dx', `${ox + pull * (cx - ox) - vw / 2}px`)

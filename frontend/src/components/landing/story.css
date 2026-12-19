@@ -51,11 +51,13 @@
 .lp-story.lp-story-live > .lp-story-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .lp-story.lp-story-live .lp-hs, .lp-story.lp-story-live .lp-panel, .lp-story.lp-story-live .lp-night { position: absolute; inset: 0; }
 .lp-story.lp-story-live .lp-hs-frame, .lp-story.lp-story-live .lp-night .lp-he-frame {
-  position: absolute; left: 50%; margin: 0;
+  position: absolute; left: var(--fx); margin: 0;
   width: var(--fw); max-width: none; height: var(--fh); aspect-ratio: auto;
-  top: calc(var(--hdr) + (100svh - var(--hdr) - var(--fh)) / 2);
+  top: var(--fy);
 }
 .lp-story.lp-story-live .lp-hs-frame { transform-origin: 50% 46.546%; animation: lp-st-cam linear both; animation-timeline: --lp-story; animation-range: contain 2% contain 24%; }
+/* the still copy over the hero monitor stays sharp; it gives way to the screen inside the frame just before the camera moves */
+.lp-story.lp-story-live .lp-hs-still { left: var(--sx); top: var(--sy); width: var(--sw); height: var(--sh); z-index: 1; pointer-events: none; animation: lp-st-out linear both; animation-timeline: --lp-story; animation-range: contain 1.5% contain 2%; }
 .lp-story.lp-story-live .lp-hs-copy, .lp-story.lp-story-live .lp-hs-act { animation: lp-st-out linear both; animation-timeline: --lp-story; animation-range: contain 0% contain 6%; }
 .lp-story.lp-story-live .lp-panel { top: var(--hdr); padding: 0; opacity: 0;
   animation: lp-st-hold linear both; animation-timeline: --lp-story; animation-range: contain 24% contain 26%; }
@@ -80,8 +82,8 @@
 .lp-story.lp-story-live > .lp-story-stage > .lp-hs { animation: lp-st-out linear both; animation-timeline: --lp-story; animation-range: contain 26% contain 27%; }
 .lp-story.lp-story-live .lp-night .lp-he-frame { transform-origin: 50.03% 48.194%; animation: lp-st-pull linear both; animation-timeline: --lp-story; animation-range: contain 85% contain 100%; }
 
-@keyframes lp-st-cam { from { transform: translateX(-50%); } to { transform: translate(-50%, var(--dy-a)) scale(var(--s-a)); } }
-@keyframes lp-st-pull { from { transform: translate(-50%, var(--dy-n)) scale(var(--s-n)); } to { transform: translate(-50%, var(--dy-n2)) scale(1.22); } }
+@keyframes lp-st-cam { from { transform: none; } to { transform: translateY(var(--dy-a)) scale(var(--s-a)); } }
+@keyframes lp-st-pull { from { transform: translateY(var(--dy-n)) scale(var(--s-n)); } to { transform: translateY(var(--dy-n2)) scale(1.22); } }
 @keyframes lp-st-in { from { opacity: 0; visibility: hidden; } to { opacity: 1; visibility: visible; } }
 @keyframes lp-st-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
 @keyframes lp-st-leave { from { opacity: 1; transform: translate(-50%, -50%) scale(var(--k)); } to { opacity: 0; visibility: hidden; transform: translate(-50%, -50%) translateY(-40px) scale(var(--k)); } }

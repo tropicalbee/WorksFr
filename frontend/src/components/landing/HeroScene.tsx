@@ -79,7 +79,9 @@ export function HeroScene({ rest = false }: { rest?: boolean }) {
   const [tick, setTick] = useState(0)
   const beat = reduced ? 3 : rest ? 1 : tick + 1
   const screenRef = useRef<HTMLDivElement>(null)
+  const stillRef = useRef<HTMLDivElement>(null)
   useScreenFit(screenRef, '.lp-sc-canvas, .lp-mini', `${phone}:${loaded}`)
+  useScreenFit(stillRef, '.lp-sc-canvas', `${phone}:${loaded}:${rest}`)
 
   useEffect(() => {
     if (!loaded || reduced || rest) return
@@ -112,6 +114,12 @@ export function HeroScene({ rest = false }: { rest?: boolean }) {
           <Link className="lp-hs-btn lp-hs-btn-ghost" to="/try">Check your own</Link>
         </div>
       </div>
+      {/* The frame's camera animation can draw its small text at the wrong scale, so the resting screen is a copy outside it. */}
+      {rest && !phone && (
+        <div className="lp-hs-screen lp-hs-still" ref={stillRef} aria-hidden="true">
+          {screen && <div className="lp-sc" data-beat={1}><DesktopScreen screen={screen} /></div>}
+        </div>
+      )}
     </section>
   )
 }
