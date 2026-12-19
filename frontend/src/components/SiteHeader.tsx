@@ -65,6 +65,15 @@ export function SiteHeader({ nav: navProp, navLabel, width = 'landing' }: SiteHe
 
   return (
     <header className="site-header" data-scrolled={scrolled} data-width={width}>
+      {/* Inside the sticky header, so the header looks the same on every page and at every scroll position. */}
+      {isShowcase && (
+        <aside className="site-header-banner">
+          <span className="sh-desktop">
+            Showcase: saved reports from real checks. <Link to="/try">Run WorksFr yourself</Link> to check your own tutorial.
+          </span>
+          <span className="sh-mobile">Saved reports from real checks. <Link to="/try">Run your own</Link></span>
+        </aside>
+      )}
       <div className="site-header-inner">
       <Link to="/" className="wordmark">WorksFr<span className="wordmark-period">.</span></Link>
       <div className="site-header-links sh-desktop">

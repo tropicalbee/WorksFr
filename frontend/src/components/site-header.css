@@ -1,6 +1,12 @@
 /* Sticky site header. The header spans the full width; its inner row is centred to match the page below. */
 .site-header { position: sticky; top: 0; z-index: 30; border-bottom: 1px solid transparent; background: transparent; transition: background-color 150ms ease-out, border-color 150ms ease-out; }
 .site-header[data-scrolled='true'] { background: var(--bg); border-bottom-color: var(--border); }
+/* showcase only: one line, fixed height, so anchor offsets can add it (--banner-h) */
+:root:has(.site-header-banner) { --banner-h: 37px; }
+.site-header-banner { display: flex; align-items: center; justify-content: center; height: 37px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--card); color: var(--text-2); font-size: 14px; line-height: 20px; white-space: nowrap; overflow: hidden; }
+.site-header-banner > span { overflow: hidden; text-overflow: ellipsis; }
+.site-header-banner a { text-decoration: underline; text-underline-offset: 2px; }
+.site-header .sh-mobile { display: none; }
 .site-header-inner { display: flex; align-items: center; gap: 28px; height: 64px; margin: 0 auto; width: min(1240px, calc(100% - 64px)); }
 .site-header[data-width='report'] .site-header-inner { width: min(1080px, calc(100% - 96px)); }
 @media (max-width: 900px) { .site-header-inner { width: calc(100% - 32px); } }
@@ -32,5 +38,6 @@
 @media (width < 768px) {
   .site-header .sh-desktop { display: none; }
   .site-header .mobile-menu-trigger { display: inline-flex; }
+  .site-header .sh-mobile { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .site-header, .site-header-links a { transition: none; } }

@@ -64,6 +64,9 @@
 .lp-rp-ok svg { width: 16px; height: 16px; flex: none; }
 .lp-rp-out { margin-top: 12px; padding: 6px 14px; border-radius: 8px; background: var(--surface-code); border: 1px solid var(--border); color: var(--text-2); font: 13px/1.5 'JetBrains Mono Variable', monospace; white-space: pre; }
 
+/* hero monitor: zoom lays the text out at its final size, which the owner found crisper than scaling it */
+@supports (zoom: 1) { .lp-hs-screen .lp-sc-canvas { transform: none; zoom: var(--sc-k, 1); } }
+
 /* beats: 1 broken, 2 replaced, 3 ran. transform and opacity only. */
 .lp-sc [data-from="2"], .lp-sc [data-from="3"] { opacity: 0; transform: translateY(8px); transition: opacity 400ms ease-out, transform 400ms ease-out; }
 .lp-sc[data-beat="2"] [data-from="2"], .lp-sc[data-beat="3"] [data-from="2"], .lp-sc[data-beat="3"] [data-from="3"] { opacity: 1; transform: none; }

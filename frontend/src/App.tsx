@@ -6,7 +6,6 @@ import '@/components/landing/landing.css'
 import '@/components/legal.css'
 import { ScrollToTop } from '@/components/ScrollToTop'
 import { RouteTitle } from '@/components/RouteTitle'
-import { isShowcase } from '@/api/checkSource'
 import { Skeleton } from '@/components/ui/skeleton'
 import { createPagePreloader, sharePageImport } from '@/lib/preloadPages'
 import { useDelayedFlag } from '@/lib/useDelayedFlag'
@@ -61,12 +60,6 @@ export default function App() {
     <BrowserRouter>
       <ScrollToTop />
       <RouteTitle />
-      {isShowcase && (
-        <aside className="border-b border-border bg-card px-4 py-2 text-center text-sm">
-          Showcase: saved reports from real checks.{' '}
-          <Link to="/try" className="underline underline-offset-2">Run WorksFr yourself</Link> to check your own tutorial.
-        </aside>
-      )}
       <Suspense fallback={<PageSkeleton />}>
         <Routes>
           <Route path="/" element={<HomePage />} />

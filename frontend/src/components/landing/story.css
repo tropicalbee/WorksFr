@@ -47,7 +47,7 @@
 .lp-cfoot a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 
 /* ---------- the live scene: wide screens, motion allowed, browser supports scroll timelines ---------- */
-.lp-story.lp-story-live { height: 500svh; margin-top: calc(var(--hdr) * -1); view-timeline: --lp-story block; }
+.lp-story.lp-story-live { height: 500svh; margin-top: calc(var(--hdr) * -1); view-timeline: --lp-story block; view-timeline-inset: 0; } /* inset 0: the default (auto) follows scroll-padding, which grows with the showcase banner */
 .lp-story.lp-story-live > .lp-story-stage { position: sticky; top: 0; height: 100svh; overflow: clip; }
 .lp-story.lp-story-live .lp-hs, .lp-story.lp-story-live .lp-panel, .lp-story.lp-story-live .lp-night { position: absolute; inset: 0; }
 .lp-story.lp-story-live .lp-hs-frame, .lp-story.lp-story-live .lp-night .lp-he-frame {

@@ -1,7 +1,7 @@
 /* Built from .scratch/mockups/TRY-RESTYLE/option-a3.html. Every rule is scoped to .try-a3. */
 .try-a3 { --mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace; }
 .try-a3 [hidden] { display: none !important; }
-:root:has(.try-a3) { scroll-padding-top: 88px; }
+:root:has(.try-a3) { scroll-padding-top: calc(88px + var(--banner-h, 0px)); }
 @media (prefers-reduced-motion: no-preference) { :root:has(.try-a3) { scroll-behavior: smooth; } }
 .try-a3 * { box-sizing: border-box; }
 .try-a3 { margin: 0; background: var(--bg); color: var(--text-2); font: 15px/1.6 'Inter Variable', Inter, system-ui, sans-serif; font-feature-settings: 'cv11', 'ss01'; }
