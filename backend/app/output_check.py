@@ -61,8 +61,9 @@ def _not_compared_reason(result: ExecResult | None, code: str) -> str:
 
 
 def _normalize(text: str) -> str:
+    # Blank lines are dropped: scraped tutorial pages often put one between every output row.
     lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-    return re.sub(r"\n{3,}", "\n\n", "\n".join(line.rstrip() for line in lines).strip("\n"))
+    return "\n".join(line.rstrip() for line in lines if line.strip())
 
 
 def _round_float_tokens(shown: str, actual: str) -> str:

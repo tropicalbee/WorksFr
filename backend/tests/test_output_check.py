@@ -19,6 +19,13 @@ def test_exact_match_normalizes_newlines_and_blank_lines() -> None:
     assert comparison.ignored == []
 
 
+def test_exact_match_ignores_blank_line_between_every_row() -> None:
+    shown = "a    10\n\nb    20\n\nc    30\n\ndtype: int64"
+    comparison = check_output(shown, result("a    10\nb    20\nc    30\ndtype: int64"), "")
+    assert comparison is not None
+    assert comparison.status == OutputMatch.MATCHES
+
+
 @pytest.mark.parametrize(
     ("shown", "actual", "label"),
     [

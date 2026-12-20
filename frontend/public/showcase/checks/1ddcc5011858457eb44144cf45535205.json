@@ -16,7 +16,7 @@
     "fixed": 7,
     "fixed_unverified": 1,
     "output_compared": 4,
-    "output_differs": 4,
+    "output_differs": 0,
     "still_run": 60,
     "checked": 68,
     "ratio": 0.8823529411764706
@@ -82,7 +82,7 @@
       "apis_changed": [],
       "output": "",
       "output_check": {
-        "status": "differs",
+        "status": "matches",
         "ignored": [],
         "reason": "",
         "shown": "0    10\n\n1    20\n\n2    30\n\ndtype: int64",
@@ -128,7 +128,7 @@
       "apis_changed": [],
       "output": "",
       "output_check": {
-        "status": "differs",
+        "status": "matches",
         "ignored": [],
         "reason": "",
         "shown": "a    10\n\nb    20\n\nc    30\n\ndtype: int64",
@@ -223,7 +223,7 @@
       "apis_changed": [],
       "output": "",
       "output_check": {
-        "status": "differs",
+        "status": "matches",
         "ignored": [],
         "reason": "",
         "shown": "a    10\n\nb    20\n\nc    30\n\ndtype: int64",
@@ -269,7 +269,7 @@
       "apis_changed": [],
       "output": "",
       "output_check": {
-        "status": "differs",
+        "status": "matches",
         "ignored": [],
         "reason": "",
         "shown": "0      <built-in function sum>\n\n1    <built-in function print>\n\n2      <built-in function len>\n\ndtype: object",
