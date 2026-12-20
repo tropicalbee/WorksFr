@@ -71,7 +71,7 @@ function ComparisonScreen({ bench, example }: { bench: Bench; example: SnippetEx
       </div>
       <div className="lp-shares" data-c="3"><Bars bench={bench} /></div>
       <p className="lp-cfoot" data-c="3">
-        <span>Share of {bench.broken} broken steps fixed, from {bench.tutorials} tutorials, same sandbox.</span>
+        <span>Share of {bench.broken} broken steps whose replacement ran clean, from {bench.tutorials} tutorials, same sandbox.</span>
         <a href={BENCH_SUMMARY_URL}>How we measured</a>
       </p>
     </div>

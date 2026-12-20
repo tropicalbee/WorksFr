@@ -1,5 +1,6 @@
 * { box-sizing: border-box; }
-html { color-scheme: dark; scroll-padding-top: calc(32px + var(--banner-h, 0px)); }
+/* 65px: the sticky site header */
+html { color-scheme: dark; scroll-padding-top: calc(65px + var(--banner-h, 0px)); }
 body { margin: 0; background: var(--bg); color: var(--text-2); font-family: 'Inter Variable', sans-serif; font-size: 15px; line-height: 1.6; font-feature-settings: 'cv11', 'ss01'; }
 button, a { -webkit-tap-highlight-color: transparent; }
 a { color: inherit; text-decoration: none; }
@@ -37,12 +38,14 @@ pre { margin: 0; }
 .status-cant_verify, .status-not_run, .status-waiting { color: var(--unchecked); }
 .status-running { color: var(--text-3); }
 .step-list { display: grid; gap: 56px; }
-.step-entry { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 40px; align-items: start; scroll-margin-top: 32px; }
+.step-entry { display: grid; grid-template-columns: 168px minmax(0, 1fr); gap: 40px; align-items: start; scroll-margin-top: 24px; }
 .step-meta { position: sticky; top: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 9px; padding-top: 18px; }
 .step-anchor { font-size: 13px; color: var(--text-3); }
 .step-kind { color: var(--text-4); }
 .step-card, .failure-card { padding: 22px; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: inset 0 1px 0 var(--card-highlight); }
 .step-card.waiting { box-shadow: none; }
+.step-flash .step-card { animation: step-flash 2.4s ease-out; }
+@keyframes step-flash { 0%, 40% { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent); } }
 .code-panel { background: var(--surface-code); border-radius: 8px; overflow-x: auto; padding: 16px 0; color: var(--text-2); }
 .code-panel, .output { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .code-panel pre { min-width: max-content; }
@@ -67,7 +70,7 @@ pre { margin: 0; }
 .verdict svg { margin-top: 3px; }
 .verdict.unverified { color: var(--unchecked); }
 .api-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
-.api-chips [data-slot='badge'] { color: var(--text-3); font-size: 12px; font-weight: 400; border-radius: 5px; padding: 3px 7px; }
+.api-chips [data-slot='badge'] { flex-shrink: 1; max-width: 100%; white-space: normal; overflow-wrap: anywhere; color: var(--text-3); font-size: 12px; font-weight: 400; border-radius: 5px; padding: 3px 7px; }
 .disclosure { border-top: 1px solid var(--border); margin-top: 22px; padding-top: 14px; }
 .disclosure-trigger { display: flex; align-items: center; gap: 7px; padding: 4px 0; color: var(--text-3); background: none; border: 0; font: inherit; font-size: 13px; cursor: pointer; }
 .disclosure-trigger:hover { color: var(--text-2); }

@@ -66,8 +66,8 @@ services:
         source: /checks/c8ab6aec8cfe4f34812f1ea9dc6f2428
         destination: /checks/c8ab6aec8cfe4f34812f1ea9dc6f2428/index.html
       - type: rewrite
-        source: /checks/d1bf5ddd918c42139d9d5abbe0ebf88b
-        destination: /checks/d1bf5ddd918c42139d9d5abbe0ebf88b/index.html
+        source: /checks/1ddcc5011858457eb44144cf45535205
+        destination: /checks/1ddcc5011858457eb44144cf45535205/index.html
       - type: rewrite
         source: /checks/fbbe4ac885314585bec5c3d984487a03
         destination: /checks/fbbe4ac885314585bec5c3d984487a03/index.html

@@ -227,6 +227,26 @@ def looks_like_shell(text: str) -> bool:
     return False
 
 
+_ARITHMETIC_NODES = (
+    ast.Name,
+    ast.Constant,
+    ast.BinOp,
+    ast.UnaryOp,
+    ast.operator,
+    ast.unaryop,
+    ast.Load,
+)
+
+
+def _is_output_row(stmt: ast.stmt) -> bool:
+    """Bare arithmetic on names and numbers: a pandas row like `A   -0.66` parses as `A - 0.66`."""
+    return (
+        isinstance(stmt, ast.Expr)
+        and isinstance(stmt.value, ast.BinOp)
+        and all(isinstance(node, _ARITHMETIC_NODES) for node in ast.walk(stmt.value))
+    )
+
+
 def _code_prefix(text: str) -> str | None:
     """Longest leading run of lines that parses as Python while the tail does not.
 
@@ -238,7 +258,11 @@ def _code_prefix(text: str) -> str | None:
     for end in range(len(lines) - 1, 0, -1):
         prefix = "\n".join(lines[:end]).rstrip()
         tree = parse_python(prefix) if prefix else None
-        if tree is not None and not is_display_only(tree):
+        if (
+            tree is not None
+            and not is_display_only(tree)
+            and not (tree.body and _is_output_row(tree.body[-1]))
+        ):
             return prefix
     return None
 

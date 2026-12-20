@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import type { CheckReport, EventBlock } from '@/api/types'
 import { LandingFooter } from '@/components/landing/LandingFooter'
@@ -39,6 +40,18 @@ export function ReportView({
   const failureMessage = report.error === 'This page has no code blocks to check.'
     ? 'No code blocks to check.'
     : report.error || 'The check failed without an error message.'
+  const scrolledHash = useRef('')
+
+  // The browser's own hash jump runs before the steps exist, so jump once the target step renders.
+  useEffect(() => {
+    const hash = window.location.hash
+    if (!hash || scrolledHash.current === hash) return
+    const target = document.getElementById(decodeURIComponent(hash.slice(1)))
+    if (!target) return
+    scrolledHash.current = hash
+    target.scrollIntoView({ block: 'start' })
+    target.classList.add('step-flash')
+  }, [ordered.length])
 
   return (
     <>
