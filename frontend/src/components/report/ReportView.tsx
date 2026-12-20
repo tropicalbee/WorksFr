@@ -72,6 +72,7 @@ export function ReportView({
             block={block}
             step={finished.get(block.idx)}
             source={report.source}
+            earlierCode={steps.filter(step => step.idx < block.idx).flatMap(step => [step.original_code, step.final_code])}
             running={report.status === 'running' && liveState?.runningStepIndex === block.idx}
           />
         ))}

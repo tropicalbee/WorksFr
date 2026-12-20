@@ -1,10 +1,10 @@
 import { CornerDownRight, X } from 'lucide-react'
 import type { StepReport } from '@/api/types'
 import { Badge } from '@/components/ui/badge'
-import { diffLines } from '@/lib/diff'
+import { diffLines, withoutEarlierCode } from '@/lib/diff'
 
-export function ReplacementDiff({ step }: { step: StepReport }) {
-  const groups = diffLines(step.original_code, step.final_code)
+export function ReplacementDiff({ step, earlierCode = [] }: { step: StepReport; earlierCode?: string[] }) {
+  const groups = diffLines(step.original_code, withoutEarlierCode(step.original_code, step.final_code, earlierCode))
   const unverified = step.verdict === 'fixed_unverified'
   const compared = step.output_check && step.output_check.status !== 'not_compared'
 

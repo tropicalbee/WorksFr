@@ -1,5 +1,22 @@
 export type DiffLine = { kind: 'context' | 'removed' | 'added'; text: string; oldLine?: number; newLine?: number }
 
+const squash = (line: string) => line.replace(/[\s'"`]+/g, '')
+
+// A repair may repeat earlier steps' code above its fix. Drop that leading copy, compared without
+// whitespace or quote marks, up to the step's own first line or the first line no earlier step has.
+export function withoutEarlierCode(original: string, replacement: string, earlierCode: string[]): string {
+  const earlier = new Set(earlierCode.flatMap(code => code.split('\n').map(squash)))
+  const start = original.split('\n').map(squash).find(Boolean)
+  const lines = replacement.split('\n')
+  let cut = 0
+  while (cut < lines.length) {
+    const line = squash(lines[cut])
+    if (line === start || (line && !earlier.has(line))) break
+    cut++
+  }
+  return cut && cut < lines.length ? lines.slice(cut).join('\n') : replacement
+}
+
 // Match common lines, then keep one line of context around each changed region.
 export function diffLines(original: string, replacement: string): DiffLine[][] {
   const before = original.split('\n')
