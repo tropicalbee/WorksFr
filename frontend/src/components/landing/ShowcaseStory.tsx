@@ -138,7 +138,7 @@ function PhoneStack({ screen, fix, bench, example }: {
               </Card>
             </div>
             <div className="lp-mm-shares"><Bars bench={bench} /></div>
-            <p className="lp-mm-lede">Share of {bench.broken} broken steps fixed, from {bench.tutorials} tutorials, same sandbox.</p>
+            <p className="lp-mm-lede">Share of {bench.broken} broken steps whose replacement ran clean, from {bench.tutorials} tutorials, same sandbox.</p>
             <a className="lp-mm-link" href={BENCH_SUMMARY_URL}>How we measured</a>
           </>
         )}
