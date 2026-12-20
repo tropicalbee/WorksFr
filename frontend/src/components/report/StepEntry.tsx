@@ -13,9 +13,10 @@ type StepEntryProps = {
   block: EventBlock
   running?: boolean
   source?: string
+  earlierCode?: string[]
 }
 
-export function StepEntry({ step, block, running = false, source = '' }: StepEntryProps) {
+export function StepEntry({ step, block, running = false, source = '', earlierCode = [] }: StepEntryProps) {
   const status = step ? step.label ?? 'not_run' : running ? 'running' : 'waiting'
   const attempts = step?.repair_attempts ?? []
   const accepted = step?.verdict === 'fixed' || step?.verdict === 'fixed_unverified'
@@ -77,7 +78,7 @@ export function StepEntry({ step, block, running = false, source = '' }: StepEnt
             })}</p>
           </section>
         )}
-        {accepted && <ReplacementDiff step={step} />}
+        {accepted && <ReplacementDiff step={step} earlierCode={earlierCode} />}
         {step && <OutputComparison step={step} />}
         {showReason && step.reason && <p className="reason">{step.reason}</p>}
         {attempts.length > 1 && (
