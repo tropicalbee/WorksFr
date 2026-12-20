@@ -134,7 +134,7 @@ it('has both headings in every mode', async () => {
 it('draws the comparison from bench.json', async () => {
   const host = await mount()
   const screen = host.querySelector('.lp-cmp')!
-  expect(screen.querySelector('.lp-cfoot')?.textContent).toContain(`Share of ${bench.broken} broken steps fixed, from ${bench.tutorials} tutorials`)
+  expect(screen.querySelector('.lp-cfoot')?.textContent).toContain(`Share of ${bench.broken} broken steps whose replacement ran clean, from ${bench.tutorials} tutorials`)
   const bars = Array.from(screen.querySelectorAll<HTMLElement>('.lp-share'))
   expect(bars.map(bar => bar.querySelector('b')?.textContent)).toEqual(['68%', '81%'])
   expect(bars.map(bar => bar.style.getPropertyValue('--v'))).toEqual(['67.9%', '81.5%'])

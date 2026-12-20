@@ -79,3 +79,14 @@ def test_page_output_pairing_rules(markup: str) -> None:
 def test_fenced_paste_keeps_repl_output_over_adjacent_output() -> None:
     extraction = extract_paste("```pycon\n>>> print(1)\n1\n```\n```output\n2\n```", None)
     assert [block.shown_output for block in extraction.blocks] == ["1", None]
+
+
+def test_pandas_series_output_with_negative_values_is_output() -> None:
+    # The first rows parse as `A - 0.66`; they must not be split off as code.
+    text = (
+        "A   -0.66\n\nB   -1.43\n\nC   -0.88\n\nD    1.60\n\nE   -1.46\n\nName: X, dtype: float64"
+    )
+    assert classify(text, None).kind == StepKind.OUTPUT
+    code_then_output = "df.loc['X']\nA   -0.66\nB    1.60\nName: X, dtype: float64"
+    block = classify(code_then_output, None)
+    assert (block.kind, block.runnable_code) == (StepKind.PYTHON, "df.loc['X']")

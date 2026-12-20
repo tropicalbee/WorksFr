@@ -43,6 +43,8 @@ pre { margin: 0; }
 .step-kind { color: var(--text-4); }
 .step-card, .failure-card { padding: 22px; min-width: 0; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); box-shadow: inset 0 1px 0 var(--card-highlight); }
 .step-card.waiting { box-shadow: none; }
+.step-flash .step-card { animation: step-flash 2.4s ease-out; }
+@keyframes step-flash { 0%, 40% { border-color: var(--ink); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 22%, transparent); } }
 .code-panel { background: var(--surface-code); border-radius: 8px; overflow-x: auto; padding: 16px 0; color: var(--text-2); }
 .code-panel, .output { scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
 .code-panel pre { min-width: max-content; }
